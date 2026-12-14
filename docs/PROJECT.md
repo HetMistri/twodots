@@ -2,46 +2,50 @@
 
 **Document:** `docs/PROJECT.md`  
 **Project:** Twodots Recruitment & Talent Discovery Platform  
-**Status:** Draft for approval  
-**Product type:** Web-based recruitment and candidate discovery platform
+**Status:** Approved baseline with pay-as-you-go/Razorpay and ML-assisted CV workflow amendments (2026-12-14)
+**Product type:** Web-based candidate discovery platform
 
 ---
 
 ## 1. Product Overview
 
-Twodots is a web platform that allows employees (candidates) to create professional profiles and upload their CVs, while employers can discover candidates, search their profiles, and unlock their complete profiles and contact information using tokens.
+Twodots is a web platform where employees (candidates) create professional profiles and upload CVs, and employers discover candidates, add profiles to a cart, and purchase access through Razorpay.
 
-The platform uses a manually verified payment and employer approval process.
+The product uses a direct pay-as-you-go model:
 
-An employer submits a registration request and is shown a payment QR code configured by the Superadmin. The employer makes the payment outside the platform and submits a screenshot as payment proof.
+- Employers create an account directly. There is no payment or administrator approval step before an employer account becomes usable.
+- Candidate profiles are priced individually according to the employee's confirmed category and subcategory.
+- The approved ML model scans the uploaded CV, extracts supported information, and suggests a category/subcategory from administrator-configured categories (for example IT, Software Developer, CA, or Law, with subcategories such as WordPress). The employee reviews, can correct details/category, and confirms the final result.
+- Employers search eligible candidates, review limited previews, add profiles to a cart, check out, and pay through Razorpay.
+- After a successful payment, the employer receives backend-enforced access to the purchased candidate's protected profile information and CV.
 
-The employer's registration remains pending while an authorized Subadmin verifies the payment against their own payment records.
-
-Only after successful verification and approval is the employer account created or activated. The corresponding package tokens are then credited to the employer account.
-
-Employers can use these tokens to unlock candidate profiles and access protected information, including CV downloads.
-
-The platform has four primary user roles:
+The platform has four primary roles:
 
 - Employee
 - Employer
 - Subadmin
 - Superadmin
 
-Each role has its own dashboard and permitted actions.
+Each role has its own dashboard and permitted actions. Employer-facing candidate access is based on completed purchases, not a wallet, subscription, or manual payment verification.
+
+---
 
 ## 2. Product Goals
 
 The primary goals are to:
 
 1. Provide employees with a place to create and maintain professional profiles.
-2. Allow employees to upload CVs and use basic CV-based profile auto-fill.
-3. Give employers a searchable pool of candidate profiles.
-4. Allow employers to spend tokens to unlock complete candidate profiles, contact details, and CV downloads.
-5. Provide a controlled employer registration and manual payment verification process.
-6. Allow administrators to configure QR payment information, subscription plans, pricing, token allocations, and other commercial settings.
-7. Provide administrators with tools to manage users, packages, categories, permissions, and platform activity.
-8. Ensure candidate information and platform operations are protected through appropriate access controls and audit records.
+2. Allow employees to upload CVs and receive ML-assisted extraction plus category suggestions from administrator-configured categories.
+3. Require employee review, correction if needed, and final confirmation before profile details or category become effective.
+4. Give employers a searchable pool of eligible candidate profiles with privacy-safe previews.
+5. Let employers add candidate profiles to a cart and pay for them through Razorpay.
+6. Make profile prices administratively configurable by category/subcategory, never hardcoded.
+7. Grant protected profile and CV access only after a confirmed, verified payment.
+8. Provide administrators with tools to manage users, categories, prices, permissions, orders, and platform activity.
+9. Keep all important administrative, payment, purchase, and access activity auditable.
+10. Provide a support/ticket workflow for refunds, cancellations, account updates, complaints, and bug reports, with manual audited resolution and no automatic money movement.
+
+---
 
 ## 3. User Roles
 
@@ -55,50 +59,40 @@ Employees can:
 - Create and update their professional profile.
 - Add skills, education, experience, location, and expected salary.
 - Upload a CV in PDF or DOCX format.
-- Review extracted CV information before saving it.
+- Have the approved ML model scan the CV, extract supported information, and suggest a category/subcategory from the administrator-configured list.
+- Review the extracted details and suggested category, manually correct details and category if needed, and give final confirmation.
 - Set job-seeking preferences.
 - Configure profile visibility.
 - View profile completion and CV status.
 
-Employees do not purchase tokens or pay to use the platform under the current requirements.
+Employees do not pay to use the platform under the current requirements. The employee's confirmed category/subcategory, suggested by the ML model and correctable by the employee, drives the profile price; model output alone never sets the final price.
 
 ### 3.2 Employer
 
 An employer represents a company or recruiter looking for candidates.
 
-The employer journey has two stages: registration/payment approval and use of the platform.
+Employer accounts are created directly:
 
-#### Before approval
+1. Employer opens the registration page.
+2. Employer submits the required account and company/contact information.
+3. The platform creates an active employer account.
+4. Employer can immediately sign in and use the employer area, subject only to normal account-status controls such as banning.
 
-An employer can:
-
-- Submit a registration request.
-- Provide company and registration information.
-- View the payment QR code configured by the administration.
-- Make payment outside the platform.
-- Upload payment proof.
-- Submit a transaction reference if required.
-- See the registration/payment status as Pending.
-
-The employer does not yet have an active employer account.
-
-#### After approval
+There is no pending payment state, no payment-proof upload, and no administrator approval step for account creation.
 
 An employer can:
 
-- Access their employer account and dashboard.
-- View their company profile.
-- View their approved subscription/package.
-- View their token balance.
+- Access their employer dashboard and company profile.
 - Search candidates using available filters.
 - View limited candidate previews.
-- Select a candidate profile to unlock.
-- Spend tokens to access the complete candidate profile and protected information.
-- View candidate contact information.
-- Download the candidate's CV.
-- View download history and token transaction history.
+- See the applicable price for each eligible candidate profile.
+- Add candidate profiles to a cart.
+- Review and remove cart items.
+- Check out and pay the cart total through Razorpay.
+- View order, payment, purchase, and download histories.
+- Access protected candidate information and download CVs only for profiles covered by a successful purchase entitlement.
 
-An employer must not access the active employer dashboard or protected candidate information before the registration request has been approved and the account has been created or activated.
+An employer must not access protected candidate data merely by knowing a candidate ID, previewing a profile, adding a profile to a cart, or starting checkout. The backend grants access only after payment verification and entitlement creation.
 
 ### 3.3 Subadmin
 
@@ -109,17 +103,14 @@ Subadmin permissions are assigned through permission groups created by the Super
 Depending on assigned permissions, a Subadmin may:
 
 - View assigned administrative sections.
-- Review pending employer registration requests.
-- Review employer details and submitted payment screenshots.
-- Verify payments against their own payment records.
-- Approve or reject employer registration requests.
-- Manage subscription/package configurations if permitted.
-- Change payment QR information if permitted.
-- Manage token-related configuration if permitted.
-- Manage other permitted users or platform records.
+- View employer and employee records.
+- Manage categories, subcategories, skills, and profile prices.
+- View orders, payments, purchases, and download history.
+- Handle support tickets, including refund/cancellation requests.
+- Manage permitted users or platform records.
 - View permitted logs and histories.
 
-A Subadmin must not gain unrestricted administrative access simply because they have an administrative account.
+A Subadmin must not gain administrative access simply because they have an administrative account. Every action is permission-gated on the backend.
 
 ### 3.4 Superadmin
 
@@ -128,87 +119,96 @@ The Superadmin has full administrative control over the platform.
 Superadmin capabilities include:
 
 - Managing employees and employers.
-- Managing categories and subcategories.
-- Creating and managing subscription plans/packages.
-- Configuring package prices.
-- Configuring tokens included in each package.
-- Configuring token costs for candidate profile unlocking.
-- Configuring package validity and applicable expiry settings.
-- Uploading and managing the payment QR image.
-- Managing payment instructions.
+- Managing categories, subcategories, and skills.
+- Configuring profile prices by category/subcategory.
+- Viewing orders, payments, purchases, and download histories.
 - Creating and managing Subadmin accounts.
 - Creating permission groups and assigning them to Subadmins.
-- Reviewing payment requests and histories.
-- Viewing token and download histories.
-- Performing manual token adjustments with a recorded reason.
+- Handling support tickets and approved manual, ticket-linked refund/correction records.
 - Reviewing administrative activity and audit logs.
+
+---
 
 ## 4. Core Product Workflows
 
 ### 4.1 Employee Registration and Profile Creation
 
 1. Employee registers for an account.
-2. Employee completes their profile.
-3. Employee uploads a CV.
-4. The system extracts supported information from the CV.
-5. Extracted information is presented for review.
-6. Employee verifies and edits the information.
-7. Employee saves the profile and configures visibility and job preferences.
+2. Employee uploads a CV.
+3. The approved ML model scans the CV and extracts supported profile information.
+4. The model suggests a category/subcategory from the pre-listed categories configured by Superadmin or permitted Subadmins.
+5. The extracted details and suggested category are presented to the employee for confirmation.
+6. The employee manually changes details and the category if needed, staying within the administrator-configured category list.
+7. The employee gives final confirmation; only confirmed details become the profile's effective data.
+8. The employee configures visibility and job preferences.
 
-CV extraction is intended to be basic document parsing and field extraction. Heavy AI-based processing is not a current product requirement.
+ML output is a suggestion, not an automatic final profile update. The selected pre-trained model is recorded in `docs/OPEN_QUESTIONS.md` (OQ-025); confidence behavior and detailed override UX remain tracked there under OQ-028.
 
-### 4.2 Employer Registration and Payment Approval
-
-This is a two-stage process. Submitting a registration form does not immediately create an active employer account.
+### 4.2 Employer Registration
 
 1. Employer opens the registration page.
-2. Employer submits the required registration and company information.
-3. The platform creates a pending registration/payment request.
-4. The platform displays the payment QR image configured by the Superadmin. This may be an uploaded UPI QR image.
-5. Employer makes payment externally using the displayed QR code.
-6. Employer submits the payment screenshot as proof.
-7. Employer may also submit a transaction reference if required.
-8. The registration request remains in Pending status.
-9. An authorized Subadmin opens the pending request.
-10. The Subadmin reviews the submitted screenshot and verifies the payment against their own payment records.
-11. The Subadmin approves or rejects the request.
-12. If rejected, the request must retain the rejection reason and status.
-13. If approved, the employer account is created or activated.
-14. The selected subscription/package is associated with the employer account.
-15. The corresponding package tokens are credited to the employer account.
-16. The employer can now log in and use the employer dashboard.
+2. Employer provides the required account and company/contact information.
+3. The platform creates the employer account directly.
+4. The employer can sign in and use the employer dashboard immediately.
 
-**Important:** The pending registration request and the active employer account are separate lifecycle states. A submitted registration form must not be treated as an approved employer account.
+No QR code, payment screenshot, company-document verification, or administrator approval is part of account creation.
 
-### 4.3 Payment Verification
+### 4.3 Employee Category and Profile Price
 
-1. An authorized Subadmin opens a pending employer request.
-2. The Subadmin reviews the employer details, selected package, submitted payment screenshot, and transaction reference.
-3. The Subadmin verifies the payment against their own payment records.
-4. The Subadmin approves or rejects the request.
-5. A rejection must include a reason.
-6. Approval must create or activate the employer account and credit the correct tokens exactly once.
-7. The approval and token-credit operations must be recorded in the platform's administrative and financial records.
+1. Superadmin or a permitted Subadmin maintains the pre-listed categories and subcategories, such as IT, Software Developer, CA, and Law, with subcategories such as WordPress.
+2. The approved ML model suggests a category/subcategory from the uploaded CV and extracted information.
+3. The employee reviews the suggestion, may change it within the active administrator-configured list, and confirms the final category.
+4. Superadmin or a permitted Subadmin (`manage_profile_prices`) configures profile prices by category/subcategory. The most specific active price wins (subcategory price overrides category fallback).
+5. The backend resolves the active profile price for the confirmed category/subcategory.
+6. The resolved price is shown to employers on eligible candidate profiles.
+7. The applicable price is captured with the cart item and again with the order item so historical purchases remain explainable.
 
-### 4.4 Candidate Discovery and Profile Unlocking
+ML confidence rules and detailed override/audit UX remain tracked in `docs/OPEN_QUESTIONS.md` (OQ-028). The pre-trained ML baseline is recorded in OQ-025. The client must never compute or authorize the final price; an unconfirmed model suggestion must not be priced.
 
-1. Approved employer logs in.
-2. Employer opens Candidate Search.
-3. Employer applies available filters, such as skills, category, location, and experience.
-4. The platform displays matching candidate previews with limited information.
-5. Employer selects a candidate profile.
-6. The platform displays the token cost required to unlock the complete profile.
-7. Employer confirms the unlock action.
-8. The system checks the employer's available token balance.
-9. If sufficient tokens are available, the system deducts the required tokens.
-10. The complete candidate profile and protected information become accessible to the employer.
-11. Employer can view the candidate's contact information.
-12. Employer can download the candidate's CV.
-13. The unlock and download activities are recorded in the relevant histories.
+### 4.4 Candidate Discovery and Cart
 
-If the employer does not have enough tokens, the unlock operation must be blocked.
+1. Employer opens Candidate Search.
+2. Employer applies available filters such as skill, category, subcategory, location, and experience.
+3. The platform displays matching candidate previews with limited information.
+4. Employer opens a preview and sees the applicable profile price.
+5. Employer adds the profile to a cart.
+6. The backend records the employer, candidate, resolved price, and price version.
+7. Employer can review and remove cart items before checkout.
 
-A successful unlock and a CV download are related but distinct actions: unlocking grants access, while downloading is an action performed using that access.
+Search and preview responses never include protected contact information or CV files.
+
+### 4.5 Checkout and Razorpay Payment
+
+1. Employer starts checkout from the cart.
+2. The backend revalidates cart items, candidate visibility, and current prices.
+3. The backend creates an immutable `Order` and `OrderItem` snapshot with the total in integer paise.
+4. The backend creates a Razorpay order using that amount and `INR` currency.
+5. The browser opens Razorpay Checkout for that order.
+6. Employer completes payment in Razorpay.
+7. The backend verifies the Checkout response using Razorpay's signature-verification helper.
+8. The backend verifies webhook events against the raw request body and the configured webhook secret.
+9. A payment is considered successful only after backend verification and the configured capture/confirmation rule are satisfied.
+10. Duplicate webhook events or repeated callbacks do not create duplicate orders, payments, or entitlements.
+11. The employer sees the resulting order/payment status from the backend.
+
+All payments on the platform use Razorpay. Manual bank transfers, UPI QR screenshots, payment-proof review, and administrator payment approval are not part of the product.
+
+### 4.6 Purchased Access and CV Download
+
+1. After a verified successful payment, the backend creates a purchase entitlement for each paid candidate profile.
+2. The employer can then open the full protected candidate profile.
+3. The employer can view candidate contact information.
+4. The employer can download the candidate's current CV.
+5. Every download is logged with the exact CV version.
+6. If an employee uploads a newer CV, the latest current CV is shown and downloaded after purchase; previous versions remain retained according to retention policy.
+
+A purchase grants access, while a download is a separate logged action. A successful purchase is one-time and grants lifetime access to that candidate profile for the employer account (no expiry, no repurchase).
+
+### 4.7 Support, Refunds, and Cancellations
+
+Authenticated users can create support tickets for refunds, cancellations, account updates, bugs, complaints, and general support. Tickets are handled manually by permitted staff with full audit history. Creating or resolving a ticket does not automatically move money or change entitlements; any approved correction must be explicit, attributable, and audited.
+
+---
 
 ## 5. Main Product Modules
 
@@ -216,55 +216,58 @@ A successful unlock and a CV download are related but distinct actions: unlockin
 |---|---|
 | Authentication | Registration, login, logout, password reset |
 | Employee Management | Employee profiles, preferences, visibility |
-| CV Management | CV upload, parsing, extracted-field review |
-| Employer Registration | Registration requests and pending status |
-| Employer Management | Approved employer accounts and company profiles |
-| Payment Configuration | QR image and payment instructions |
-| Payment Management | Payment proof uploads and manual verification |
-| Subscription Management | Plans, prices, included tokens, validity |
-| Candidate Discovery | Candidate search, filters, previews |
-| Candidate Unlocking | Token deduction and protected-profile access |
-| CV Download | Authorized candidate CV downloads |
-| Token Management | Token balance, credits, debits, history |
-| Category Management | Categories and subcategories |
+| CV Management | CV upload, ML-assisted extraction/categorisation, employee review/confirmation, versioning |
+| Employer Management | Directly created employer accounts and company profiles |
+| Category Management | Categories, subcategories, skills |
+| Profile Pricing | Configurable price by category/subcategory |
+| Candidate Discovery | Candidate search, filters, privacy-safe previews |
+| Cart | Employer-owned candidate cart with backend-resolved prices |
+| Checkout and Orders | Immutable order snapshots and order state transitions |
+| Razorpay Payments | Razorpay orders, Checkout response verification, webhook verification, payment state |
+| Purchase Entitlement | Backend-enforced access to purchased protected profiles |
+| CV Download | Authorized downloads and download history |
 | Permission Management | Permission groups and Subadmin assignments |
-| Administration | User management and platform configuration |
-| Audit Logging | Important administrative and financial activity |
+| Administration | User management, orders, prices, configuration |
+| Support Tickets | Manual refund/cancellation and support workflow |
+| Audit Logging | Important administrative, financial, and access activity |
+
+---
 
 ## 6. Product Boundaries
 
-The current product is focused on candidate discovery and controlled access to candidate information.
+The current product is focused on candidate discovery and paid access to candidate information.
 
-The following are not part of the currently defined scope:
+The following are not part of the current scope:
 
 - Job posting and job listing management.
 - Candidate job applications.
 - Application tracking or ATS workflows.
 - Interview scheduling.
 - Recruitment pipeline management.
-- Automated payment gateway integration.
-- Automated bank or payment reconciliation.
 - AI-based candidate ranking or recommendation engines.
-- Heavy AI-based CV understanding or career analysis.
+- Autonomous ML decisions that bypass employee review and confirmation, or general-purpose career advice.
+- Manual QR payment, payment-screenshot proof, or administrator payment approval.
+- Subscription packages, token wallets, token ledgers, or token expiry.
+- Automated bank/payment reconciliation outside Razorpay's confirmed payment and webhook flow.
 
 These may be considered in future product discussions, but must not be introduced into the current implementation without an explicit scope decision.
 
+---
+
 ## 7. Business Model and Configurable Commercial Settings
 
-The current business model is based on subscription/package plans and token-based candidate access.
+The business model is pay-as-you-go. Each candidate profile has a price derived from the employee's category/subcategory.
 
 The administrative system must support configuration of the following:
 
 | Configuration | Description |
 |---|---|
-| Payment QR image | QR image displayed to employers for external payment |
-| Payment instructions | Instructions shown alongside the QR image |
-| Plan name | Name of the subscription/package |
-| Plan price | Amount payable for the plan |
-| Included tokens | Number of tokens credited after approval |
-| Unlock token cost | Number of tokens required to unlock a candidate profile |
-| Plan validity | Duration for which the plan is valid |
-| Expiry settings | Applicable rules governing package/token expiry |
+| Category | Employee classification such as IT, Software Developer, CA, Law |
+| Subcategory | More specific classification such as WordPress |
+| Skill | Shared master data used for classification and candidate filters |
+| Profile price | Active price for a category or subcategory |
+| Platform settings | Upload limits, support email, and other approved non-payment settings |
+| Razorpay configuration | Credentials and webhook secret supplied through environment/secrets, not source code |
 
 ### 7.1 Configuration Authority
 
@@ -274,15 +277,14 @@ The administrative system must support configuration of the following:
 
 Examples of separate permissions:
 
-- `manage_payment_qr`
-- `manage_payment_instructions`
-- `manage_subscription_plans`
-- `manage_subscription_pricing`
-- `manage_token_allocation`
-- `manage_token_pricing`
-- `manage_package_validity`
+- `manage_categories`
+- `manage_profile_prices`
+- `manage_platform_settings`
+- `view_orders`
+- `view_payments`
+- `manage_tickets`
 
-These are illustrative permission identifiers; the final permission catalogue will be defined in the business rules and architecture documents.
+These are indicative identifiers; the final catalogue is defined in `docs/ARCHITECTURE.md`.
 
 ### 7.2 Historical Purchase Integrity
 
@@ -290,120 +292,97 @@ Changes to commercial configuration must not silently change historical purchase
 
 For example:
 
-- A plan originally costs ₹1,000 and includes 100 tokens.
-- An employer purchases that plan and receives 100 tokens after approval.
-- The Superadmin later changes the plan price to ₹1,500 and the token allocation to 150.
+- A Software Developer profile is priced at ₹1,000.
+- An employer adds it to a cart and completes a Razorpay payment of ₹1,000.
+- The Superadmin later changes the price to ₹1,500.
 
-The previous purchase must retain its original price, package details, and credited token amount. The new configuration applies to future purchases.
+The completed order and payment must continue to show ₹1,000 with the category/price version that applied at purchase time. The new price applies only to future carts and orders.
 
-The implementation must preserve sufficient purchase and configuration history to explain how each employer was charged and credited.
+### 7.3 Razorpay Operational Notes
 
-The exact historical snapshot and versioning mechanism will be defined in the architecture and business rules documents.
+The following notes are preserved from `docs/RAZORPAY.md` as client-reference context (not buyer-facing app rules):
 
-### 7.3 Business Model Clarifications
+- Razorpay fees: 2% per transaction.
+- GST: 18% of that 2% fee.
+- Platform charges: ₹0.
+- Maintenance charges: ₹0.
+- GST applies only if Twodots is registered, or can register, as an individual business.
+- Proof of address and bank details are required for Razorpay onboarding.
 
-The following commercial details remain configurable or require confirmation:
+The employer-facing payable amount is the cart/order total (sum of backend-resolved profile prices) in INR. Razorpay transaction fees/GST are platform-side settlement costs and are not added as separate buyer-facing line items. The app must not invent or hardcode fee deductions in checkout totals.
 
-- Actual plan names and prices.
-- Token allocations for each plan.
-- Token cost per candidate unlock.
-- Plan validity and token expiry behavior.
-- Refund and cancellation rules.
-- Whether plan renewals are allowed before expiry.
-- Whether multiple active purchases can coexist.
-
-No example price or token amount in documentation should be treated as fixed unless explicitly approved.
+---
 
 ## 8. Product and Technical Constraints
 
 ### Product constraints
 
-- Employer registration requires manual approval.
-- Payment verification is manual.
-- A pending employer registration is not an active employer account.
-- Candidate profile information and CVs are protected until unlock.
+- Employer accounts are created directly without payment or administrator approval.
+- All payments are made through Razorpay.
+- Candidate profile information and CVs are protected until a successful purchase entitlement exists.
 - Subadmin access is permission-group based.
-- Payment QR images and commercial settings are administratively configurable.
-- Important administrative actions must be logged.
+- Category and profile prices are administratively configurable.
+- Important administrative, payment, purchase, and access actions must be logged.
 - CV uploads support PDF and DOCX.
-- Payment proof uploads support JPG and PNG.
+- Support attachments, if enabled, follow the same private-storage rules as other uploads.
 - File-size limits must be configurable through administrative settings.
 
 ### Technical constraints
 
-- The product is a responsive web application.
-- It must work on desktop and mobile browsers.
-- File uploads must be handled securely.
-- Token balances and transactions must remain consistent.
-- Employer approval and token credit must not be processed more than once for the same request.
-- Unlocking must validate token balance and perform the deduction safely.
-- Historical purchases must not change when plan configuration changes.
+- The product is a responsive web application for desktop and mobile browsers.
+- All money is represented as integer paise; currency is `INR`.
+- Razorpay Checkout responses and webhooks must be verified on the backend.
+- Razorpay `key_secret` and webhook secret must never be sent to the browser or committed to source.
+- Payment and entitlement operations must be idempotent and transactional.
 - Authorization must be enforced by the backend, not only by the frontend.
+- Protected files are stored privately and served only through authorized presigned URLs.
+- Historical order, payment, and purchase records must not change when prices change.
+- ML extraction/categorisation output is advisory; employee confirmation is required before profile data or price-relevant category becomes effective.
+- The selected pre-trained model/version and resume-data handling must follow the approved privacy and configuration rules.
 
-The existing repository contains a React and Django scaffold. This describes the current starting point, not a finalized technology-stack decision. The stack and detailed architecture will be decided separately.
+The existing repository contains a React and Django scaffold. This describes the current starting point; detailed technology decisions are recorded in `docs/ARCHITECTURE.md`.
+
+---
 
 ## 9. Product Success Criteria
 
 The product should be considered functionally successful when:
 
 1. Employees can register, maintain profiles, and upload CVs.
-2. Employees can review and confirm CV-extracted information before it is saved.
-3. Employers can submit registration requests and receive payment instructions.
-4. Employers can upload payment proof while their registration remains pending.
-5. Authorized Subadmins can verify payment and approve or reject requests.
-6. Approved requests create or activate employer accounts.
-7. Approved payment requests credit the correct number of tokens exactly once.
-8. Superadmins can configure QR images, payment instructions, subscription plans, prices, token allocations, and unlock costs.
-9. Subadmins can modify only the settings permitted by their assigned permission groups.
-10. Employers can search and filter candidate profiles.
-11. Employers can unlock complete candidate profiles using tokens.
-12. Employers can access protected contact information and download CVs only after a valid unlock.
-13. Token deductions and unlock records remain consistent.
-14. Historical purchase and token records remain accurate after configuration changes.
-15. Superadmins can manage platform data and permissions.
-16. Important administrative and token-related actions are auditable.
+2. The approved ML model extracts CV information and suggests a category from administrator-configured categories; employees can review, correct, and confirm the details.
+3. Only the employee-confirmed category/subcategory drives backend price resolution; unconfirmed suggestions never set a price.
+4. Employers can create accounts directly and sign in without administrator approval.
+5. Employers can search and filter candidate profiles.
+6. Preview responses expose only approved limited fields.
+7. Employers can add eligible profiles to a cart and see backend-resolved prices.
+8. Employers can check out and pay the cart total through Razorpay.
+9. Backend verification of Checkout responses and webhooks prevents fake or duplicate success.
+10. Successful payments create purchase entitlements exactly once.
+11. Employers can access protected contact information and download CVs only for purchased profiles.
+12. Every download is logged with the exact CV version.
+13. Price changes do not alter historical orders, payments, or purchases.
+14. Superadmins can manage categories, prices, users, permissions, orders, and audit history.
+15. Subadmins can modify only what their permission groups allow.
+16. Refund/cancellation tickets are handled manually with a complete audit trail.
 17. The application works on desktop and mobile browsers.
+
+---
 
 ## 10. Open Decisions
 
-The following details must be finalized before or during detailed implementation planning:
+The following details must be finalized before or during detailed implementation:
 
-### Employer registration and payment
+- ML confidence thresholds, low-confidence UX, and detailed override/audit behavior (OQ-028).
+- Exact CV extraction fields and supported document limitations (OQ-011).
+- Razorpay capture mode and operational payment status mapping (OQ-026).
+- Razorpay KYC/onboarding handling for GST registration, proof of address, and bank details (OQ-027).
+- Refund/cancellation decision rules and evidence requirements (OBR-024).
+- File-size limits and retention rules (OQ-014, OQ-013).
+- Whether account deletion or data export is required (OQ-020).
 
-- Final employee and employer registration fields.
-- Whether employer registration requests can be edited after submission.
-- Whether rejected requests can be resubmitted.
-- Whether a rejected request retains its original payment proof and history.
-- Whether employers select a plan before registration or during registration.
-- Whether the QR code and payment instructions can change while requests are pending.
-- Whether a pending request retains the QR/payment configuration shown when it was submitted.
-- Whether the Subadmin must provide a verification reference or note when approving a payment.
+All open decisions are tracked in `docs/OPEN_QUESTIONS.md`. Undecided behavior must not be invented in code.
 
-### Subscription and tokens
-
-- Exact subscription plans and their commercial details.
-- Token cost for each candidate profile unlock.
-- Whether tokens expire independently of the subscription.
-- Whether unused tokens carry forward on renewal.
-- Whether multiple active purchases can coexist.
-- Whether package renewals can happen before expiry.
-- Whether manual token adjustments require a second administrator's approval.
-- Refund and cancellation behavior.
-
-### Candidate access
-
-- Whether a previously unlocked candidate can be accessed again without another deduction.
-- Whether candidate unlock grants permanent access or time-limited access.
-- Whether CV downloads are unlimited after unlock or subject to additional restrictions.
-- Whether employees can hide their profiles from specific employers or categories of employers.
-
-### CV and platform operations
-
-- Exact CV extraction fields and supported document limitations.
-- File-size limits and storage-retention rules.
-- Whether account deletion or data-export functionality is required.
-
-These decisions should be tracked in `docs/OPEN_QUESTIONS.md` and resolved before the relevant functionality is finalized.
+---
 
 ## 11. Scope Governance
 

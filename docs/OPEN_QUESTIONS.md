@@ -2,7 +2,7 @@
 
 **Document:** `docs/OPEN_QUESTIONS.md`
 **Project:** Twodots Recruitment & Talent Discovery Platform
-**Status:** Active decision register — baseline approved 2026-12-14
+**Status:** Active decision register — baseline approved 2026-12-14, pay-as-you-go/Razorpay amendment approved 2026-12-14
 **Companion documents:** `docs/PROJECT.md`, `docs/BUSINESS_RULES.md`, `docs/ARCHITECTURE.md`, `docs/IMPLEMENTATION_PLAN.md`
 
 ---
@@ -11,15 +11,16 @@
 
 This document is the single operational tracker for unresolved product, business, and technical decisions.
 
-- `OBR-###` items originate from `docs/BUSINESS_RULES.md` §17 and retain those IDs.
+- `OBR-###` items originate from `docs/BUSINESS_RULES.md` §17 and retain those IDs where the underlying decision still matters.
 - `OQ-###` items are project, SRS-clarification, and technical decisions introduced during documentation and architecture work.
-- Each item states a recommendation, the implementation gate it blocks, and its status.
+- `D##` items are architecture decisions in `docs/ARCHITECTURE.md` §2.
+- Each active item states a recommendation, the implementation gate it blocks, and its status.
 
-**Status values:** `Open` · `In discussion` · `Resolved` · `Deferred (interim behavior documented)`
+**Status values:** `Open` · `In discussion` · `Resolved` · `Resolved with revised wording` · `Deferred (interim behavior documented)` · `Superseded`
 
 **To resolve an item:**
 
-1. Record the decision and date in §6 (Decision log).
+1. Record the decision and date in §7 (Decision log).
 2. Change its status here and, where applicable, the status of the matching architecture decision in `docs/ARCHITECTURE.md`.
 3. Update `docs/BUSINESS_RULES.md` and/or `docs/PROJECT.md` if the decision changes approved behavior.
 4. Remove the item from its decision gate in `docs/IMPLEMENTATION_PLAN.md`.
@@ -28,94 +29,119 @@ This document is the single operational tracker for unresolved product, business
 
 ---
 
-## 2. Resolved on 2026-12-14 (baseline)
+## 2. Approved baseline and pay-as-you-go amendment
 
-The project owner approved the architecture baseline, including containerisation and the Vercel + AWS deployment topology. These items are closed; implementation must follow them.
+### 2.1 Approved baseline (2026-12-14)
+
+The project owner approved the following baseline. These items are closed; implementation must follow them.
 
 | ID | Decision | Resolution | Architecture |
 |---|---|---|---|
 | OQ-007 | Configuration and secrets | Environment-driven settings via `django-environ`, split `base/dev/prod/test`, `.env.example`, fail-fast validation; AWS Secrets Manager → ECS task environment in production; committed scaffold `SECRET_KEY` rotated | D18 |
 | OQ-008 | Application shape | Django REST API + React SPA | D1 |
 | OQ-009 | Authentication | Django sessions + CSRF, first-party cookies behind the Vercel rewrite | D2 |
-| OQ-010 | Database | PostgreSQL 16+; AWS RDS in production | D8 |
-| OQ-012 | Money and tokens | Integer paise and integer tokens; no floats | D7 |
-| OQ-021 | Documentation in git | `docs/` is un-ignored and committed as the project baseline | — |
-| — | Containerisation | Dockerfiles for `client/` and `server/`; Docker Compose for local development (PostgreSQL, Redis, MinIO) | D15 |
-| — | Deployment topology | Vercel SPA + `/api` rewrite → AWS ALB → ECS Fargate (web/worker/beat) → RDS, S3, ElastiCache, CloudWatch | D14, D16–D20 |
+| OQ-010 | Database | PostgreSQL 16+; AWS RDS in production. Row locking supports payment/order integrity; token-integrity wording is superseded | D8 |
+| OQ-012 | Money representation | Integer paise only; no floats. The token half of the original decision is superseded | D7 |
+| OQ-017 | Deployment topology | Vercel SPA + `/api` rewrite → AWS ALB → ECS Fargate (web/worker/beat) → RDS, S3, ElastiCache, CloudWatch | D14, D16–D20 |
+| OQ-021 | Documentation in git | `docs/` tracked in version control | — |
+| OQ-024 | Environment tiers | Single environment with documented risk; production safeguards required | D14/D20 |
+| — | Containerisation | Dockerfiles for `client/` and `server/`; Docker Compose for local development | D15 |
 
-## 2.1 Decisions recommended before Phase 1
+**G0 status:** resolved. Remaining items below are G1+.
 
-| ID | Decision | Recommendation |
+### 2.2 Pay-as-you-go/Razorpay amendment (2026-12-14)
+
+The project owner approved a change to the commercial model. This amendment is authoritative and supersedes the earlier token/package/manual-payment decisions listed in §3.
+
+| Amendment | Approved decision | Current source |
 |---|---|---|
-| OQ-022 | How do Vercel preview deployments get an API? | Staging API for the team, or a mocked API for untrusted branches; previews must never read or write production data or share production cookies. |
-| OQ-023 | Verify the Vercel rewrite preserves sessions/CSRF; restrict ALB origin | Prove cookie + CSRF behaviour end-to-end on a real preview in Phase 1. Restrict the ALB to Vercel egress where the plan provides static IPs, plus a shared header; the documented fallback is an API subdomain with `SameSite=None` cookies and explicit CORS. |
-| OQ-024 | Environment tiers and AWS account structure | One AWS account per company with `staging` and `production` stacks; if staging is unfunded, document the single-environment risk. |
-| OQ-001 | Can a pending employer log in? | Yes, to a restricted status/payment-only surface; employer features remain blocked until approval. The approved architecture assumes this; confirm explicitly before Phase 1 finalises employer registration. |
-| OQ-006 | Non-functional targets | Defaults proposed in §5; confirm or amend. |
+| Commercial model | Remove tokens, packages, QR payments, payment screenshots, manual verification, and administrator payment approval. Candidate profiles are priced individually by category/subcategory; employers add profiles to a cart and pay through Razorpay. | D21–D23, `docs/PROJECT.md` §7, `docs/BUSINESS_RULES.md` §§5–8 |
+| Employer onboarding | Employer accounts are created directly. There is no pending payment state and no administrator approval step for account creation. | D24, BR-ER-001/002 |
+| Payments | All payments use Razorpay. Checkout responses and webhooks are verified on the backend. Fulfillment is idempotent. | D22, D27, BR-PAY |
+| Purchased access | Protected candidate data is granted only after a verified successful payment creates a purchase entitlement. | D25, BR-ACC |
+| Refunds/corrections | Manual, permission-gated, audited ticket-linked workflow; no automatic money movement. Detailed rules remain open under OBR-024. | D26, BR-TKT |
+
+### 2.3 ML-assisted CV extraction and categorisation amendment (2026-12-14)
+
+The project owner approved the employee categorisation workflow. This supersedes the earlier "basic auto-fill only; no AI" and "skills/jobs classification algorithm" wording.
+
+| Amendment | Approved decision | Current source |
+|---|---|---|
+| Employee flow | Signup → upload resume → approved ML model scans → extracts information → suggests category/subcategory from active categories configured by Superadmin or permitted Subadmin → details are shown for confirmation → employee may manually change details and category if needed → employee confirms. | D28–D30, `docs/PROJECT.md` §4.1, `docs/BUSINESS_RULES.md` BR-EMP-004/BR-CAT-002 |
+| Draft-only ML output | ML output is advisory. Extracted fields and suggested category are never auto-applied as final profile data. | D28 |
+| Employee override and confirmation | Employee may correct details and change the suggested category within the active administrator-configured category list before final confirmation. No administrator re-approval is required. | D29, OBR-025 |
+| Pricing source | Only the employee-confirmed active category/subcategory drives backend price resolution. An unconfirmed ML suggestion must not be priced. | D30, BR-CAT-003/006 |
+| Selected ML model | Owner approved a pre-trained model and delegated the choice. Selected baseline: self-hosted `sentence-transformers/all-MiniLM-L6-v2` for constrained category/subcategory matching, with deterministic PDF/DOCX parsing for text/field extraction. No external paid API or CV training is required. | OQ-025 |
+| Remaining ML decisions | Confidence thresholds/fallback, resume-data retention, and detailed override/audit UX remain open. | OQ-028, OQ-013 |
 
 ---
 
-## 3. Business decisions inherited from BUSINESS_RULES §17
+## 3. Superseded decisions (history only)
 
-| ID | Decision required | Recommendation | Gate | Status |
+The following decisions were approved earlier for the token/package/manual-verification model. They are retained here for audit history and must **not** be implemented as current behavior.
+
+| Old ID(s) | Superseded decision | Current replacement |
+|---|---|---|
+| OBR-001, OBR-002, OBR-015, OBR-017 | Pending employer requests, resubmission, no pending edits, rejected-payment requests, and approval/rejection notes | Direct employer registration with an active account; normal account-status controls only (BR-ER, D24) |
+| OBR-003, OBR-004 | Package selected before payment; static QR; manual amount entry; payment-success screenshot; QR/instructions snapshot at request submission | Cart checkout and Razorpay order/payment records; no QR or screenshots (BR-CART, BR-PAY, D21/D22) |
+| OBR-005 | Immutable package price/token/validity snapshot at request submission | Immutable order-item price snapshot at checkout (D23, BR-ORD-002) |
+| OBR-007, OBR-010, OBR-011, OBR-012, OBR-013, OBR-019 | No access expiry, no token expiry, token carry-forward, multiple active packages, renewal, and subscription-expiry behavior | No tokens or packages; one-time purchase/lifetime access resolved under OBR-021 |
+| OBR-016 (token-adjustment part only) | Manual token adjustments assignable to Subadmins | Permission-driven Subadmin access remains; token adjustments are removed (ARCHITECTURE §7.2) |
+| OBR-020 | Unlock-price changes apply to future unlocks only | Profile-price changes apply to future carts/orders; completed orders keep snapshots (BR-CAT-005, BR-ORD-004, D23) |
+| OQ-001 | Pending employer can authenticate with status-only access | No pending employer state; direct active employer account (D24) |
+| OQ-002 | Company document required at signup and verified during payment-request review | No document verification is part of account creation; any later company-verification feature needs explicit approval (BR-ER-002) |
+| OQ-012 (token part only) | Integer tokens alongside integer paise | Integer paise only; no token representation |
+| OQ-013 (old artifacts) | Retain payment proofs, token ledger, and unlock history | Retention now covers orders, payments, webhook events, purchases, CV versions, downloads, and audit logs; duration is OQ-013 |
+| OQ-014 (old limits) | Payment-proof and QR-image upload limits | CV and ticket-attachment limits only; no proof/QR uploads |
+| OQ-019 | Subadmin verification queue for pending payment requests | No payment-verification queue exists |
+| D4, D5 | Token wallet/ledger and atomic approval with token-credit idempotency | Razorpay order/payment integrity and idempotent entitlement fulfillment (D22) |
+| D6 (old trigger) | Snapshot at request submission | Snapshot at cart add and immutable order creation (D23) |
+| D10/D11 (old wording) | QR/instructions/unlock-cost settings and unlock-based privacy checks | Category pricing/Razorpay config and purchase-entitlement checks |
+
+---
+
+## 4. Active business decisions (OBR)
+
+| ID | Decision required | Current position | Gate | Status |
 |---|---|---|---|---|
-| OBR-001 | Can rejected employer requests be resubmitted? | Allow a new request after rejection; preserve the rejected request and its proof for history; one pending request per email. | G3 | Open |
-| OBR-002 | Can employers edit registration details while Pending? | Allow company/contact corrections before review (audited); package snapshot and proof replaceable only before review starts; after decision, no edits. | G3 | Open |
-| OBR-003 | Is the package selected before or during registration? | During registration: request carries the package and its snapshot. Additional purchases after approval create a new request. | G2 | Open |
-| OBR-004 | Does a pending request retain its original QR/payment configuration? | Yes: snapshot the QR file hash and instructions shown at submission; global changes apply to future requests. | G2 | Open |
-| OBR-005 | Does a pending request retain a snapshot of package price and tokens? | Yes: immutable snapshot at submission; approval uses the snapshot, never live package values. | G2 | Open |
-| OBR-006 | Can a previously unlocked candidate be re-accessed without paying again? | Charge once per employer–candidate pair; subsequent access free while the employer account is active. | G6 | Open |
-| OBR-007 | Does candidate access expire? | No time-limited access in the MVP; access lasts while the employer account is active. | G6 | Open |
-| OBR-008 | Are CV downloads unlimited after unlocking? | Yes, unlimited but each download is logged; no additional token charge. | G6 | Open |
-| OBR-009 | What happens when an employee replaces their CV? | Employers see the current CV; the download log preserves the exact version downloaded. No retroactive notification in MVP. | G4/G6 | Open |
-| OBR-010 | Do tokens expire? | No token expiry in the MVP; tokens remain until consumed. Revisit alongside plan validity. | G3/G8 | Open |
-| OBR-011 | Do unused tokens carry forward on renewal? | Yes — a consequence of no expiry; all credits pool in one wallet. | G8 | Open |
-| OBR-012 | Can an employer purchase another package while one is active? | Allow it; each purchase creates a subscription snapshot and its tokens pool. | G3/G8 | Open |
-| OBR-013 | Can an employer renew before expiry? | Yes, treated as a new purchase with its own validity window. | G8 | Open |
-| OBR-014 | Refund and cancellation rules? | No automated refunds in the MVP; corrections via audited Superadmin token adjustment; document the policy for customers. | G8 | Open |
-| OBR-015 | Does a rejected payment require a new request? | Yes: new request with a new proof; the rejected record remains immutable for history. | G3 | Open |
-| OBR-016 | Are manual token adjustments permitted for Subadmins? | Superadmin only in the MVP; the permission exists in the catalogue but is not granted by default. | G7 | Open |
-| OBR-017 | Must an administrator provide a verification note when approving? | Optional note on approval; mandatory reason on rejection. Both stored in `PaymentVerification` and the audit log. | G3 | Open |
-| OBR-018 | Exact candidate visibility options? | Two employee choices: visible to approved employers, or hidden. Job status remains a separate profile field. | G4 | Open |
-| OBR-019 | What happens to employer access when a subscription expires? | MVP enforces no expiry (consistent with OBR-010/OBR-012); the data model stores validity windows ready for a later policy. | G8 | Open |
-| OBR-020 | Can unlock pricing change while employers have active packages? | New cost applies to future unlocks only; past charges are stored on each unlock record. | G6 | Open |
+| OBR-006 | Can a previously purchased candidate profile be accessed again without paying again? | Yes. One paid purchase per employer–candidate pair. Access is lifetime after successful purchase (OBR-021). The same profile is not offered for purchase again. | G6 | **Resolved 2026-12-14 (owner)** — one-time purchase, lifetime access |
+| OBR-008 | Are CV downloads unlimited after purchase? | Yes. Unlimited downloads after a successful purchase; every download is logged with employer, candidate, CV version, entitlement, and timestamp. No extra charge. | G6 | **Resolved with revised wording** |
+| OBR-009 | What happens when an employee replaces their CV? | The latest current CV is always shown/downloaded after purchase. Each download log records the exact CV version downloaded. Optional notifications are deferred. | G4/G6 | **Resolved 2026-12-14 (owner)** |
+| OBR-014 | What are the refund and cancellation rules? | A ticket system is required. Direction accepted: manual, permission-gated, audited resolution; no automatic money movement or entitlement change from a browser action. Razorpay-specific approval/evidence rules are OBR-024. | G7/G8 | **Direction accepted; details open** |
+| OBR-016 (retained part) | How is Subadmin access granted? | Permission groups control all Subadmin access. Superadmin may assign catalogue permissions. No hardcoded Subadmin restriction; sensitive actions are audited. Token adjustments are removed. | G7 | **Resolved with revised wording** |
+| OBR-018 | What are the exact candidate visibility options? | Follow the SRS for now: employee-controlled visibility plus employer filters/search. No algorithmic matching in MVP. | G4 | **Resolved for now (owner)** |
+| OBR-021 | Does purchased access expire, or is it permanent while the account is active? | One-time purchase, lifetime profile access. No expiry and no repurchase flow for the same purchased profile. | G6 | **Resolved 2026-12-14 (owner)** |
+| OBR-022 | Who sets profile prices, and how do category/subcategory overrides work? | Superadmin and permitted Subadmins (`manage_profile_prices`) set profile prices. Prices are configured by category/subcategory; the most specific active price wins (subcategory price overrides category fallback). If no active price applies, the profile is not purchasable. | G2 | **Resolved 2026-12-14 (owner + CTO detail)** |
+| OBR-023 | Are Razorpay fees/GST shown to employers, absorbed, or handled another way? | Employer pays the cart/order total (sum of backend-resolved profile prices) in INR. Razorpay transaction fees/GST are platform-side settlement costs and are not added as separate buyer-facing line items. The Razorpay fee/GST values in `docs/RAZORPAY.md` are client reference notes only; accounting/tax handling is outside the app. | G3 | **Resolved 2026-12-14 (owner: implement as fit)** |
+| OBR-024 | What evidence and approval rules apply to Razorpay refunds/cancellations? | Open. Must define who may initiate/approve, required evidence, partial-refund behavior, entitlement effect, and audit metadata. | G7 | **Open** |
 
 ---
 
-## 4. SRS and project clarifications
+## 5. Active project and technical questions (OQ)
 
-These resolve gaps or conflicts between the SRS, `docs/PROJECT.md`, and `docs/BUSINESS_RULES.md`.
-
-| ID | Question | Context | Recommendation | Gate | Status |
+| ID | Question | Context | Recommendation / interim behavior | Gate | Status |
 |---|---|---|---|---|---|
-| OQ-001 | Can a pending employer authenticate and see request status? | SRS §3.3 and wireframes show status visibility; PROJECT.md says no active account before approval. | Create the `User` at registration with employer access gated by request status, not `is_active`. Pending access is limited to status, payment config, proof upload, logout, password reset. | G1 | **Resolved 2026-12-14** — pending employer can authenticate and see request status only (no dashboard/discovery). |
-| OQ-002 | Is a company document required at employer registration? | SRS wireframe includes "Company document"; no format, size, storage, or retention rule exists. | Defer out of MVP, or accept PDF/JPG/PNG ≤ 5 MB in private storage. Recommend defer; collect only the documented company fields. | G3 | Open |
-| OQ-003 | Are "show contact only after unlock" and "allow CV download only after unlock" employee toggles? | SRS visibility wireframe presents them as checkboxes; BR-CAN-004/BR-EMP-007 make protection a platform invariant. | Treat them as fixed platform rules, not user toggles. Only profile visibility is employee-controlled. | G4 | Open |
-| OQ-004 | Exact candidate preview field set? | SRS preview shows candidate, skills, experience, location; docs say "limited preview". | Display name, headline, top skills, total experience, city, category. Exclude contact, CV, salary, full history. | G5 | Open |
-| OQ-005 | Documentation filename mismatch and missing docs | `AGENTS.md` referenced `docs/BUSINESS_RULES.md`; the file was `BUSINESS_RULE.md`. `ARCHITECTURE.md` was empty; `IMPLEMENTATION_PLAN.md` and `OPEN_QUESTIONS.md` were missing. | Rename to `BUSINESS_RULES.md`; create the missing documents. | — | **Resolved 2026-12-14** |
-| OQ-006 | Non-functional targets | SRS gives only "fast" and "regular backups". | Search p95 < 300 ms; other endpoints < 200 ms; 50,000 candidate profiles; nightly backups with RPO 24 h / RTO 4 h; 3-year retention for financial/audit records. | G2 | Open (defaults proposed; confirm) |
-| OQ-007 | Environment and secrets configuration | Scaffold commits `SECRET_KEY`, uses `DEBUG=True`, empty `ALLOWED_HOSTS`. | Env-driven settings with split modules, `.env.example`, fail-fast validation, rotated secret. | G0 | **Resolved 2026-12-14** (see §2) |
-| OQ-008 | Application shape | Repo is a React/Vite + Django scaffold; stack not finalized. | Django REST API + React SPA, served same-origin. | G0 | **Resolved 2026-12-14** (see §2) |
-| OQ-009 | Authentication mechanism | Not specified. | Session cookies + CSRF, same-origin; no JWT storage in the browser. | G0 | **Resolved 2026-12-14** (see §2) |
-| OQ-010 | Database engine | Scaffold uses SQLite. | PostgreSQL 16+ everywhere; row locking is required for token integrity. | G0 | **Resolved 2026-12-14** (see §2) |
-| OQ-011 | CV extraction approach | "Basic auto-fill" only; no AI. | `pdfplumber` + `python-docx`, synchronous with page/time caps, draft-only output reviewed by the employee; manual fallback on failure. | G4 | Open (implementation moved to Celery per D13) |
-| OQ-012 | Currency and token representation | Not specified. | Integer paise and integer tokens; format in the UI. | G0 | **Resolved 2026-12-14** (see §2) |
-| OQ-013 | Retention of payment proofs, CV versions, and history | BUSINESS_RULES BR-PAY-010/BR-TOK-012 require preservation but set no duration. | Retain proofs, CV versions, ledger, unlock/download history, and audit logs ≥ 3 years; deletion only via an approved retention job. | G7 | Open |
-| OQ-014 | Default upload size limits | "Set in admin settings" but no values. | CV 5 MB, payment proof 5 MB, QR image 2 MB; configurable within 1–20 MB bounds. | G2 | Open |
-| OQ-015 | Email delivery for password reset and notifications | Scaffold uses the console backend. | SMTP configured by environment (transactional provider acceptable); console in development. | G3 | Open |
-| OQ-016 | Is the candidate's name visible in previews? | SRS preview column implies a candidate identifier but does not define masking. | Show full name in previews; keep contact details and CV protected. | G5 | Open |
-| OQ-017 | Deployment topology | Not specified. | Vercel SPA, `/api` rewrite to AWS ALB, ECS Fargate (web/worker/beat), RDS PostgreSQL, S3 private storage, ElastiCache Redis, CloudWatch. | G8 | **Resolved 2026-12-14** (see §2) |
-| OQ-018 | Are registration/approval/rejection notification emails required? | SRS is silent; status is visible in-app. | In-app status is the source of truth for the MVP; approval/rejection emails optional and deferred. | G8 | Open |
-| OQ-019 | Does a Subadmin see all pending requests or only "their own"? | SRS says verification queue; BUSINESS_RULES says verify against "their own payment records", which refers to external bank/UPI statements. | Queue shows all pending requests to Subadmins holding `view_employer_requests`; no per-request ownership. | G1 | **Resolved 2026-12-14** — queue shows all pending requests to Subadmins with `view_employer_requests`. |
-| OQ-020 | Is account deletion or data export required? | Listed as an open decision in PROJECT.md §10. | Out of MVP scope; document a manual, audited deletion process for later. | G8 | Open |
-| OQ-021 | Should `docs/` remain gitignored? | Root `.gitignore` contains `docs/`, so the SRS and all decision records are untracked. | Remove `docs/` from `.gitignore` and commit the documentation baseline. | G0 | **Resolved 2026-12-14** (see §2) |
-| OQ-022 | Vercel preview API target | Preview deployments need an API but must not use production data/cookies. | Use a staging API or mocked API; never production. | G1 | Open |
-| OQ-023 | Rewrite preserves session/CSRF; ALB origin restriction | Cross-origin-like proxy behaviour and publicly reachable ALB need verification. | Verify in Phase 1; restrict ALB and/or use shared rewrite header; API subdomain is the fallback. | G1 | Open |
-| OQ-024 | Environment tiers and AWS account structure | Need clarity for cost and safety. | One AWS account with staging/production stacks (or single env with documented risk). | G0 | Open |
+| OQ-003 | Are protected-profile rules employee toggles? | SRS visibility wireframe presents contact/CV controls as checkboxes; BR-EMP-007/BR-CAN-004 make protection a platform invariant. | Treat them as fixed platform rules, not toggles. Only general profile visibility is employee-controlled. Confirm wireframe labels should be removed/changed. | G4 | **Open** (invariant enforced in docs) |
+| OQ-004 | Exact candidate preview field set? | SRS preview shows candidate, skills, experience, location; docs say “limited preview”. | Display name, headline, top skills, total experience, city, category, and backend-provided price. Exclude contact, CV, salary, and full history. | G5 | **Open** |
+| OQ-005 | Documentation filename mismatch and missing docs | Renamed `BUSINESS_RULE.md` and created missing canonical docs. | Done. | — | **Resolved 2026-12-14** |
+| OQ-006 | Non-functional targets | SRS gives only “fast” and “regular backups”. | Use §6 defaults unless the owner amends them. | G2 | **Open** |
+| OQ-011 | CV extraction and confirmation UX | ML-assisted extraction/categorisation is approved (D28). Exact extracted fields, review screen behavior, low-confidence/manual fallback, and supported document limitations still need confirmation. | Draft output only; employee can correct details/category and must confirm; manual fallback always available; no auto-apply. | G4 | **Open** (reframed) |
+| OQ-013 | Retention of orders, payments, webhook events, purchases, CV versions, downloads, and audit logs | Financial, privacy, and audit records need a defined duration. | Propose 3 years for financial/audit records, subject to legal/accounting confirmation; deletion only through an approved retention job. | G7/G8 | **Open** |
+| OQ-014 | Default upload size limits | “Set in admin settings” but no values. | CV 5 MB; ticket attachments 5 MB; configurable within 1–20 MB. No payment-proof or QR limits. | G2 | **Open** |
+| OQ-015 | Email delivery for password reset and notifications | Scaffold uses console backend. | SMTP via environment; console locally. | G8 | **Open** |
+| OQ-016 | Is the candidate’s name visible in previews? | SRS preview column implies an identifier but does not define masking. | Show full name in previews; keep contact details and CV protected. | G5 | **Open** |
+| OQ-018 | Are order/payment/confirmation notification emails required? | Previous approval/rejection emails are superseded. | In-app order/payment status is the source of truth for MVP; transactional emails optional and deferred. | G8 | **Open** (reframed) |
+| OQ-020 | Is account deletion or data export required? | Listed as an open decision in `PROJECT.md` §10. | Out of MVP scope; document a manual, audited deletion process later. | G8 | **Open** |
+| OQ-022 | How do Vercel preview deployments get an API? | Single-environment decision; previews must not use production data/cookies. | Use mocked API or local fixtures. Never point previews at production. | G1 | **Open** |
+| OQ-023 | Does the Vercel rewrite preserve sessions/CSRF, and how is the ALB restricted? | Proxy behavior and public ALB reachability need verification. | Verify end-to-end; restrict ALB plus shared header; API subdomain is fallback. | G1 | **Open** |
+| OQ-025 | Which approved ML model/provider handles CV extraction and categorisation, and under what hosting/cost/privacy terms? | Approved flow requires ML scan, extraction, and category suggestion from active admin-configured categories. Owner approved a pre-trained model and asked for the best fit for this implementation. Context7's current Sentence Transformers docs confirm `all-MiniLM-L6-v2` loads locally and supports `encode`/`similarity`, which fits a self-hosted constrained matcher. | **Selected baseline (best fit for small-team/ECS constraints):** pre-trained `sentence-transformers/all-MiniLM-L6-v2` (self-hosted) for semantic matching of extracted resume text (skills/job titles/summary/experience) against active admin-configured category/subcategory names + descriptions; return top suggestions with confidence scores. Use deterministic PDF/DOCX parsing (`pdfplumber`/`python-docx`) for text/field extraction. No CV data used for training; no external paid API required; run as a backend/Celery service behind an interface with mock in dev. Record model/version/confidence. If later quality is insufficient, swap implementation behind the same interface (no product-rule change). | G2/G4 | **Resolved 2026-12-14 (owner selected pre-trained class; engineering selected this fit)** |
+| OQ-028 | What confidence, fallback, and override rules apply to ML suggestions? | Confidence thresholds, low-confidence UI, manual category selection behavior, and audit metadata need to be explicit. | Employee can override details/category within active configured categories and must confirm (OBR-025). Define confidence bands, “needs review” states, and fallback before activation; never block manual completion. | G4 | **Open** |
+| OQ-026 | What Razorpay mode, capture mode, and payment-status mapping should be used? | Required before checkout/payment state can be finalized. | Use sandbox/mock until approved. Confirm automatic vs manual capture and which Razorpay events mark `confirmed`, `failed`, or `refunded`. | G3 | **Open** |
+| OQ-027 | What Razorpay KYC/onboarding data must Twodots collect or store? | Preserved notes require GST only if registered/can register as individual business, proof of address, and bank details. These are operational onboarding items, not employer checkout fields. | Collect through Razorpay’s approved onboarding flow; do not add app-owned KYC storage without explicit approval. | G8 | **Open** |
 
 ---
 
-## 5. Proposed non-functional defaults (for OQ-006)
+## 6. Proposed non-functional defaults (for OQ-006)
 
 | Parameter | Proposed value | Notes |
 |---|---|---|
@@ -123,39 +149,55 @@ These resolve gaps or conflicts between the SRS, `docs/PROJECT.md`, and `docs/BU
 | Other JSON endpoints p95 | < 200 ms | |
 | Candidate profile scale | 50,000 discoverable profiles | No redesign required |
 | CV upload limit | 5 MB (configurable 1–20 MB) | PDF/DOCX |
-| Payment proof limit | 5 MB (configurable 1–20 MB) | JPG/PNG |
-| QR image limit | 2 MB (configurable 1–5 MB) | JPG/PNG |
+| Ticket attachment limit | 5 MB (configurable 1–20 MB) | If attachments enabled; approved formats only |
 | Default list page size | 20 (max 50) | |
 | Backup | Nightly database + files | RPO 24 h, RTO 4 h |
-| Financial/audit retention | 3 years | Payment proofs, ledger, unlocks, downloads, audit |
+| Financial/audit retention | 3 years proposed | Orders, payments, webhook events, purchases, downloads, audit logs; confirm before implementation |
 | Session lifetime | 7 days sliding, idle timeout 24 h | Adjust per client preference |
 | Login throttling | 5 failures/minute per IP+email | Progressive lockout optional |
 
+No QR image or payment-proof limits remain.
+
 ---
 
-## 6. Decision log
+## 7. Decision log
+
+New entries are added at the top. Historical entries are preserved as audit history; entries contradicted by the pay-as-you-go amendment are superseded by the 2026-12-14 amendment row.
 
 | Date | ID | Decision | Approved by | Documents updated |
 |---|---|---|---|---|
-| 2026-12-14 | OQ-005 | Renamed `docs/BUSINESS_RULE.md` to `docs/BUSINESS_RULES.md`; created `ARCHITECTURE.md`, `IMPLEMENTATION_PLAN.md`, `OPEN_QUESTIONS.md` | Project owner (documentation task) | `AGENTS.md` references now resolve |
-| 2026-12-14 | OQ-007/OQ-008/OQ-009/OQ-010/OQ-012/OQ-017/OQ-021 | Approved baseline: SPA+DRF same-origin, session+CSRF, PostgreSQL, integer paise, env-driven config/secrets, docs tracked in git, Vercel+AWS ECS deployment | Project owner | `docs/ARCHITECTURE.md`, `docs/OPEN_QUESTIONS.md`, `docs/IMPLEMENTATION_PLAN.md`, `.gitignore` |
-| 2026-12-14 | D15–D20 | Approved containerisation and deployment details: Docker/Compose, Vercel rewrites, presigned S3 file flow, Secrets Manager, GitHub Actions+ECR+ECS, CloudWatch/RDS/S3 baselines | Project owner | `docs/ARCHITECTURE.md`, `docs/IMPLEMENTATION_PLAN.md` |
-| 2026-12-14 | OQ-001 | Pending employer can authenticate but only see request status (no dashboard/discovery) | Project owner | `docs/OPEN_QUESTIONS.md`, `docs/ARCHITECTURE.md` |
-| 2026-12-14 | OQ-019 | Subadmin verification queue shows all pending requests for Subadmins holding `view_employer_requests` | Project owner ("implement what you see fit") | `docs/OPEN_QUESTIONS.md`, `docs/ARCHITECTURE.md` |
+| 2026-12-14 | OBR-021/022/023 | One-time purchase with lifetime access, admin-set category/subcategory prices with subcategory precedence, and Razorpay fees/GST as platform-side settlement costs only. | Project owner | `PROJECT.md`, `BUSINESS_RULES.md`, `ARCHITECTURE.md`, `IMPLEMENTATION_PLAN.md`, this file |
+| 2026-12-14 | OQ-025 | Owner selected a pre-trained model and delegated the best-fit choice to engineering. Selected self-hosted `sentence-transformers/all-MiniLM-L6-v2` for constrained category matching with deterministic PDF/DOCX parsing for extraction. | Project owner (model class) / engineering (specific fit) | `ARCHITECTURE.md`, `IMPLEMENTATION_PLAN.md`, this file |
+| 2026-12-14 | ML-assisted CV workflow amendment (D28–D30) | Approved ML scan/extraction/categorisation into admin-configured categories, draft-only output, employee review/correction/final confirmation, and confirmed-category pricing. | Project owner | `PROJECT.md`, `BUSINESS_RULES.md`, `ARCHITECTURE.md`, `IMPLEMENTATION_PLAN.md`, this file |
+| 2026-12-14 | Pay-as-you-go amendment (D21–D27) | Tokens, packages, QR/manual payment verification, and administrator payment approval removed. Direct employer accounts, category/subcategory profile prices, cart checkout, Razorpay payments, purchase entitlements, and manual audited refund workflow approved. Earlier conflicting decisions superseded. | Project owner | `PROJECT.md`, `BUSINESS_RULES.md`, `ARCHITECTURE.md`, `IMPLEMENTATION_PLAN.md`, this file |
+| 2026-12-14 | OQ-002 | Company-supporting document was previously required at signup and verified during request review. **Superseded:** no document verification is part of direct employer account creation. | Project owner (historical) | Historical entries below; current behavior in `PROJECT.md`/`BUSINESS_RULES.md` |
+| 2026-12-14 | OBR-001/002/003/004/005/010/011/012/013/015/017/019/020 | Earlier package, QR, token, approval, and expiry decisions were approved. **Superseded** by the pay-as-you-go amendment; retained in §3 only. | Project owner (historical) | Historical entries below; current behavior in this file §§2–5 |
+| 2026-12-14 | OBR-006/008/009/018 | Earlier one-time access, unlimited logged downloads, latest-CV, and SRS visibility decisions retained with revised terminology where still applicable. | Project owner | `BUSINESS_RULES.md`, `ARCHITECTURE.md`, this file |
+| 2026-12-14 | OBR-014 | Ticket-system direction accepted; implementation phased and permission/audit driven. Razorpay refund details remain open as OBR-024. | Project owner (direction) | `PROJECT.md`, `BUSINESS_RULES.md`, `ARCHITECTURE.md`, `IMPLEMENTATION_PLAN.md` |
+| 2026-12-14 | OQ-005 | Renamed `docs/BUSINESS_RULE.md` to `docs/BUSINESS_RULES.md`; created `ARCHITECTURE.md`, `IMPLEMENTATION_PLAN.md`, `OPEN_QUESTIONS.md`. | Project owner (documentation task) | `AGENTS.md` references now resolve |
+| 2026-12-14 | OQ-007/OQ-008/OQ-009/OQ-010/OQ-012/OQ-017/OQ-021 | Approved baseline: SPA+DRF same-origin, session+CSRF, PostgreSQL, integer paise, env-driven config/secrets, docs tracked in git, Vercel+AWS ECS deployment. Token portion of OQ-012 superseded. | Project owner | `ARCHITECTURE.md`, this file, `IMPLEMENTATION_PLAN.md`, `.gitignore` |
+| 2026-12-14 | D15–D20 | Approved containerisation and deployment details: Docker/Compose, Vercel rewrites, presigned S3, Secrets Manager, GitHub Actions+ECR+ECS, CloudWatch/RDS/S3 baselines. | Project owner | `ARCHITECTURE.md`, `IMPLEMENTATION_PLAN.md` |
+| 2026-12-14 | OQ-001/OQ-019 | Pending-employer status-only access and Subadmin payment-verification queue were approved for the old model. **Superseded:** no pending employer state or payment-verification queue exists. | Project owner (historical) | `ARCHITECTURE.md`, this file |
+| 2026-12-14 | OQ-024 | Single environment selected; risk documented (no staging). Requires strict production safeguards. | Project owner | `OPEN_QUESTIONS.md`, `IMPLEMENTATION_PLAN.md`, `ARCHITECTURE.md` |
 
 ---
 
-## 7. Decision impact index
+## 8. Decision impact index
 
 Use this when a decision is resolved to find everything that must change.
 
 | Area | Affected documents | Affected modules |
 |---|---|---|
-| Employer registration lifecycle | PROJECT.md §3.2/§4.2, BUSINESS_RULES BR-ER/BR-PAY, ARCHITECTURE §6.3/§8.1, this file | accounts, employers, billing, client registration/status screens |
-| Package selection and snapshots | BUSINESS_RULES BR-SUB, ARCHITECTURE §6.4/§8.2 | billing, employers |
-| Token policy (expiry, carry-forward, multiple packages) | BUSINESS_RULES BR-TOK, ARCHITECTURE §6.5/§8.3 | tokens, billing, client token history |
-| Unlock/access policy | BUSINESS_RULES BR-UNL/BR-CV, ARCHITECTURE §6.6/§8.3/§8.4 | discovery, client candidate screens |
-| Visibility rules | BUSINESS_RULES BR-EMP-006/BR-CAN, ARCHITECTURE §6.2 | employees, discovery |
-| Permissions | BUSINESS_RULES §12, ARCHITECTURE §7 | accounts, all admin endpoints |
-| Non-functional targets | ARCHITECTURE §16, this file §5 | infrastructure, indexing, tests |
-| File policy (formats, limits, retention) | BUSINESS_RULES §15, ARCHITECTURE §10 | core storage, employees, billing |
+| Direct employer onboarding | `PROJECT.md` §§3.2/4.2, `BUSINESS_RULES.md` BR-ER, `ARCHITECTURE.md` §§6.3/8.1, this file | accounts, employers, client registration screens |
+| Category/subcategory and skills | `PROJECT.md` §§4.3/7, `BUSINESS_RULES.md` BR-CAT, `ARCHITECTURE.md` §§6.2/6.4, this file (OQ-025 selected model) | employees, catalog, pricing, ML categorisation |
+| Profile pricing | `BUSINESS_RULES.md` BR-CAT/BR-CART, `ARCHITECTURE.md` §6.4, this file (OBR-022) | pricing, discovery, cart UI |
+| Cart and checkout | `PROJECT.md` §§4.4/4.5, `BUSINESS_RULES.md` BR-CART/BR-ORD, `ARCHITECTURE.md` §§6.5/8.2/8.3 | discovery, payments, client cart/checkout |
+| Razorpay configuration and fees | `PROJECT.md` §7.3, `BUSINESS_RULES.md` BR-PAY, `ARCHITECTURE.md` §§13.2/13.3, this file (OBR-023, OQ-026, OQ-027) | payments, environment/secrets |
+| Payment verification and fulfillment | `BUSINESS_RULES.md` BR-PAY, `ARCHITECTURE.md` §§6.6/8.4/9/17 | payments, webhook handler, audit |
+| Purchase access and candidate privacy | `BUSINESS_RULES.md` BR-ACC/BR-CAN, `ARCHITECTURE.md` §§6.7/8.5/11.3, this file (OBR-021) | discovery, candidate endpoints |
+| CV upload, extraction, and download | `BUSINESS_RULES.md` BR-EMP/BR-CV/BR-FILE, `ARCHITECTURE.md` §§6.2/8.5/8.6/10, this file (OQ-025 selected model, OQ-028 confidence/override, OQ-011/OQ-013/OQ-014) | employees, core storage, discovery, ML service |
+| Tickets, refunds, and cancellations | `PROJECT.md` §4.7, `BUSINESS_RULES.md` BR-TKT, `ARCHITECTURE.md` §6.9, this file (OBR-014, OBR-024) | tickets, payments, admin UI |
+| Visibility and preview fields | `BUSINESS_RULES.md` BR-EMP-006/BR-CAN, `ARCHITECTURE.md` §11.3, this file (OQ-003, OQ-004, OQ-016, OBR-018) | employees, discovery, client preview |
+| Permissions | `BUSINESS_RULES.md` §12, `ARCHITECTURE.md` §7, this file (OBR-016) | accounts, all admin endpoints |
+| Non-functional targets | `ARCHITECTURE.md` §16, this file §6 (OQ-006) | infrastructure, indexing, tests |
+| Retention and file policy | `BUSINESS_RULES.md` §§15/16, `ARCHITECTURE.md` §§10/18.4, this file (OQ-013/OQ-014) | core storage, employees, tickets, audit |

@@ -2,20 +2,20 @@
 
 **Document:** `docs/IMPLEMENTATION_PLAN.md`
 **Project:** Twodots Recruitment & Talent Discovery Platform
-**Status:** Baseline approved 2026-12-14 (G0 decisions resolved)
+**Status:** Pay-as-you-go/Razorpay plan — baseline governance retained
 **Companion documents:** `docs/PROJECT.md`, `docs/BUSINESS_RULES.md`, `docs/ARCHITECTURE.md`, `docs/OPEN_QUESTIONS.md`
 
 ---
 
 ## 1. Purpose and ground rules
 
-This document sequences the build so that the platform's riskiest properties — payment approval, token accounting, and candidate privacy — are correct before UI polish.
+This document sequences the build so that the platform's riskiest properties — Razorpay payment verification, duplicate-fulfillment prevention, purchase integrity, and candidate privacy — are correct before UI polish.
 
 Rules:
 
-1. Work follows the phases below; phases may overlap only where the dependency table allows.
+1. Work follows the phases below; phases may overlap only where dependencies allow.
 2. A phase is complete only when its **exit criteria** are met, tests are executed successfully, and affected documentation is updated.
-3. Decisions in `docs/OPEN_QUESTIONS.md` are resolved at the decision gate that precedes the phase that needs them. Undecided behavior is **not implemented by guesswork**; the feature stays partial and the gap is reported.
+3. Decisions in `docs/OPEN_QUESTIONS.md` are resolved at the gate that precedes the phase needing them. Undecided behavior is **not implemented by guesswork**; the feature stays partial and the gap is reported.
 4. No production deployment, commit, or push without explicit request/authorization.
 5. Each phase keeps the app runnable and migrations reversible unless a destructive change is explicitly approved.
 
@@ -25,282 +25,273 @@ Rules:
 
 ## 2. Phase summary
 
-| Phase | Scope | Depends on | Primary decision gate |
+| Phase | Scope | Depends on | Primary gate |
 |---|---|---|---|
-| 0 | Foundation, environment, documentation, user model | — | G0 (resolved 2026-12-14) |
-| 1 | Authentication, roles, permission administration | 0 | G1 |
-| 2 | Platform configuration and catalogue | 1 | G2 |
-| 3 | Employer registration, payment proof, approval, token ledger | 2 | G3 |
-| 4 | Employee profiles, CV upload and basic extraction | 1 (parallel with 2–3) | G4 |
-| 5 | Candidate discovery and previews | 3, 4 | G5 |
-| 6 | Unlock, protected profile, CV download, histories | 5 | G6 |
-| 7 | Administrative management surfaces and audit review | 3, 6 | G7 |
-| 8 | Hardening, end-to-end verification, deployment readiness | all | G8 |
+| 0 | Foundation, environment, documentation, user model | — | G0 (resolved) |
+| 1 | Authentication, direct employer registration, permission administration | 0 | G1 |
+| 2 | Categories, skills, profile pricing, platform settings | 1 | G2 |
+| 3 | Employee profiles, CV upload, ML extraction/categorisation, review and confirmation | 1, 2 | G4 |
+| 4 | Candidate discovery, previews, price display, cart | 2, 3 | G5 |
+| 5 | Checkout, Razorpay orders, verification, webhooks, payment state | 4 | G3 |
+| 6 | Purchase entitlements, protected profiles, CV downloads, histories | 5 | G6 |
+| 7 | Administrative management, audit review, tickets, refund records | 5, 6 | G7 |
+| 8 | Hardening, E2E verification, deployment readiness | all | G8 |
 
-A useful critical path: **0 → 1 → 2 → 3 → 5 → 6 → 8**. Phase 4 can run in parallel with 2–3 once authentication exists. Phase 7 partially overlaps Phase 6 but its payment/token views depend on Phase 3.
+Critical path: **0 → 1 → 2 → 3 → 4 → 5 → 6 → 8**. Phase 7 overlaps Phase 6 once order/payment data exists.
 
 ---
 
 ## 3. Decision gates
 
-Decisions are tracked in `docs/OPEN_QUESTIONS.md`. A gate is cleared when every listed item is resolved or explicitly deferred with a documented interim behavior.
+A gate is cleared when every listed item is resolved or explicitly deferred with documented interim behavior.
 
 | Gate | Required before | Decisions |
 |---|---|---|
-| **G0** (resolved 2026-12-14) | Phase 0 code | OQ-007 (env/secrets), OQ-008 (SPA/API), OQ-009 (session/CSRF), OQ-010 (PostgreSQL), OQ-012 (paise/tokens), OQ-017 (Vercel+AWS), OQ-021 (docs in git), containerisation, D15–D20. Remaining: OQ-024 (env tiers/AWS account). |
-| **G1** | Phase 1 code | OQ-001 resolved (status-only pending access) and OQ-019 resolved (all-requests queue). Remaining: OQ-022 (preview API target), OQ-023 (rewrite/ALB restriction verification), final permission-catalogue sign-off. |
-| **G2** | Phase 2 code | OBR-003 (when package is selected), OBR-005 (package snapshot policy), OBR-004 (QR/config snapshot policy), OQ-006/OQ-014 (file-size limits and NFR targets) |
-| **G3** | Phase 3 code | OBR-001/OBR-002/OBR-015 (rejected resubmission, pending edits), OBR-017 (verification note requirement), OQ-002 (company document upload), OQ-015 (email delivery) |
-| **G4** | Phase 4 code | OBR-018/OQ-003 (visibility options and whether unlock protections are employee-toggleable), OQ-011 (CV parsing details) |
-| **G5** | Phase 5 code | OQ-004 (preview field set), OQ-016 (candidate name in preview) |
-| **G6** | Phase 6 code | OBR-006 (repeat unlock), OBR-007 (access expiry), OBR-008 (download limits), OBR-009 (CV replacement), OBR-020 (unlock price changes) |
-| **G7** | Phase 7 code | OBR-016 (Subadmin token adjustments), OQ-013 (retention), remaining admin scope confirmations |
-| **G8** | Phase 8 | OBR-010/OBR-011/OBR-012/OBR-013/OBR-014/OBR-019 (token expiry, carry-forward, multiple packages, renewal, refunds, expired-subscription access), OQ-020 (account deletion/export) |
+| **G0** (resolved 2026-12-14) | Phase 0 code | OQ-007 env/secrets, OQ-008 SPA/API, OQ-009 session/CSRF, OQ-010 PostgreSQL, OQ-012 integer paise only, OQ-017 Vercel+AWS, OQ-021 docs in git, OQ-024 single environment, D15–D20. Token portion of OQ-012 superseded. |
+| **G1** | Phase 1 code | Direct employer account creation approved. Remaining: OQ-022 preview API target, OQ-023 rewrite/session/CSRF and ALB-origin verification, permission-catalogue sign-off. |
+| **G2** | Phase 2/3 code | OBR-022 pricing authority/override rules and OQ-025 ML model/provider are resolved; remaining: OQ-006 NFR targets, OQ-014 upload limits, OQ-028 confidence/override UX. |
+| **G3** | Phase 5 code | OQ-026 Razorpay mode/capture/status mapping. OBR-023 fee/GST treatment is resolved (platform-side costs, not buyer-facing line items). Razorpay credentials available for sandbox/mock testing. |
+| **G4** | Phase 3 code | OBR-018 visibility approach (resolved), OBR-009 latest-CV rule (resolved), OQ-003 visibility toggles vs invariant, OQ-011/OQ-028 extraction fields, confidence, and override UX. |
+| **G5** | Phase 4 code | OQ-004 preview field set, OQ-016 candidate name in preview, price-display contract. |
+| **G6** | Phase 6 code | OBR-021 is resolved: one-time purchase, lifetime access, no repurchase. OBR-006/008/009 purchase-access and download rules are resolved; entitlement creation on verified payment is not gated. |
+| **G7** | Phase 7 code | OBR-014 ticket scope, OBR-024 refund approval/evidence rules, OBR-016 permission assignability, OQ-013 retention. |
+| **G8** | Phase 8 | OQ-015 email delivery, OQ-020 account deletion/export, OQ-027 Razorpay onboarding/KYC data collection, final commercial confirmation. |
+
+Superseded gates: previous G2/G3/G6/G8 decisions about packages, QR/screenshot proof, manual approval, token expiry/carry-forward, repurchase/renewal, and unlock pricing are retained only as history in `docs/OPEN_QUESTIONS.md`.
 
 ---
 
 ## 4. Phase 0 — Foundation and governance
 
-**Goal:** a clean, versioned, containerised, environment-driven baseline with the correct user model, before any feature schema exists.
-
-### Tasks
-
-| # | Task | Notes |
-|---|---|---|
-| 0.1 | Initialize git history and commit the baseline (scaffold + docs) | `docs/` un-ignored (OQ-021 resolved); first commit requires explicit instruction |
-| 0.2 | Add server dependency manifests (`server/requirements.txt`, `server/requirements-dev.txt`) | Pin Django, DRF, psycopg, django-environ, Celery, boto3, pytest stack |
-| 0.3 | Split settings into `settings/{base,dev,prod,test}.py`; read secrets/hosts/database from environment | Remove committed `SECRET_KEY`; `DEBUG` default false; fail fast in prod |
-| 0.4 | Add root/client/server `.env.example` files and document every variable | No real secrets; production values come from AWS Secrets Manager |
-| 0.5 | Add containerisation: `server/Dockerfile`, `client/Dockerfile` (dev), `docker-compose.yml` | Compose services: `db` (Postgres 16), `redis`, `minio`, `api`, `worker`, `beat`, `client` |
-| 0.6 | Add MinIO bucket/bootstrap and S3 storage adapter config | Same boto3 code path locally and in production; buckets private |
-| 0.7 | Add `client/vercel.json` (SPA fallback + `/api/*` rewrite placeholder + security headers) | Vercel builds the client from source; Dockerfile is for local parity |
-| 0.8 | Create the `accounts` app with custom `User` (email login, role, active flags), set `AUTH_USER_MODEL` | **Must precede the first migration** |
-| 0.9 | Add shared primitives in `core`: timestamps, paise helpers, file/storage validators, permission helper, audit helper | |
-| 0.10 | Wire DRF, `/api/v1` routing, error envelope, `/healthz` | CORS disabled; CSRF/session settings compatible with the Vercel rewrite |
-| 0.11 | Add Celery app and a no-op task to prove worker wiring | `worker` and `beat` services start cleanly |
-| 0.12 | Add lint/format/test tooling (ruff, black, pytest-django) and a baseline test | |
-| 0.13 | Add seed command (categories, skills, sample package, admin account) marked non-production | |
-| 0.14 | Update `.opencode`/agent docs if the project layout changes | Keep sources of truth current |
-
-### Exit criteria
-
-- `docker compose up` starts the local stack (db/redis/minio/api/worker/beat/client) with no committed secrets.
-- `manage.py check`, migrations, and the baseline test suite pass inside the container/venv.
-- The server runs with environment-provided configuration only; missing required prod settings fail fast.
-- `AUTH_USER_MODEL` is set, and a superuser can log into Django admin.
-- `/healthz` returns 200 and a Celery no-op task completes.
-- Documentation reflects any structural change.
-
-### Risks
-
-- Changing the user model after feature migrations is expensive; task 0.7 is non-negotiable.
-- Git history starting late means the first commit is large; acceptable for a scaffold.
-
----
-
-## 5. Phase 1 — Authentication, roles, and permission administration
-
-**Goal:** every actor can authenticate, and Subadmin authorization is genuinely permission-group driven on the backend.
+**Goal:** a clean, versioned, containerised, environment-driven baseline with the correct user model before feature schema exists.
 
 ### Tasks
 
 | # | Task |
 |---|---|
-| 1.1 | Registration endpoints: employee, employer (creates `User` + pending `EmployerRequest`; see OQ-001) |
+| 0.1 | Initialize/verify git baseline; `docs/` tracked; first commit only when explicitly requested |
+| 0.2 | Add pinned server dependency manifests, including the Razorpay SDK once version compatibility is checked |
+| 0.3 | Split settings into `base/dev/prod/test`; read secrets/hosts/database from environment |
+| 0.4 | Add `.env.example` files covering database, Redis, S3, email, and Razorpay placeholders — no real secrets |
+| 0.5 | Add Docker/Compose: Postgres 16, Redis, MinIO, API, worker, beat, client |
+| 0.6 | Add S3/MinIO adapter with private buckets and presigned URL support |
+| 0.7 | Add `client/vercel.json` with SPA fallback, `/api/*` rewrite placeholder, security headers |
+| 0.8 | Create custom `accounts.User` with email login, role, active flags; set `AUTH_USER_MODEL` before first migration |
+| 0.9 | Add `core` primitives: timestamps, paise helpers, storage validators, permission/audit helpers |
+| 0.10 | Wire DRF, `/api/v1`, error envelope, `/healthz`; CORS disabled; session/CSRF rewrite settings |
+| 0.11 | Add Celery app and a no-op task proving worker wiring |
+| 0.12 | Add lint/format/test tooling and a baseline test |
+| 0.13 | Add seed command for categories, skills, sample profile prices, admin accounts, demo users — no sample package |
+| 0.14 | Keep agent/project docs synchronized with structure |
+
+### Exit criteria
+
+- `docker compose up` starts the local stack with no committed secrets.
+- `manage.py check`, migrations, and baseline tests pass.
+- Production settings fail fast on missing required configuration.
+- `AUTH_USER_MODEL` is set and a superuser can log into Django admin.
+- `/healthz` returns 200 and the Celery task completes.
+
+---
+
+## 5. Phase 1 — Authentication, direct employer registration, permissions
+
+**Goal:** every actor can authenticate, employers can register directly, and Subadmin authorization is permission-group driven on the backend.
+
+### Tasks
+
+| # | Task |
+|---|---|
+| 1.1 | Employee and employer registration endpoints; employer registration atomically creates `User` + `EmployerProfile` |
 | 1.2 | Login/logout, session + CSRF, throttling, password change |
-| 1.3 | Password reset request/confirm with single-use expiring tokens and email delivery |
-| 1.4 | `GET /auth/me` returning role and employer status; pending-employer redirect contract |
-| 1.5 | Permission catalogue in `permissions.py` (codenames from ARCHITECTURE §7.2) |
-| 1.6 | Permission group CRUD and Subadmin assignment APIs (`manage_permission_groups`, `manage_subadmins`) |
-| 1.7 | Permission enforcement helper + DRF permission class; object-ownership checks |
-| 1.8 | Audit entries for group creation/updates and Subadmin assignment changes |
-| 1.9 | Frontend: public layout, login, both registration forms, forgot/reset password, role routing shell |
-| 1.10 | Authorization matrix tests for every endpoint added in this phase |
-| 1.11 | Restricted pending-employer access surface (status + payment config + proof upload) per OQ-001 |
+| 1.3 | Password reset request/confirm with single-use expiring tokens and configured email backend |
+| 1.4 | `GET /auth/me` returning role and permissions for navigation |
+| 1.5 | Central permission catalogue from `docs/ARCHITECTURE.md` §7.2 |
+| 1.6 | Permission-group CRUD and Subadmin assignment APIs |
+| 1.7 | Permission helper/DRF permission class and object-ownership checks |
+| 1.8 | Audit entries for group/assignment changes and employer registration |
+| 1.9 | Frontend public layout, login, both registration forms, password reset, role routing shell |
+| 1.10 | Authorization matrix tests for every endpoint added here |
+| 1.11 | Verify sessions/CSRF through Vercel rewrite; document ALB restriction/fallback result |
 
 ### Exit criteria
 
-- Each role reaches only its own area; Superadmin bypass works without group membership.
-- Subadmin permissions are enforced server-side and proven by parametrized tests.
-- Pending employer cannot reach the employer dashboard or discovery.
-- Password reset works end-to-end with the configured email backend.
-- No endpoint is accessible to an unauthenticated user except the documented public set.
+- Employer accounts are usable immediately after registration without admin action.
+- Each role reaches only permitted areas; Superadmin bypass works without group membership.
+- Subadmin permissions are enforced server-side by parametrized tests.
+- No public endpoints exist beyond the documented set.
+- No pending employer state or approval endpoint exists.
 
 ---
 
-## 6. Phase 2 — Platform configuration and catalogue
+## 6. Phase 2 — Categories, pricing, and platform settings
 
-**Goal:** commercial values and master data are administrable, validated, revisioned, and never hardcoded.
+**Goal:** all commercial values and master data are administrable, validated, revisioned, and never hardcoded.
 
 ### Tasks
 
 | # | Task |
 |---|---|
-| 2.1 | `PlatformSetting` singleton + `SettingRevision` with typed fields, validation, cache invalidation |
-| 2.2 | Settings APIs with field-level permissions (QR, instructions, unlock cost, file limits) |
-| 2.3 | QR image upload with magic-byte/size validation and atomic replacement |
-| 2.4 | `Package` CRUD with activation/deactivation, price/token/validity permission split, audit |
-| 2.5 | Category/subcategory/skill CRUD with deactivation and `PROTECT` behavior |
-| 2.6 | Public/pending payment config endpoint returning current QR + instructions |
-| 2.7 | Snapshot helpers for packages and payment configuration (used by Phase 3) |
-| 2.8 | Frontend: admin settings, package management, categories/skills screens (Superadmin first, permission-aware for Subadmin) |
-| 2.9 | Tests: validation bounds, permission splits, revision history, snapshot immutability |
+| 2.1 | `Category`, `Subcategory`, `Skill` CRUD with deactivation and `PROTECT` behavior |
+| 2.2 | `ProfilePrice` model/service with versioning, effective dates, validation, and active-scope rules |
+| 2.3 | Field-level permissions for category and price management |
+| 2.4 | `PlatformSetting` singleton + `SettingRevision` for upload limits, support email, non-secret settings |
+| 2.5 | Price-resolution service for employee-confirmed active categories, with admins as price authority and subcategory price overriding category fallback (OBR-022) |
+| 2.6 | Public/employer endpoints for categories and backend-resolved profile price |
+| 2.7 | Frontend admin screens for categories, skills, prices, settings; permission-aware |
+| 2.8 | Tests: validation bounds, permission splits, revisions, price-version immutability, unpriced-profile guard |
 
 ### Exit criteria
 
-- Every value listed in PROJECT.md §7 and BUSINESS_RULES BR-SUB/BR-QR is database-driven and editable through the API.
+- No hardcoded price or default fallback remains.
 - Unauthorized roles and under-permissioned Subadmins are rejected on every write.
-- Configuration changes produce audit entries and revisions.
-- No hardcoded price, token amount, unlock cost, QR path, or file limit remains in code.
-- Historical snapshot behavior is unit-tested.
+- Price/category changes create audit entries and revisions.
+- Historical price versions remain readable and immutable.
 
 ---
 
-## 7. Phase 3 — Employer registration, payment proof, approval, and token ledger
+## 7. Phase 3 — Employee profiles, ML CV extraction, categorisation, and confirmation
 
-**Goal:** the financial core. This is the highest-risk phase and receives the most test depth.
+**Goal:** employees can build a complete, discoverable profile through the approved flow: signup → upload CV → ML scan/extraction → category suggestion from administrator-configured categories → employee review/correction → final confirmation.
 
 ### Tasks
 
 | # | Task |
 |---|---|
-| 3.1 | `EmployerRequest` model with status enum, snapshots, constraints, one-way transitions |
-| 3.2 | `PaymentProof` upload via presigned S3 intent (JPG/PNG, size limit, sha256, immutable after validation) |
-| 3.3 | `PaymentVerification` and decision fields (reviewer, timestamps, note, reason) |
-| 3.4 | `TokenWallet` + `TokenTransaction` ledger with constraints, idempotency keys, reconciliation command |
-| 3.5 | Approval service: atomic activation + profile + subscription + credit + verification + audit |
-| 3.6 | Rejection service: locked transition, required reason, audit, no credit |
-| 3.7 | Verification queue/detail APIs scoped by `view_employer_requests` |
-| 3.8 | Employer status/proof endpoints for pending users |
-| 3.9 | Tests: double approval, concurrent approval, forced failure rollback, rejection, snapshot preservation, ledger invariant, permission checks |
-| 3.10 | Frontend: employer registration with package/payment step (per OBR-003), proof upload, pending status; admin queue and review screen |
-| 3.11 | Documentation: record resolved decisions affecting the request lifecycle |
+| 3.1 | `EmployeeProfile` with structured fields, skills, jobs/experience, location, salary, category and confirmation fields |
+| 3.2 | Experience/education CRUD |
+| 3.3 | Job status and visibility per OBR-018 |
+| 3.4 | Confirm that pre-listed categories/subcategories exist from Phase 2; employee may change suggestions only within active configured categories (OBR-025) |
+| 3.5 | CV upload-intent flow, presigned S3, Celery validation, versioning, `is_current`, sha256 |
+| 3.6 | Selected ML pipeline from OQ-025: deterministic PDF/DOCX parsing + self-hosted `sentence-transformers/all-MiniLM-L6-v2` constrained category matching; store draft fields, suggested category, model version, and confidence on `EmployeeCV`; no auto-apply |
+| 3.7 | Employee review/correction flow: edit extracted details and category if needed, then give final confirmation; audit confirmed and changed values |
+| 3.8 | Low-confidence/model-failure fallback: employee can fill fields and choose a category manually |
+| 3.9 | Profile completion calculation and employee dashboard endpoint |
+| 3.10 | Frontend upload status, extraction result, suggested category, correction UI, confirmation step, preferences/visibility screens |
+| 3.11 | Tests: upload validation, versioning, draft never auto-applied, employee override within configured categories, confirmation required before pricing, model failure fallback, privacy in logs, ownership, hidden profiles |
 
 ### Exit criteria
 
-- Approval credits tokens exactly once under concurrent and repeated requests; rejection credits nothing.
-- A failure mid-approval leaves no partial financial state.
-- Wallet balance equals ledger sum in every test scenario; negative balance is rejected at the database level.
-- Package and payment configuration used by a request remain historically identifiable after configuration changes.
-- Every decision is attributable to a permitted administrator with timestamp and note/reason.
-- Pending employers still cannot access discovery or the employer dashboard.
+- Employee can register, upload a CV, review ML-extracted details and suggested category, correct them if needed, and confirm.
+- Only confirmed fields and category become effective; unconfirmed suggestions cannot drive discovery or price.
+- Only approved CV formats/sizes are accepted server-side.
+- ML failure or low confidence leaves a working manual path.
+- Visibility settings demonstrably affect discovery eligibility.
+- Model selection is resolved in OQ-025; confidence/fallback/override UX must satisfy OQ-028 before full activation.
 
 ---
 
-## 8. Phase 4 — Employee profiles, CV upload, and basic extraction
+## 8. Phase 4 — Discovery, previews, and cart
 
-**Goal:** employees can build a complete, discoverable profile with a reviewed CV auto-fill.
+**Goal:** employers find eligible candidates and build a priced cart without seeing protected data.
 
 ### Tasks
 
 | # | Task |
 |---|---|
-| 4.1 | `EmployeeProfile` with structured fields, skills, location, experience, salary, category |
-| 4.2 | Experience/education CRUD |
-| 4.3 | Job status and visibility preferences per OBR-018 |
-| 4.4 | CV upload-intent flow (presigned S3), validation in Celery, versioning, `is_current`, private storage, sha256 |
-| 4.5 | Basic extraction (pdfplumber/python-docx) in Celery with page/time caps; draft-only output |
-| 4.6 | Review-and-apply flow: employee edits draft, then explicitly saves |
-| 4.7 | Profile completion calculation and employee dashboard endpoint |
-| 4.8 | Frontend: dashboard, profile form, CV upload status (queued/validated/parsed), extracted-details preview, preferences/visibility screens |
-| 4.9 | Tests: upload validation, versioning, parse failure fallback, draft never auto-applied, ownership enforcement, presigned flow |
-
-### Exit criteria
-
-- An employee can register, complete a profile, upload a CV, review extracted fields, and save.
-- Only PDF/DOCX within the configured limit are accepted; invalid files are rejected server-side.
-- Extraction failure leaves the employee with a working manual path and a clear message.
-- Visibility settings demonstrably affect discovery eligibility (verified against the Phase 5 predicate).
-- Employees cannot access another employee's data.
-
-### Parallelism
-
-Phase 4 depends only on Phase 1. It can proceed alongside Phases 2–3 with a separate developer or after the Phase 3 gate if staffing is single-threaded.
-
----
-
-## 9. Phase 5 — Candidate discovery and previews
-
-**Goal:** approved employers can find eligible candidates and see a deliberately limited preview.
-
-### Tasks
-
-| # | Task |
-|---|---|
-| 5.1 | Discovery query service with visibility/job-state eligibility predicates |
-| 5.2 | Filters: keyword/skill, category, location, experience range; deterministic ordering; pagination |
-| 5.3 | Preview serializer whitelist per OQ-004/OQ-016 |
-| 5.4 | Approved-employer authorization gate on all discovery endpoints |
-| 5.5 | Indexes and query optimization for the filter set; query-count tests |
-| 5.6 | Frontend: candidate search screen with filters, result table, preview detail |
-| 5.7 | Privacy tests: preview responses contain no contact, CV, salary, or protected fields; hidden profiles never appear |
+| 4.1 | Discovery query service with visibility/job-state eligibility predicates |
+| 4.2 | Filters: keyword/skill, category, subcategory, location, experience; deterministic ordering/pagination |
+| 4.3 | Preview serializer whitelist per OQ-004/OQ-016, plus backend-provided price |
+| 4.4 | Cart and cart-item models/APIs with ownership and duplicate protection |
+| 4.5 | Add-to-cart price snapshot and price-version capture |
+| 4.6 | Remove-item and cart-total endpoints; no protected fields in responses |
+| 4.7 | Indexes/query optimization and query-count tests |
+| 4.8 | Frontend search, filters, preview, price display, cart screen |
+| 4.9 | Privacy tests: preview/cart contain no contact, CV, salary, or protected fields |
 
 ### Exit criteria
 
 - Search returns only eligible, discoverable profiles.
-- Preview endpoints expose exactly the approved field set — verified by response assertions, not UI review.
-- Pending/rejected employers receive 403 on all discovery endpoints.
-- Pagination and filters behave predictably with empty and large result sets.
-- Page performance meets the agreed target under seed data.
+- Preview responses expose exactly the approved field set.
+- Cart items are employer-owned, unique, and price-snapshotted.
+- Hidden profiles never appear and cannot be added by direct ID.
 
 ---
 
-## 10. Phase 6 — Unlock, protected profile, CV download, and histories
+## 9. Phase 5 — Checkout and Razorpay payments
 
-**Goal:** token-priced access with correct accounting, enforced privacy, and complete history.
+**Goal:** the financial core is correct, verifiable, and idempotent. This is the highest-risk phase and receives the most test depth.
 
 ### Tasks
 
 | # | Task |
 |---|---|
-| 6.1 | `Unlock` model and unlock service per the approved repeat-access policy (OBR-006) |
-| 6.2 | Cost display endpoint (current configured cost) and confirmation contract |
-| 6.3 | Atomic debit with wallet lock, insufficient-balance rejection, idempotency key |
-| 6.4 | Full candidate profile endpoint gated by valid unlock |
-| 6.5 | `CVDownload` logging and authorized streaming download endpoint |
-| 6.6 | Employer token balance, token transaction history, download history endpoints |
-| 6.7 | Frontend: unlock confirmation, full profile view, CV download, token history and download history screens |
-| 6.8 | Tests: concurrent unlocks, insufficient balance, repeated unlock behavior, cost snapshot, unauthorized download attempts, download logging |
-| 6.9 | Ledger reconciliation test against unlock history |
+| 5.1 | `Order`/`OrderItem` models with immutable snapshots, status transitions, and idempotency key |
+| 5.2 | Checkout service: cart lock, price revalidation, price-change response, already-purchased guard |
+| 5.3 | Razorpay order creation with integer paise and `INR`; store unique provider order ID |
+| 5.4 | Razorpay Checkout integration using only the public key in the browser |
+| 5.5 | Checkout response signature verification on the backend |
+| 5.6 | Webhook endpoint with raw-body signature verification, event-ID uniqueness, and safe error responses |
+| 5.7 | `Payment` model and state machine; amount/currency/order matching |
+| 5.8 | Idempotent fulfillment hook: create one entitlement per paid order item after verified payment; do not gate on unresolved expiry policy |
+| 5.9 | Failure/cancellation/retry handling without granting access |
+| 5.10 | Frontend checkout, payment status, order history screens |
+| 5.11 | Tests: invalid signature, invalid webhook, replayed event, amount mismatch, concurrent checkout, provider failure rollback |
 
 ### Exit criteria
 
-- Unlock cost is read from configuration and recorded per unlock; historical charges never change.
-- Concurrent unlock attempts cannot produce a negative or inconsistent balance.
-- Insufficient balance blocks the unlock with no deduction.
-- Protected contact data and CVs are unreachable without a valid unlock, including by direct URL.
-- Every download is recorded and attributable to an unlock.
+- A client-reported success without valid signature never changes payment state or grants access.
+- Invalid or replayed webhooks do not create duplicate fulfillment.
+- Order totals match Razorpay order amounts exactly in paise.
+- Failed/cancelled payments leave no entitlement.
+- Razorpay secrets are absent from client bundles, logs, and source.
 
 ---
 
-## 11. Phase 7 — Administrative management and audit surfaces
+## 10. Phase 6 — Purchase entitlements and protected access
 
-**Goal:** Superadmin and permitted Subadmins can operate the platform without database access.
+**Goal:** paid profiles grant backend-enforced access, and every download is attributable.
+
+### Tasks
+
+| # | Task |
+|---|---|
+| 6.1 | `PurchaseEntitlement` model and creation service after verified payment; one purchase per employer–candidate pair, lifetime access, no expiry/repurchase (OBR-021) |
+| 6.2 | Full candidate profile endpoint gated by active entitlement |
+| 6.3 | Protected contact fields excluded from all other serializers |
+| 6.4 | `CVDownload` logging and authorized presigned download endpoint |
+| 6.5 | Employer purchase, order/payment, and download history endpoints |
+| 6.6 | Frontend purchased-profiles, full profile, CV download, and history screens |
+| 6.7 | Tests: no access before payment, cross-employer denial, cross-candidate denial, repeat access, CV version logging |
+| 6.8 | Tests: refunded/inactive entitlement denies access once refund workflow is implemented |
+
+### Exit criteria
+
+- Protected profiles and CVs are unreachable without a valid entitlement, including by direct URL/ID.
+- Successful verified payment creates the correct entitlement once.
+- Every download is logged with employer, candidate, CV version, and entitlement.
+- Lifetime access is enforced after one verified purchase; no expiry or repurchase flow exists (OBR-021).
+
+---
+
+## 11. Phase 7 — Administration, audit, tickets, refunds
+
+**Goal:** Superadmin and permitted Subadmins operate the platform without database access.
 
 ### Tasks
 
 | # | Task |
 |---|---|
 | 7.1 | Employer/employee management lists and detail views with permission scoping |
-| 7.2 | Payment request and payment history views with proof access controls |
-| 7.3 | Subscription and token views; manual adjustments with required reason and idempotency (OBR-016) |
-| 7.4 | Download history view |
-| 7.5 | Audit log viewer with filters (date, actor, action) and no mutation endpoints |
-| 7.6 | Subadmin and permission-group management UI (if not fully delivered in Phase 1) |
-| 7.7 | Dashboard summaries for Subadmin and Superadmin (counts, pending actions) |
-| 7.8 | Frontend permission-aware navigation driven by backend-returned permissions |
-| 7.9 | Tests: every admin screen's permission matrix, manual adjustment audit, proof access restriction |
+| 7.2 | Category/price management screens and order/payment/purchase views |
+| 7.3 | Download history and audit-log viewer with filters; no mutation endpoints |
+| 7.4 | Subadmin and permission-group management UI if not complete in Phase 1 |
+| 7.5 | Dashboard summaries for Superadmin/permitted Subadmins |
+| 7.6 | Frontend permission-aware navigation driven by backend permissions |
+| 7.7 | Tickets (OBR-014): models, owner APIs, staff queue/detail, messages, internal notes, status transitions, audit |
+| 7.8 | Refund records (OBR-024): permission-gated, ticket-linked, audited manual workflow; no automatic money movement |
+| 7.9 | Tests: every admin screen permission matrix, refund audit, ticket privacy, no forged payment/entitlement API |
 
 ### Exit criteria
 
-- Administrative workflows from SRS §3.4–3.5 are available without shell/database access.
-- A Subadmin sees and can do only what their groups allow; a Superadmin sees everything.
-- Manual token adjustments always carry a reason, an actor, and a ledger entry.
-- Audit review is read-only and paginated.
+- Admin workflows are available without shell/database access.
+- Subadmin sees and does only what their groups allow; Superadmin sees everything.
+- Refund/cancellation tickets never automatically change money or entitlements.
+- Audit review is read-only, paginated, and complete for financial actions.
 
 ---
 
-## 12. Phase 8 — Hardening, E2E verification, and deployment readiness
+## 12. Phase 8 — Hardening and deployment readiness
 
 **Goal:** production-conscious delivery with reproducible verification.
 
@@ -308,49 +299,48 @@ Phase 4 depends only on Phase 1. It can proceed alongside Phases 2–3 with a se
 
 | # | Task |
 |---|---|
-| 8.1 | Playwright suites for critical journeys (registration → approval → search → unlock → download; employee CV flow) |
+| 8.1 | Playwright journeys: direct registration → profile/category → search → cart → Razorpay sandbox/mock → paid access → download |
 | 8.2 | Full authorization and privacy regression run |
-| 8.3 | Performance checks on search and dashboards with seed data; index review |
-| 8.4 | Security review: settings, cookies, CSRF, uploads, error leakage, dependency audit |
+| 8.3 | Performance checks on search/cart/checkout/dashboards; index review |
+| 8.4 | Security review: settings, cookies, CSRF, webhook signature, uploads, secrets, dependency audit |
 | 8.5 | Accessibility and responsive verification against wireframes |
 | 8.6 | Deployment scripts/docs: Docker images, ECS task definitions, Vercel config, migrations, health checks, secrets wiring |
-| 8.7 | Backup and restore procedure with a tested restore drill (RDS + S3) |
-| 8.8 | Retention policy implementation for files/history per OQ-013 (S3 lifecycle + DB retention job) |
-| 8.9 | Final documentation synchronization and UAT script for stakeholder sign-off |
-| 8.10 | Resolve final commercial policy decisions (token expiry, renewals, refunds) or document deferral |
+| 8.7 | Backup/restore procedure with tested restore drill (RDS + S3) |
+| 8.8 | Retention implementation for orders, payments, webhook events, purchases, downloads, tickets, audit per OQ-013 |
+| 8.9 | Final documentation synchronization and UAT script |
+| 8.10 | Resolve or document deferral for OQ-015, OQ-020, OQ-027, and refund policy details; OBR-023 fee/GST treatment is resolved as platform-side cost only |
 
 ### Exit criteria
 
 - All critical journeys pass end-to-end on a clean database.
-- No high-severity finding from the security review remains unresolved.
+- No high-severity security finding remains unresolved.
 - A restore from backup is demonstrated.
-- Documentation matches implemented behavior, and every remaining open decision is recorded with its interim behavior.
-- Deployment requires only the documented steps and environment variables.
+- Documentation matches implemented behavior and all open decisions are recorded.
+- Deployment requires only documented steps and environment variables.
 
 ---
 
 ## 13. Cross-cutting workstreams
 
-These run throughout, not as a final phase.
-
 | Workstream | Practice |
 |---|---|
-| Testing | Every phase adds service, permission, and privacy tests; financial concurrency tests are mandatory |
+| Testing | Every phase adds service, permission, and privacy tests; payment replay/concurrency tests are mandatory |
 | Documentation | Update PROJECT/BUSINESS_RULES/ARCHITECTURE/OPEN_QUESTIONS in the same change as behavior |
-| Audit coverage | Any new administrative, financial, or permission-changing action gets an action code and audit entry |
-| Privacy review | Any new endpoint returning candidate data is reviewed against the whitelist rule |
-| Configuration | Any new commercial value goes into settings, never code |
-| Migrations | Reviewed for locking and reversibility; destructive changes need approval plus backup |
+| Audit coverage | New financial, purchase, permission, and access actions get action codes and audit entries |
+| Privacy review | New candidate-data endpoints are checked against the preview/full-profile whitelist |
+| Configuration | New commercial values go into settings/pricing tables, never code |
+| Payment security | Secrets stay server-side; provider responses are verified; fulfillment is idempotent |
+| Migrations | Reviewed for locking/reversibility; destructive changes need approval plus backup |
 | Dependency hygiene | Pin, review, and justify each addition |
 
 ---
 
-## 14. Definition of done (per task and phase)
+## 14. Definition of done
 
 A task is done when:
 
-- The behavior is implemented on the backend with authorization enforced.
-- Validation and error handling cover the documented edge cases.
+- Behavior is implemented on the backend with authorization enforced.
+- Validation/error handling cover documented edge cases.
 - Relevant tests are written and executed successfully.
 - Audit entries exist for consequential actions.
 - No protected data is exposed through responses, logs, or files.
@@ -361,23 +351,27 @@ A phase is done when its exit criteria are met and the app remains deployable fr
 
 ---
 
-## 15. Risk register (delivery view)
+## 15. Risk register
 
 | Risk | Trigger | Response |
 |---|---|---|
-| Decisions deferred too long | Gate items still open at phase start | Implement unaffected parts; keep gated behavior out of the UI with an explicit "policy pending" state |
-| Token accounting defects | Any test failure in ledger invariants | Stop feature work; fix integrity first; add regression test |
-| Privacy regression | Any preview response containing protected fields | Treat as a release blocker |
-| Scope creep | Requests for jobs/ATS/AI | Escalate for approval; do not implement |
-| Single-developer bottleneck | Phase 4 serialization | Keep Phase 4 independently testable; parallelize admin UI work |
+| Decisions deferred too long | Gate item still open at phase start | Implement unaffected parts; keep gated behavior out of UI with explicit "policy pending" state |
+| Duplicate payment fulfillment | Replayed webhook, retry, or concurrency failure | Stop feature work; fix idempotency first; add regression test |
+| Webhook/signature defect | Invalid payload accepted or valid payload rejected | Treat as release blocker; verify raw body and secrets; test tampering |
+| Price drift | Cart/order/payment amounts differ | Treat as release blocker; revalidate and snapshot prices |
+| Privacy regression | Preview/cart response contains protected fields | Treat as release blocker |
+| ML cost/privacy/accuracy issue | Unapproved external service, CV data used for training, or auto-applied wrong category | Use only the OQ-025 selected self-hosted model; resolve OQ-028; enforce draft-only output and employee confirmation |
+| Scope creep | Jobs/ATS/AI/manual payment requested | Escalate for approval; do not implement |
+| Single-developer bottleneck | Frontend/backend serialization | Keep phases independently testable; parallelize admin UI where possible |
 | Documentation drift | Behavior change without doc update | Block phase completion until docs are synchronized |
 
 ---
 
 ## 16. Immediate next actions
 
-1. Resolve **G0** decisions so Phase 0 can start (OQ-007, OQ-008, OQ-009, OQ-010, OQ-012, OQ-021).
-2. Approve or amend `docs/ARCHITECTURE.md` decisions D1–D14.
-3. Resolve **G1** decisions in the same session if possible (OQ-001, OQ-019, permission catalogue).
-4. Initialize git history and commit the documentation set as the project baseline.
-5. Begin Phase 0 with the custom `User` model and environment-driven settings.
+1. Confirm remaining G1 items: OQ-022 (preview API target), OQ-023 (rewrite/session/CSRF and ALB restriction verification), and sign off the permission catalogue.
+2. Treat G2 pricing/ML model decisions as resolved (OBR-022, OQ-025); resolve OQ-028 confidence and override UX before Phase 3 activation.
+3. Resolve G3 OQ-026 Razorpay mode/capture/status mapping and provision sandbox credentials; OBR-023 fee/GST treatment is resolved as platform-side settlement cost only.
+4. Implement OBR-021 lifetime access (one purchase per employer–candidate pair, no expiry/repurchase).
+5. Begin/continue Phase 0 implementation — custom `User`, env-driven settings, Docker/Compose, Postgres/Redis/MinIO, baseline tests — G0 is resolved.
+6. Keep docs in sync as each open decision is resolved. No commit, push, or deployment without explicit request.

@@ -4,7 +4,7 @@
 
 Twodots is a recruitment and talent discovery platform.
 
-The platform allows employees (candidates) to create professional profiles and upload CVs. Employers can discover candidates and spend tokens to unlock complete profiles, contact information, and CV downloads.
+The platform allows employees (candidates) to create professional profiles and upload CVs. An approved ML model extracts CV information and suggests a category from administrator-configured categories; the employee reviews, corrects, and confirms the result. Employers discover candidates, add profiles to a cart, and purchase access through Razorpay. Purchased profiles grant backend-enforced access to protected contact information and CV downloads.
 
 The platform has four primary roles:
 
@@ -13,7 +13,7 @@ The platform has four primary roles:
 - Subadmin
 - Superadmin
 
-The employer registration process includes manual payment verification. Employers submit registration requests, pay using a QR code configured by the administration, upload payment proof, and wait for approval. After an authorized administrator approves the request, the employer account is activated and tokens are credited.
+Employer accounts are created directly. There is no payment, QR code, payment proof, or administrator approval step before an employer account becomes usable. All payments are made through Razorpay when an employer checks out a cart of candidate profiles.
 
 The project is being developed for a small company. Prioritize maintainability, security, predictable behavior, and practical implementation over unnecessary architectural complexity.
 
@@ -49,7 +49,8 @@ Ask the user before making consequential decisions involving:
 - Changing the agreed technology stack.
 - Introducing major architectural changes.
 - Changing product scope or core business workflows.
-- Changing financial calculations, token behavior, subscription rules, or payment approval rules.
+- Changing candidate pricing, cart/checkout rules, Razorpay payment handling, or refund rules.
+- Changing ML-based CV extraction/categorisation behavior, confidence rules, or how employee overrides are handled.
 - Changing authentication or authorization architecture.
 - Making changes that could expose protected candidate information.
 - Performing destructive database operations or deleting important data.
@@ -94,15 +95,16 @@ The current product is a candidate discovery platform, not a complete recruitmen
 Current core functionality includes:
 
 - Employee registration and profiles.
-- CV uploads and basic CV auto-fill.
-- Employer registration and manual payment verification.
-- Subscription/package management.
-- Token allocation and token transactions.
-- Candidate discovery and filtering.
-- Candidate profile unlocking.
-- CV downloads.
+- CV uploads with ML-assisted extraction, category suggestion, employee correction, and final confirmation.
+- Administrator-configured categories, subcategories, skills, and profile prices.
+- Direct employer registration.
+- Candidate discovery and filtering with privacy-safe previews.
+- Cart checkout and Razorpay payments.
+- Purchase entitlements controlling access to protected profiles and CVs.
+- CV downloads with exact version logging.
 - Administrative management.
 - Permission-group-based Subadmin access.
+- Support tickets for refunds, cancellations, and other issues.
 - Audit logging.
 
 Do not independently introduce features such as:
@@ -112,11 +114,12 @@ Do not independently introduce features such as:
 - Applicant tracking systems.
 - Interview scheduling.
 - Recruitment pipelines.
-- Automated payment gateways.
-- AI-based candidate ranking.
-- Heavy AI-based CV analysis.
+- Alternative payment gateways, manual payment verification, QR payments, or payment-proof review.
+- AI-based candidate ranking or scoring.
+- Autonomous ML decisions that bypass employee review and confirmation.
+- General-purpose career advice.
 
-These require explicit product approval.
+These require explicit product approval. The ML-assisted CV extraction and categorisation workflow described above is approved. The pre-trained model choice and self-hosted approach are recorded in `docs/OPEN_QUESTIONS.md`; remaining confidence and override details remain tracked there.
 
 ## 5. Technology and Architecture Discipline
 
@@ -309,31 +312,43 @@ Security is a core requirement, especially because the platform stores personal 
 ### 10.3 Candidate Privacy
 
 - Candidate CVs and protected contact information must not be publicly accessible.
-- Employers must not access protected information before a successful unlock.
-- Backend endpoints must enforce unlock ownership and access rights.
+- Employers must not access protected information before a verified successful purchase entitlement exists.
+- Backend endpoints must enforce purchase ownership and access rights on every request.
 - File storage must not expose private files through predictable public URLs.
 - Downloads must validate authorization before serving files.
 - Do not leak protected information through search responses, logs, error messages, or API metadata.
 
 ### 10.4 Payment Security
 
-- Payment screenshots are submitted as evidence, not treated as automatic proof of payment.
-- An authorized administrator must verify payment.
-- A payment request must not be approved twice.
-- Token credit must be tied to a successful approval.
-- Approval and token credit must be consistent and protected against duplicate processing.
+- All payments are made through Razorpay. No alternative payment path may grant access.
+- The backend creates Razorpay orders using server-resolved amounts in integer paise.
+- Checkout responses must be verified with Razorpay's signature verification helper.
+- Webhook signatures must be verified against the raw request body.
+- Payment handling must be idempotent; duplicate callbacks or webhook events must not create duplicate payments or entitlements.
+- Client-reported success is never sufficient to grant access.
+- Razorpay secret keys and webhook secrets must remain server-side.
 - Payment-related actions must be auditable.
 
-### 10.5 File Security
+### 10.5 ML and Resume Data Handling
+
+- Resume/CV content may be processed by the approved ML model only for approved extraction and categorisation purposes.
+- Do not use candidate CV/resume content to train or fine-tune models without explicit approval.
+- Model outputs are suggestions only: extracted fields and category must be shown to the employee for review and correction.
+- The employee's final confirmation is required before profile data and price-relevant category become effective.
+- Record the model/version and confidence metadata needed to explain the suggestion; never log full CV contents.
+- The selected pre-trained model and self-hosted approach are recorded in OQ-025; confidence thresholds and detailed override/audit UX remain open in OQ-028.
+- Resume-data retention remains tracked in OQ-013; training or fine-tuning on CV content requires explicit approval.
+
+### 10.6 File Security
 
 - Validate file types and sizes on the backend.
 - Do not trust file extensions alone.
 - Store uploads securely.
 - Prevent path traversal and unsafe file handling.
 - Avoid executing uploaded files.
-- Restrict access to payment proofs and CVs.
+- Restrict access to CVs, ticket attachments, and other private uploads.
 
-### 10.6 Secrets and Configuration
+### 10.7 Secrets and Configuration
 
 - Never commit credentials, API keys, passwords, or private secrets.
 - Use environment variables or an approved secrets-management mechanism.
@@ -342,38 +357,35 @@ Security is a core requirement, especially because the platform stores personal 
 
 ## 11. Financial and Data Integrity
 
-Token balances and payment approvals are financially significant operations.
+Orders, payments, profile prices, and purchase entitlements are financially significant operations.
 
 Treat them as transactional business operations, not ordinary CRUD updates.
 
 Rules:
 
-- Maintain an auditable record of token credits and debits.
-- Do not rely only on a mutable balance field as the financial history.
+- Maintain auditable order, payment, purchase, and refund records.
+- Do not rely only on a mutable status field as the financial history.
 - Use database transactions for operations involving multiple related financial changes.
-- Prevent duplicate payment approval and token credit.
-- Prevent token deductions when the balance is insufficient.
-- Prevent concurrent unlock operations from overspending the same balance.
-- Ensure every token transaction has a clear reason and reference.
-- Record relevant actor, timestamp, and source information.
-- Do not silently alter historical transactions.
+- Prevent duplicate order creation with idempotency keys.
+- Prevent duplicate payment fulfillment from Checkout callbacks or webhook replays.
+- Do not grant access when payment verification fails or the amount/order does not match.
+- Snapshot the applicable profile price and category in each order item; later price changes must not alter completed orders.
+- Record relevant actor, timestamp, source, and Razorpay reference information.
+- Do not silently alter historical financial records.
 - Use appropriate database constraints and idempotency controls.
-
-Where the approved design uses a token ledger, the displayed balance must remain consistent with the recorded transactions.
+- Represent money as integer paise with `INR` currency; never use floating point for amounts.
 
 ## 12. Configurable Business Rules and Platform Settings
 
-The following values must be configurable through the administrative system and must never be hardcoded into application logic:
+The following values must be configurable through the administrative system or approved environment/secret configuration and must never be hardcoded into application logic:
 
-- Payment QR image.
-- Payment instructions.
-- Subscription/package names.
-- Subscription/package prices.
-- Token amounts included in each package.
-- Token cost for unlocking a candidate profile.
-- Package validity.
-- Applicable expiry settings.
-- Other commercial limits and platform settings approved for administrative configuration.
+- Categories, subcategories, and skills.
+- Profile prices by category/subcategory, including effective dates and active/inactive state.
+- Razorpay mode and non-secret operational references; keys and webhook secrets must remain server-side secrets.
+- One-time purchase/lifetime profile access (OBR-021): no expiry or repurchase flow.
+- Razorpay fee/GST treatment (OBR-023): platform-side settlement costs only, not buyer-facing line items.
+- Selected pre-trained model/version configuration and confidence rules once OQ-028 is resolved.
+- Upload size limits, allowed file formats, support email, and other approved platform settings.
 
 ### Administrative authority
 
@@ -390,9 +402,9 @@ The following values must be configurable through the administrative system and 
 - Validate all configuration changes.
 - Enforce authorization on the backend.
 - Record configuration changes in audit logs.
-- Preserve historical purchase and token transaction information.
-- Changes to package prices or token allocations must not silently alter previously approved purchases or already credited tokens.
-- Use the applicable package configuration at the time of purchase and preserve its historical context.
+- Preserve historical orders, payments, purchases, price snapshots, and audit records.
+- Changes to category, subcategory, or profile prices must not silently alter completed orders or purchased access.
+- Use the applicable profile price at cart/checkout time and preserve that historical context in order items and entitlements.
 
 ## 13. Database and Data Model Discipline
 
