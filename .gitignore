@@ -23,6 +23,10 @@ dist/
 # Local tooling / generated
 .opencode/
 graphify-out/
+*.sqlite3
+media/
+staticfiles/
+server/test_media/
 
 # OS / editor
 .DS_Store

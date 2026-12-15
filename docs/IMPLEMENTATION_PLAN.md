@@ -2,7 +2,7 @@
 
 **Document:** `docs/IMPLEMENTATION_PLAN.md`
 **Project:** Twodots Recruitment & Talent Discovery Platform
-**Status:** Pay-as-you-go/Razorpay plan — baseline governance retained
+**Status:** Pay-as-you-go/Razorpay plan — baseline governance retained; Phase 0 foundation implemented
 **Companion documents:** `docs/PROJECT.md`, `docs/BUSINESS_RULES.md`, `docs/ARCHITECTURE.md`, `docs/OPEN_QUESTIONS.md`
 
 ---
@@ -27,7 +27,7 @@ Rules:
 
 | Phase | Scope | Depends on | Primary gate |
 |---|---|---|---|
-| 0 | Foundation, environment, documentation, user model | — | G0 (resolved) |
+| 0 | Foundation, environment, documentation, user model | — | Done |
 | 1 | Authentication, direct employer registration, permission administration | 0 | G1 |
 | 2 | Categories, skills, profile pricing, platform settings | 1 | G2 |
 | 3 | Employee profiles, CV upload, ML extraction/categorisation, review and confirmation | 1, 2 | G4 |
@@ -373,5 +373,5 @@ A phase is done when its exit criteria are met and the app remains deployable fr
 2. Treat G2 pricing/ML model decisions as resolved (OBR-022, OQ-025); resolve OQ-028 confidence and override UX before Phase 3 activation.
 3. Resolve G3 OQ-026 Razorpay mode/capture/status mapping and provision sandbox credentials; OBR-023 fee/GST treatment is resolved as platform-side settlement cost only.
 4. Implement OBR-021 lifetime access (one purchase per employer–candidate pair, no expiry/repurchase).
-5. Begin/continue Phase 0 implementation — custom `User`, env-driven settings, Docker/Compose, Postgres/Redis/MinIO, baseline tests — G0 is resolved.
+5. Phase 0 is implemented and verified end-to-end (2026-12-15): custom `User`, env-driven base/dev/prod/test settings, Docker/Compose definitions, Postgres/Redis/MinIO wiring, seed command, and baseline tests. `docker compose up -d --build` starts the full stack (all services healthy; `/healthz` 200; S3 put/get and presigned POST/GET verified against local MinIO). MinIO's official community images were discontinued upstream (Oct 2025), so local Compose uses a pinned community `alpine/minio` build for synthetic-data development only; production storage remains AWS S3. The remaining Phase 0 clean-up items (model `clean()` message duplication, console-email fail-fast in prod settings, seed robustness, test-media path) were completed on 2026-12-15 with tests (30 passing). See `phase_0_progress.md` (2026-12-15 follow-ups) for details.
 6. Keep docs in sync as each open decision is resolved. No commit, push, or deployment without explicit request.

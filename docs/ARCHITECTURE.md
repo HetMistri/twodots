@@ -204,6 +204,8 @@ twodots/
 ├── docs/
 ├── client/
 │   ├── Dockerfile                 # local/dev only
+│   ├── .dockerignore
+│   ├── nginx.conf                 # SPA + /api proxy + /static (Django admin)
 │   ├── vercel.json
 │   └── src/
 │       ├── app/                   # providers, router, layouts
@@ -214,14 +216,19 @@ twodots/
 │       └── routes/
 ├── server/
 │   ├── Dockerfile
+│   ├── .dockerignore
 │   ├── requirements.txt
 │   ├── requirements-dev.txt
+│   ├── requirements-ml.txt
 │   ├── manage.py
-│   ├── config/
-│   │   ├── settings/              # base/dev/prod/test
-│   │   ├── urls.py
+│   ├── ruff.toml
+│   ├── pytest.ini
+│   ├── server/                 # Django project package ("server" importable)
+│   │   ├── asgi.py
 │   │   ├── celery.py
-│   │   └── permissions.py
+│   │   ├── urls.py
+│   │   ├── wsgi.py
+│   │   └── settings/          # base/dev/prod/test
 │   └── apps/
 │       ├── core/                  # base models, validators, storage, settings, audit helper
 │       ├── accounts/              # User, auth, groups, subadmins
@@ -243,7 +250,10 @@ Rules:
 - Cross-app writes go through the owning app's service functions.
 - Shared primitives (time stamps, paise helpers, audit, storage validation) live in `core`.
 - `client/Dockerfile` is for local parity; Vercel builds production frontend from source.
-- `server/Dockerfile` is the single production image for web and workers.
+- `server/Dockerfile` is the single production image for web and workers. Both Dockerfiles and Compose services select `server.settings.prod`; `manage.py` and tests use `dev`/`test`. Bare `server.settings` raises `ImproperlyConfigured` instead of silently falling back to development settings.
+- Celery beat runs a static schedule defined in `server/celery.py`; no database-backed scheduler dependency is installed.
+- Implementation status (2026-12-15): the tree above is the target layout. Implemented so far: `core`, `accounts`, `catalog`, `pricing` (Phase 0), plus `employees`/`employers` profile shells only (Phase 1 started; no endpoints yet). `discovery`/`payments` are empty placeholders; `tickets`/`audit`/`ml` do not exist yet.
+- Each build context has a `.dockerignore` so local venvs, `.env` files, databases, and `node_modules` never enter images.
 
 ---
 
@@ -473,7 +483,7 @@ Objects land in `quarantine/`; Celery validates and copies valid objects to fina
 
 ### 7.2 Permission catalogue
 
-Permissions are declared in model `Meta.permissions` and registered centrally in `server/config/permissions.py`.
+Permissions are declared in model `Meta.permissions` and registered centrally in `apps/core/permissions.py`.
 
 | Codename | Grants | Owning module |
 |---|---|---|
@@ -688,6 +698,7 @@ Isolation: PostgreSQL `READ COMMITTED` with explicit row locks on cart/order/pay
 ## 10. File storage and validation
 
 - Private S3 in production; MinIO in Compose. No public media URLs.
+- MinIO ended official community container images (Docker Hub/Quay) in Oct 2025 and archived the GitHub repo in Apr 2026. Local Compose therefore uses a pinned community build (`alpine/minio:RELEASE.2025-10-15T17-29-55Z`, digest-pinned in `docker-compose.yml`) for local development with synthetic data only. This has no effect on production, which uses AWS S3 via the same env-driven settings.
 - Key layout: `quarantine/{purpose}/{uuid}`; `cvs/{employee_id}/{uuid}.{ext}`; `tickets/{ticket_id}/{uuid}.{ext}`.
 - Random UUID keys; original filenames are metadata only.
 - Presigned POST constrains key, content type, and size.
@@ -838,26 +849,25 @@ Base path `/api/v1`. JSON payloads only; file bytes never travel through the API
 
 With the single-environment decision, previews must use a mocked API. Never point previews at production data or cookies.
 
-### 13.2 Backend environment variables
+### 13.2 Backend environment variables (implemented)
+
+These are the variables read by `server/server/settings/base.py` (via `django-environ`).
 
 | Variable | Purpose | Notes |
 |---|---|---|
-| `DJANGO_SECRET_KEY` | signing | required, no default |
-| `DJANGO_DEBUG` | debug | false in deployed environments |
-| `DJANGO_ALLOWED_HOSTS` | host validation | per environment |
-| `DATABASE_URL` | PostgreSQL | TLS in production |
-| `REDIS_URL` | Celery/cache | ElastiCache in production |
-| `AWS_REGION`, `S3_BUCKET_NAME` | storage | private bucket |
-| `EMAIL_URL` / SMTP vars | password reset | console locally |
-| `CSRF_TRUSTED_ORIGINS` | `https://twodots.com` | per environment |
-| `SESSION_COOKIE_DOMAIN`, `CSRF_COOKIE_DOMAIN` | `twodots.com` | rewrite setup |
-| `RAZORPAY_KEY_ID` | backend key id | public-ish identifier but supplied via env |
-| `RAZORPAY_KEY_SECRET` | Checkout signature verification | secret; server only |
-| `RAZORPAY_WEBHOOK_SECRET` | webhook HMAC | secret; server only |
-| `RAZORPAY_MODE` | `test` or `live` | exact operational values confirmed in OQ-026 |
-| `ML_MODEL_NAME` | selected model identifier | `sentence-transformers/all-MiniLM-L6-v2` per OQ-025 |
-| `ML_MODEL_VERSION` | model/version revision used for suggestions | stored with metadata; change requires config update |
-| `ML_MODEL_CACHE_DIR` | local model cache location | self-hosted; no external paid API in selected baseline |
+| `DEBUG` | debug flag | `dev` forces `DEBUG=True`; `prod` forces `False` |
+| `ALLOWED_HOSTS` | host validation | comma-separated; required non-empty in `prod` (fail-fast) |
+| `DJANGO_SECRET_KEY` | signing | required in `prod` (fail-fast); dev falls back to an insecure dev-only value |
+| `DATABASE_URL` | database | defaults to local SQLite; required non-empty in `prod` |
+| `REDIS_URL` | cache | defaults to `redis://localhost:6379/0`; set `USE_LOCAL_CACHE=true` in `dev` when Redis is not running |
+| `CELERY_BROKER_URL`, `CELERY_RESULT_BACKEND` | Celery broker/result backend | default `redis://localhost:6379/0` and `/1` |
+| `MINIO_ENDPOINT`, `MINIO_ACCESS_KEY`, `MINIO_SECRET_KEY`, `MINIO_BUCKET`, `MINIO_USE_SSL` | S3-compatible storage (MinIO locally) | defaults to `http://localhost:9000`, bucket `twodots`, no SSL |
+| `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET` | Razorpay (server-side only) | used by the (not yet implemented) payments module; keys/webhook secret are never exposed to the SPA |
+| `ML_MODEL_NAME`, `ML_MODEL_CACHE_DIR` | ML model identifier and local cache dir | `sentence-transformers/all-MiniLM-L6-v2` by default |
+| `EMAIL_URL` | email backend selection | `console://` locally; `prod` settings fail fast unless the URL scheme is `smtp*` (e.g. `smtp://user:pass@host:587`), except when `ALLOW_CONSOLE_EMAIL=true` is set explicitly (local Compose only); `DEFAULT_FROM_EMAIL` / `SUPPORT_EMAIL` |
+| `CORS_ALLOWED_ORIGINS`, `CSRF_TRUSTED_ORIGINS` | cross-origin/rewrite hosts | empty by default (same-origin via Vercel rewrite); `dev` defaults the latter to the former |
+
+`test` overrides the database with in-memory SQLite, uses the local memory cache, disables Axes, and enables Celery eager mode.
 
 Secrets live in AWS Secrets Manager and are injected into ECS as environment variables. `.env.example` uses placeholders only. Production fails fast on missing required config.
 
@@ -885,6 +895,26 @@ These are client-reference/operational assumptions, not hardcoded application am
 ### 13.4 Database configuration
 
 Configured by Superadmin or permitted Subadmin, validated, revisioned, and cached: category/subcategory/skill records, profile prices, upload limits, support email. Razorpay secrets are never stored in the database.
+
+### 13.5 Environment selection (dev / prod / test)
+
+The backend is configured by the `DJANGO_SETTINGS_MODULE` environment variable. There is intentionally no bare `server.settings` default: `server/settings/__init__.py` raises `ImproperlyConfigured` if it is set to the package itself.
+
+| Module | Selected by | Purpose |
+|---|---|---|
+| `server.settings.dev` | `manage.py` (default), local shell | Local development: `DEBUG=True`, insecure dev-only `SECRET_KEY` fallback, permissive `ALLOWED_HOSTS` default, optional local cache via `USE_LOCAL_CACHE=true`, Celery eager opt-in via `CELERY_TASK_ALWAYS_EAGER` |
+| `server.settings.prod` | `docker-compose.yml` api/worker/beat; `server/Dockerfile` | Production hardening: `DEBUG=False`, fail-fast on missing `DJANGO_SECRET_KEY`/`DATABASE_URL`/`ALLOWED_HOSTS` or a non-SMTP `EMAIL_URL` (unless `ALLOW_CONSOLE_EMAIL=true`, local Compose only), `SECURE_SSL_REDIRECT` (default true), HSTS, secure session/CSRF cookies |
+| `server.settings.test` | pytest (`pytest.ini`) | In-memory SQLite, local memory cache, Axes disabled, MD5 password hasher, Celery eager mode |
+
+In short: dev is permissive for local development; prod enforces secure defaults and fails fast on missing required config; test is isolated and fast.
+
+How to select an environment:
+
+- **Local (dev):** copy `.env.example` to `.env`, set `DEBUG=true`, then run `python manage.py runserver` from `server/` (`manage.py` defaults to `server.settings.dev`).
+- **Production (prod):** set `DJANGO_SETTINGS_MODULE=server.settings.prod` (or rely on the Dockerfile/compose services), and provide `DJANGO_SECRET_KEY`, `DATABASE_URL`, and `ALLOWED_HOSTS`.
+- **Tests (test):** run pytest; `pytest.ini` sets `DJANGO_SETTINGS_MODULE = server.settings.test`.
+
+Settings modules read `.env` from `server/` or the project root.
 
 ---
 
@@ -964,7 +994,9 @@ Coverage expectation: ≥90% for financial/auth service code, ≥70% overall. No
 
 ### 18.1 Local development
 
-Compose services: `db` (Postgres 16), `redis`, `minio`, `api`, `worker`, `beat`, `client`.
+Compose services: `postgres` (PostgreSQL 16), `redis`, `minio`, `minio-init` (one-shot bucket creation via `manage.py ensure_bucket`), `api`, `worker`, `beat`, `client`.
+
+Verify the local stack with `docker compose up -d --build`, then `docker compose ps` (all services running/healthy) and `curl http://localhost:8000/healthz`.
 
 - `.env.example` documents all variables with safe placeholders.
 - Seed command: categories, skills, sample profile prices, admin users, labelled demo users. No sample package.

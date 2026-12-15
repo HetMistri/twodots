@@ -1,0 +1,6 @@
+# ML runtime dependencies (self-hosted model per OQ-025).
+--index-url https://download.pytorch.org/whl/cpu
+torch==2.6.0
+transformers==4.49.0
+sentence-transformers==4.1.0
+accelerate==1.3.0

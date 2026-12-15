@@ -1,0 +1,241 @@
+# docker-compose.yml
+# Twodots - Local development and production-like stack
+# Services: PostgreSQL, Redis, MinIO, Django API, Celery Worker, Celery Beat, React Client
+
+services:
+  # PostgreSQL 16 Database
+  postgres:
+    image: postgres:16-alpine
+    container_name: twodots_postgres
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-twodots}
+      POSTGRES_USER: ${POSTGRES_USER:-twodots}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./server/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-twodots} -d ${POSTGRES_DB:-twodots}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+    networks:
+      - twodots_network
+
+  # Redis for Celery broker + cache
+  redis:
+    image: redis:7-alpine
+    container_name: twodots_redis
+    command: redis-server --appendonly yes --maxmemory 256mb --maxmemory-policy allkeys-lru
+    volumes:
+      - redis_data:/data
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    restart: unless-stopped
+    networks:
+      - twodots_network
+
+  # MinIO (S3-compatible object storage) — LOCAL DEVELOPMENT ONLY.
+  # MinIO ended official community container images (Docker Hub/Quay) in
+  # Oct 2025 and archived the GitHub repo in Apr 2026; production uses AWS S3.
+  # This pinned community build (compiled from the last release source) is
+  # for local dev with synthetic data only. Image has no curl; use wget.
+  minio:
+    image: alpine/minio:RELEASE.2025-10-15T17-29-55Z@sha256:cf23643a6cf9ce159c57643ceb88279e431262282428c9e0bf3a7ef1a97e84b4
+    container_name: twodots_minio
+    # Community image runs as non-root `minio` user; fresh named volumes are
+    # root-owned, so run as root for local dev (synthetic data only).
+    user: root
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-minioadmin}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
+    volumes:
+      - minio_data:/data
+    ports:
+      - "9000:9000"   # S3 API
+      - "9001:9001"   # Console
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://localhost:9000/minio/health/live"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+    networks:
+      - twodots_network
+
+  # MinIO bucket initialization (uses the server image + boto3; no mc image).
+  # Runs with dev settings: bucket/bootstrap logic is env-driven only.
+  minio-init:
+    build:
+      context: ./server
+      dockerfile: Dockerfile
+    container_name: twodots_minio_init
+    depends_on:
+      minio:
+        condition: service_healthy
+    environment:
+      - DJANGO_SETTINGS_MODULE=server.settings.dev
+      - MINIO_ENDPOINT=http://minio:9000
+      - MINIO_ACCESS_KEY=${MINIO_ROOT_USER:-minioadmin}
+      - MINIO_SECRET_KEY=${MINIO_ROOT_PASSWORD}
+      - MINIO_BUCKET=${MINIO_BUCKET:-twodots}
+      - MINIO_USE_SSL=false
+    command: ["python", "manage.py", "ensure_bucket"]
+    networks:
+      - twodots_network
+
+  # Django API
+  api:
+    build:
+      context: ./server
+      dockerfile: Dockerfile
+    container_name: twodots_api
+    command: >
+      sh -c "python manage.py migrate --noinput &&
+             python manage.py collectstatic --noinput &&
+             gunicorn server.wsgi:application --bind 0.0.0.0:8000 --workers 3 --timeout 90"
+    environment:
+      - DJANGO_SETTINGS_MODULE=server.settings.prod
+      - DATABASE_URL=postgres://${POSTGRES_USER:-twodots}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-twodots}
+      - REDIS_URL=redis://redis:6379/0
+      - CELERY_BROKER_URL=redis://redis:6379/0
+      - CELERY_RESULT_BACKEND=redis://redis:6379/1
+      - MINIO_ENDPOINT=http://minio:9000
+      - MINIO_ACCESS_KEY=${MINIO_ROOT_USER:-minioadmin}
+      - MINIO_SECRET_KEY=${MINIO_ROOT_PASSWORD}
+      - MINIO_BUCKET=${MINIO_BUCKET:-twodots}
+      - MINIO_USE_SSL=false
+      - DJANGO_SECRET_KEY=${DJANGO_SECRET_KEY}
+      - DEBUG=${DEBUG:-false}
+      # Local stack is served over plain HTTP by the client nginx proxy.
+      - SECURE_SSL_REDIRECT=${SECURE_SSL_REDIRECT:-false}
+      - ALLOWED_HOSTS=${ALLOWED_HOSTS:-localhost,127.0.0.1,api}
+      - ALLOW_CONSOLE_EMAIL=true
+      - CORS_ALLOWED_ORIGINS=${CORS_ALLOWED_ORIGINS:-http://localhost:3000,http://localhost:5173}
+      - RAZORPAY_KEY_ID=${RAZORPAY_KEY_ID}
+      - RAZORPAY_KEY_SECRET=${RAZORPAY_KEY_SECRET}
+      - RAZORPAY_WEBHOOK_SECRET=${RAZORPAY_WEBHOOK_SECRET}
+      - ML_MODEL_NAME=${ML_MODEL_NAME:-sentence-transformers/all-MiniLM-L6-v2}
+      - ML_MODEL_CACHE_DIR=/app/.cache/huggingface
+    volumes:
+      - staticfiles:/app/staticfiles
+      - mediafiles:/app/media
+      - model_cache:/app/.cache/huggingface
+    ports:
+      - "8000:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+    restart: unless-stopped
+    networks:
+      - twodots_network
+
+  # Celery Worker
+  worker:
+    build:
+      context: ./server
+      dockerfile: Dockerfile
+    container_name: twodots_worker
+    command: celery -A server worker -l INFO --concurrency=2 --max-tasks-per-child=1000
+    environment:
+      - DJANGO_SETTINGS_MODULE=server.settings.prod
+      - DATABASE_URL=postgres://${POSTGRES_USER:-twodots}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-twodots}
+      - REDIS_URL=redis://redis:6379/0
+      - CELERY_BROKER_URL=redis://redis:6379/0
+      - CELERY_RESULT_BACKEND=redis://redis:6379/1
+      - MINIO_ENDPOINT=http://minio:9000
+      - MINIO_ACCESS_KEY=${MINIO_ROOT_USER:-minioadmin}
+      - MINIO_SECRET_KEY=${MINIO_ROOT_PASSWORD}
+      - MINIO_BUCKET=${MINIO_BUCKET:-twodots}
+      - MINIO_USE_SSL=false
+      - DJANGO_SECRET_KEY=${DJANGO_SECRET_KEY}
+      - DEBUG=${DEBUG:-false}
+      - ALLOWED_HOSTS=${ALLOWED_HOSTS:-localhost,127.0.0.1,api}
+      - ALLOW_CONSOLE_EMAIL=true
+      - RAZORPAY_KEY_ID=${RAZORPAY_KEY_ID}
+      - RAZORPAY_KEY_SECRET=${RAZORPAY_KEY_SECRET}
+      - RAZORPAY_WEBHOOK_SECRET=${RAZORPAY_WEBHOOK_SECRET}
+      - ML_MODEL_NAME=${ML_MODEL_NAME:-sentence-transformers/all-MiniLM-L6-v2}
+      - ML_MODEL_CACHE_DIR=/app/.cache/huggingface
+    volumes:
+      - mediafiles:/app/media
+      - model_cache:/app/.cache/huggingface
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+    restart: unless-stopped
+    networks:
+      - twodots_network
+
+  # Celery Beat (Scheduler)
+  beat:
+    build:
+      context: ./server
+      dockerfile: Dockerfile
+    container_name: twodots_beat
+    command: celery -A server beat -l INFO --schedule=/tmp/celerybeat-schedule
+    environment:
+      - DJANGO_SETTINGS_MODULE=server.settings.prod
+      - DATABASE_URL=postgres://${POSTGRES_USER:-twodots}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-twodots}
+      - REDIS_URL=redis://redis:6379/0
+      - CELERY_BROKER_URL=redis://redis:6379/0
+      - CELERY_RESULT_BACKEND=redis://redis:6379/1
+      - DJANGO_SECRET_KEY=${DJANGO_SECRET_KEY}
+      - DEBUG=${DEBUG:-false}
+      - ALLOWED_HOSTS=${ALLOWED_HOSTS:-localhost,127.0.0.1,api}
+      - ALLOW_CONSOLE_EMAIL=true
+    volumes:
+      - model_cache:/app/.cache/huggingface
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+    networks:
+      - twodots_network
+
+  # React Client (Nginx + Vite build)
+  client:
+    build:
+      context: ./client
+      dockerfile: Dockerfile
+    container_name: twodots_client
+    ports:
+      - "3000:80"
+    volumes:
+      - staticfiles:/app/staticfiles:ro
+    depends_on:
+      - api
+    restart: unless-stopped
+    networks:
+      - twodots_network
+
+volumes:
+  postgres_data:
+  redis_data:
+  minio_data:
+  staticfiles:
+  mediafiles:
+  model_cache:
+
+networks:
+  twodots_network:
+    driver: bridge
