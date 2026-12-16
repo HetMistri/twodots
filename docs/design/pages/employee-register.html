@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Employee registration · Twodots wireframe</title>
+<meta name="description" content="Twodots wireframe page: Employee registration. Part of docs/design/pages/ — see index.html for all pages.">
+<link rel="stylesheet" href="wireframe.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;500;600;700&family=Poppins:wght@500;600;700;800&display=swap" rel="stylesheet">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="i-home" viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 22v-8h6v8"/></symbol>
+<symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></symbol>
+<symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.2 3.4-5 6.5-5s5.7 1.8 6.5 5M16 4.8a3.5 3.5 0 0 1 0 6.4M21.5 20c-.5-2.3-1.9-3.9-4-4.6"/></symbol>
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></symbol>
+<symbol id="i-cart" viewBox="0 0 24 24"><circle cx="9" cy="20" r="1.6"/><circle cx="17" cy="20" r="1.6"/><path d="M2 3h3l2.6 12.4a1 1 0 0 0 1 .6h8.9a1 1 0 0 0 1-.8L20.5 7H6"/></symbol>
+<symbol id="i-dl" viewBox="0 0 24 24"><path d="M12 3v12m0 0 4-4m-4 4-4-4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></symbol>
+<symbol id="i-up" viewBox="0 0 24 24"><path d="M12 15V3m0 0 4 4m-4-4L8 7"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></symbol>
+<symbol id="i-file" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M9 13h6M9 17h6"/></symbol>
+<symbol id="i-set" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.1-1.2l2-1.6-2-3.4-2.4 1a7 7 0 0 0-2-1.2L14 3h-4l-.5 2.6a7 7 0 0 0-2 1.2l-2.4-1-2 3.4 2 1.6A7 7 0 0 0 5 12c0 .4 0 .8.1 1.2l-2 1.6 2 3.4 2.4-1a7 7 0 0 0 2 1.2L10 21h4l.5-2.6a7 7 0 0 0 2-1.2l2.4 1 2-3.4-2-1.6c.1-.4.1-.8.1-1.2Z"/></symbol>
+<symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 22s8-3.6 8-10V5l-8-3-8 3v7c0 6.4 8 10 8 10Z"/><path d="m9 11.5 2 2 4-4.5"/></symbol>
+<symbol id="i-life" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="4"/><path d="m4.9 4.9 4.2 4.2m5.8 5.8 4.2 4.2m0-14.2-4.2 4.2m-5.8 5.8-4.2 4.2"/></symbol>
+<symbol id="i-chart" viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M8 17v-6m5 6V7m5 10v-9"/></symbol>
+<symbol id="i-tag" viewBox="0 0 24 24"><path d="M12.6 2.6 21 11a2 2 0 0 1 0 2.8l-7.2 7.2a2 2 0 0 1-2.8 0L2.6 12.6A2 2 0 0 1 2 11.2V4a2 2 0 0 1 2-2h7.2c.5 0 1 .2 1.4.6Z"/><circle cx="7.5" cy="7.5" r="1.3"/></symbol>
+<symbol id="i-lock" viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+<symbol id="i-alert" viewBox="0 0 24 24"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/><path d="M12 9v4m0 4h.01"/></symbol>
+<symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
+<symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+<symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+<symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></symbol>
+<symbol id="i-brief" viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2M2 13h20"/></symbol>
+<symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></symbol>
+<symbol id="i-bell" viewBox="0 0 24 24"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 8-3 8h18s-3-1-3-8M10.3 21a2 2 0 0 0 3.4 0"/></symbol>
+<symbol id="i-out" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></symbol>
+<symbol id="i-chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+<symbol id="i-card" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></symbol>
+<symbol id="i-layers" viewBox="0 0 24 24"><path d="m12 2 9 5-9 5-9-5z"/><path d="m3 12 9 5 9-5M3 17l9 5 9-5"/></symbol>
+<symbol id="i-scroll" viewBox="0 0 24 24"><path d="M8 3h11a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H8"/><path d="M4 7v13a2 2 0 0 0 2 2M8 7H4a2 2 0 0 0-2 2v1h16"/><path d="M11 11h6M11 15h4"/></symbol>
+<symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></symbol>
+<symbol id="i-key" viewBox="0 0 24 24"><circle cx="7.5" cy="15.5" r="4.5"/><path d="m11 12 10-10M17 4l3 3M14 7l3 3"/></symbol>
+<symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3v3m0 12v3M3 12h3m12 0h3M5.6 5.6l2.1 2.1m8.6 8.6 2.1 2.1m0-12.8-2.1 2.1M7.7 16.3l-2.1 2.1"/></symbol>
+<symbol id="i-ban" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m5.6 5.6 12.8 12.8"/></symbol>
+</defs></svg>
+<div class="authsplit">
+  <aside class="authside">
+    <a class="logo" href="landing.html"><span class="logo-mark">2·</span>Twodots</a>
+    <h1>Build your profile as you sign up</h1>
+    <p style="color:var(--mist);font-size:14px;max-width:36ch;line-height:1.6">A guided 5-step setup — account first, then the good stuff. Every step after the account can be skipped and finished later.</p>
+    <ol class="reglist"><li data-reglist="0"><span class="n">1</span><div><b>Account</b><span>Name, email, password — the only required step</span></div></li><li data-reglist="1"><span class="n">2</span><div><b>Professional basics</b><span>Headline, location, job status</span></div></li><li data-reglist="2"><span class="n">3</span><div><b>Skills & experience</b><span>What employers filter on</span></div></li><li data-reglist="3"><span class="n">4</span><div><b>Your CV</b><span>ML extracts & suggests a category — you confirm</span></div></li><li data-reglist="4"><span class="n">5</span><div><b>Preferences</b><span>Visibility, locations, notice period</span></div></li><li data-reglist="5"><span class="n">6</span><div><b>Done</b><span>Pick up where you skipped, anytime</span></div></li></ol>
+    <p class="cap" style="margin-top:auto;color:var(--frost)">Free for employees · Nothing goes live until you confirm it · Contact & CV stay purchase-locked</p>
+  </aside>
+  <main class="authmain">
+    <a class="logo authmoblogo" href="landing.html" style="color:var(--ink-900)"><span class="logo-mark">2·</span>Twodots</a>
+    <div class="authbackrow spread"><a href="landing.html" class="small" style="font-weight:700;text-decoration:none">← Back to home</a><span class="small mut">Already have an account? <a href="login.html" style="font-weight:700">Log in</a></span></div>
+    <div class="card">
+      <div class="spread"><div><h2 id="wizTitle" style="font-size:24px">Employee registration</h2><p class="cap" id="wizStepLabel">Step 1 of 5</p></div><span class="badge b-brand" id="wizBadge">Required</span></div>
+      <div class="prog" style="margin:14px 0 20px" role="progressbar" aria-label="Registration progress" aria-valuemin="0" aria-valuemax="100"><i id="wizProg" style="width:16%"></i></div>
+      <div class="errsum" id="wizErr" hidden role="alert" tabindex="-1"><h4><svg class="ic sm"><use href="#i-alert"/></svg> There is a problem</h4><div id="wizErrLinks" class="small"></div></div>
+      <form onsubmit="return false">
+
+        <section class="reg-step" data-step="0">
+          <h3 style="margin-bottom:4px">Create your employee account</h3>
+          <p class="small mut" style="margin-bottom:16px">This is the only required step. Everything after it can be skipped and finished anytime from your dashboard.</p>
+          <div class="frow">
+            <div class="field"><label for="e-name">Full name <span class="req">*</span></label><input id="e-name" data-required class="inp" autocomplete="name" placeholder="e.g. Priya Sharma"><p class="err" id="err-e-name" hidden></p></div>
+            <div class="field"><label for="e-email">Email address <span class="req">*</span></label><input id="e-email" data-required type="email" class="inp" autocomplete="email" placeholder="you@example.com"><p class="err" id="err-e-email" hidden></p></div>
+          </div>
+          <div class="frow">
+            <div class="field"><label for="e-pass">Password <span class="req">*</span></label><input id="e-pass" data-required type="password" class="inp" autocomplete="new-password" placeholder="8+ characters"><p class="err" id="err-e-pass" hidden></p><p class="hint">Use a unique password — paste and password managers are allowed.</p></div>
+            <div class="field"><label for="e-pass2">Confirm password <span class="req">*</span></label><input id="e-pass2" data-required data-match="e-pass" type="password" class="inp" autocomplete="new-password" placeholder="Repeat it"><p class="err" id="err-e-pass2" hidden></p></div>
+          </div>
+          <label class="chk"><input id="e-terms" data-required type="checkbox"> I agree to the Terms and Privacy Policy, including CV processing for extraction &amp; categorisation. <span class="req">*</span></label>
+          <p class="err" id="err-e-terms" hidden></p>
+        </section>
+
+        <section class="reg-step" data-step="1" hidden>
+          <div class="spread"><h3>Professional basics</h3><span class="badge b-info">Optional</span></div>
+          <p class="small mut" style="margin:4px 0 16px">Two minutes now saves typing later — or skip and do it from My Profile. Nothing here is verified yet; you can edit it all anytime.</p>
+          <div class="frow">
+            <div class="field"><label for="e-headline">Headline</label><input id="e-headline" class="inp" placeholder="e.g. Frontend Developer · WordPress"></div>
+            <div class="field"><label for="e-loc">Location</label><input id="e-loc" class="inp" placeholder="City, state"></div>
+          </div>
+          <div class="frow">
+            <div class="field"><label for="e-phone">Phone <span class="mut small">(optional)</span></label><input id="e-phone" class="inp" placeholder="+91 …"></div>
+            <div class="field"><label>Are you looking?</label>
+              <div class="seg" role="tablist" aria-label="Job seeking status"><button type="button" aria-selected="false">Looking now</button><button type="button" aria-selected="true">Open to better opportunities</button><button type="button" aria-selected="false">Not looking</button></div></div>
+          </div>
+          <div class="field"><label for="e-summary">Short summary</label><textarea id="e-summary" class="inp" placeholder="One or two lines — experience, strengths, what you're looking for…"></textarea></div>
+        </section>
+
+        <section class="reg-step" data-step="2" hidden>
+          <div class="spread"><h3>Skills &amp; experience</h3><span class="badge b-info">Optional</span></div>
+          <p class="small mut" style="margin:4px 0 16px">Employers filter on skills and experience. Add what you have — CV scan (next step) can suggest more for your review.</p>
+          <div class="field"><label for="e-skill">Your skills</label>
+            <div class="row" style="margin-bottom:8px"><span class="chip">React <button type="button" aria-label="Remove React"><svg class="ic sm"><use href="#i-x"/></svg></button></span><span class="chip">WordPress <button type="button" aria-label="Remove WordPress"><svg class="ic sm"><use href="#i-x"/></svg></button></span></div>
+            <input id="e-skill" class="inp" placeholder="Type a skill, then Continue — picked from the admin skill list"></div>
+          <div class="frow">
+            <div class="field"><label for="e-years">Years of experience</label><select id="e-years" class="inp"><option>0–1 years</option><option>2–5 years</option><option>5–10 years</option><option>10+ years</option></select></div>
+            <div class="field"><label for="e-role">Most recent role</label><input id="e-role" class="inp" placeholder="e.g. Frontend Developer"></div>
+          </div>
+          <div class="frow">
+            <div class="field"><label for="e-degree">Education — qualification</label><input id="e-degree" class="inp" placeholder="e.g. B.Tech, Computer Technology"></div>
+            <div class="field"><label for="e-edu">Institution</label><input id="e-edu" class="inp" placeholder="University / college"></div>
+          </div>
+        </section>
+
+        <section class="reg-step" data-step="3" hidden>
+          <div class="spread"><h3>Your CV</h3><span class="badge b-info">Optional</span></div>
+          <p class="small mut" style="margin:4px 0 16px">Upload now and our ML will extract your details and <b>suggest a category</b> — you'll review and confirm before anything goes live. Skip and upload anytime.</p>
+          <div class="drop" id="dropzone" tabindex="0" role="button" aria-label="Upload CV: choose a PDF or DOCX file">
+            <svg class="ic" style="color:var(--brand-600);width:32px;height:32px"><use href="#i-up"/></svg>
+            <h4 style="margin-top:8px">Drag &amp; drop your CV here</h4>
+            <p class="cap" style="margin-top:4px">PDF or DOCX · max size set by admins · scanned &amp; stored privately</p>
+          </div>
+          <label class="chk" style="margin-top:14px"><input type="checkbox" checked> Scan my CV with ML and suggest my category <span class="mut">(you confirm before it's used)</span></label>
+        </section>
+
+        <section class="reg-step" data-step="4" hidden>
+          <div class="spread"><h3>Preferences</h3><span class="badge b-info">Optional</span></div>
+          <p class="small mut" style="margin:4px 0 16px">Defaults are sensible and changeable anytime. Visibility controls discoverability — contact &amp; CV stay purchase-locked regardless.</p>
+          <div class="stack" style="gap:14px;margin-bottom:16px">
+            <div class="spread"><div><b style="color:var(--ink-900)">Discoverable in search</b><p class="cap">Only confirmed, visible profiles appear to employers.</p></div><span class="switch"><input type="checkbox" checked aria-label="Discoverable in search"><span class="tr"></span></span></div>
+            <div class="spread"><div><b style="color:var(--ink-900)">Show exact location</b><p class="cap">Otherwise employers see city/state only.</p></div><span class="switch"><input type="checkbox" aria-label="Show exact location"><span class="tr"></span></span></div>
+          </div>
+          <div class="frow">
+            <div class="field"><label for="e-pref-loc">Preferred locations</label><input id="e-pref-loc" class="inp" placeholder="e.g. Pune, Remote (India)"></div>
+            <div class="field"><label for="e-notice">Notice period</label><select id="e-notice" class="inp"><option>Immediate</option><option>15 days</option><option selected>30 days</option><option>60 days</option></select></div>
+          </div>
+        </section>
+
+        <section class="reg-step" data-step="5" hidden>
+          <h3 style="margin-bottom:4px">You're in.</h3>
+          <p class="small mut" style="margin-bottom:16px">Your account is created. Skipped steps stay editable anytime — your dashboard tracks profile completeness.</p>
+          <div class="stack small" style="gap:10px;margin-bottom:18px">
+            <div class="spread"><span><svg class="ic sm" style="vertical-align:-3px;color:var(--success-d)"><use href="#i-check"/></svg> Account created</span><span class="badge b-ok">Active</span></div>
+            <div class="spread"><span>Professional basics (step 2)</span><span class="badge b-ok" data-sum="1">Added</span></div>
+            <div class="spread"><span>Skills &amp; experience (step 3)</span><span class="badge b-ok" data-sum="2">Added</span></div>
+            <div class="spread"><span>CV uploaded — ML review pending</span><span class="badge b-ok" data-sum="3">Added</span></div>
+            <div class="spread"><span>Preferences (step 5)</span><span class="badge b-ok" data-sum="4">Added</span></div>
+          </div>
+          <div class="alert a-info" style="margin-bottom:18px"><svg class="ic"><use href="#i-eye"/></svg><p class="small"><b>Nothing is live until you confirm.</b> If you uploaded a CV, review the ML suggestion first — only your confirmed details become effective and priceable.</p></div>
+          <div class="row"><a class="btn pri" href="employee-dashboard.html">Go to employee dashboard</a><a class="btn sec" href="employee-review-confirm.html">Review ML suggestion</a></div>
+          <p class="small" style="margin-top:14px">Prefer later? <a href="employee-profile.html" style="font-weight:700">Complete your profile anytime →</a></p>
+        </section>
+
+      </form>
+      <div class="wizfoot" id="wizFoot">
+        <button type="button" class="btn ghost" id="wizBack" hidden>← Back</button>
+        <span class="right"><button type="button" class="btn ghost" id="wizSkip">Skip this step</button><button type="button" class="btn pri" id="wizNext">Continue</button></span>
+      </div>
+    </div>
+    <p class="cap" style="margin-top:14px;text-align:center;max-width:56ch">We process your CV only for extraction &amp; categorisation. Suggestions are never applied or priced until you confirm them.</p>
+  </main>
+</div>
+<div class="toast" id="toast" hidden role="status" aria-live="polite"><svg class="ic" style="color:var(--frost)"><use href="#i-check"/></svg><span id="toastMsg"></span><button class="iconbtn" style="background:transparent;border-color:rgba(255,255,255,.3);color:#fff;width:36px;height:36px" data-toast-close aria-label="Dismiss notification"><svg class="ic sm"><use href="#i-x"/></svg></button></div>
+<script>
+(function(){"use strict";
+var $=function(s,c){return (c||document).querySelector(s)},$$=function(s,c){return Array.prototype.slice.call((c||document).querySelectorAll(s))};
+var toastTimer=null;
+function toast(msg){var t=$("#toast");if(!t)return;var m=$("#toastMsg");if(m)m.textContent=msg;t.hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(function(){t.hidden=true},4600);}
+document.addEventListener("click",function(e){
+  var menu=e.target.closest("[data-menu]"); if(menu){var side=$(".side"),sc=$("[data-scrim]"); if(side){side.classList.toggle("open"); if(sc)sc.hidden=!side.classList.contains("open");}}
+  var fb=e.target.closest("#filterBtn"); if(fb){var fl=$("[data-filters]"),sc2=$("[data-scrim]"); if(fl){fl.classList.toggle("open"); if(sc2)sc2.hidden=!fl.classList.contains("open");}}
+  if(e.target.hasAttribute&&e.target.hasAttribute("data-scrim")){$$(".side.open,.filters.open").forEach(function(x){x.classList.remove("open")});e.target.hidden=true;}
+  var seg=e.target.closest(".seg button,.tabs button"); if(seg&&!seg.disabled){$$("button",seg.parentElement).forEach(function(b){b.setAttribute("aria-selected","false")});seg.setAttribute("aria-selected","true");}
+  var add=e.target.closest("[data-addcart]"); if(add){add.textContent="In cart \u2713";add.classList.remove("pri");add.classList.add("sec");add.disabled=true;$$("[data-cart-count]").forEach(function(c){c.textContent=String(parseInt(c.textContent||"0",10)+1)});toast("Added to cart — price snapshotted server-side (demo)");}
+  var rm=e.target.closest("[data-remove-row]"); if(rm){var tr=rm.closest("tr");if(tr)tr.remove();toast("Removed from cart (demo)");}
+  var om=e.target.closest("[data-open-modal]"); if(om){var m=document.getElementById(om.dataset.openModal);if(m){m.hidden=false;var f=m.querySelector("button,input,select,textarea");if(f)f.focus();}}
+  var cm=e.target.closest("[data-close-modal]"); if(cm){var box=cm.closest(".modal");if(box)box.hidden=true;}
+  if(e.target.classList&&e.target.classList.contains("modal"))e.target.hidden=true;
+  var tb=e.target.closest("[data-toast]"); if(tb)toast(tb.dataset.toast);
+  var tc=e.target.closest("[data-toast-close]"); if(tc)$("#toast").hidden=true;
+});
+document.addEventListener("keydown",function(e){if(e.key==="Escape"){$$(".modal").forEach(function(m){m.hidden=true});$$(".side.open,.filters.open").forEach(function(x){x.classList.remove("open")});var s=$("[data-scrim]");if(s)s.hidden=true;}});
+var dz=$("#dropzone"); if(dz)dz.addEventListener("click",function(){toast("File picker would open here — PDF/DOCX only, validated server-side (demo)")});
+})();
+</script>
+
+<script>
+(function(){
+  var steps=[].slice.call(document.querySelectorAll(".reg-step"));
+  var idx=0, skipped={}, touched={}, total=steps.length-1; /* last section is the Done screen */
+  var back=document.getElementById("wizBack"), skip=document.getElementById("wizSkip"), next=document.getElementById("wizNext");
+  var prog=document.getElementById("wizProg"), label=document.getElementById("wizStepLabel"), badge=document.getElementById("wizBadge"), err=document.getElementById("wizErr"), errLinks=document.getElementById("wizErrLinks");
+  function show(n,focus){
+    idx=Math.max(0,Math.min(n,steps.length-1));
+    steps.forEach(function(s,i){s.hidden=i!==idx;});
+    var done=idx===steps.length-1;
+    back.hidden=idx===0||done; skip.hidden=idx===0||done; next.hidden=done;
+    document.getElementById("wizFoot").style.display=done?"none":"flex";
+    prog.style.width=((idx+1)/steps.length*100)+"%";
+    label.textContent=done?"All set":"Step "+(idx+1)+" of "+total;
+    badge.textContent=idx===0?"Required":done?"Complete":"Optional — skippable";
+    badge.className="badge "+(idx===0?"b-brand":done?"b-ok":"b-info");
+    document.querySelectorAll("[data-reglist]").forEach(function(li){var i=+li.dataset.reglist;li.classList.toggle("now",i===idx);li.classList.toggle("done",i<idx||done);});
+    if(done){document.querySelectorAll("[data-sum]").forEach(function(el){var s=+el.dataset.sum;var wasSkipped=!!skipped[s]||!touched[s];el.textContent=wasSkipped?"Skipped":"Added";el.className="badge "+(wasSkipped?"b-neu":"b-ok");});}
+    err.hidden=true;
+    var h=steps[idx].querySelector("h3"); if(h&&focus!==false){h.setAttribute("tabindex","-1");h.focus({preventScroll:true});}
+    window.scrollTo({top:0,behavior:"smooth"});
+  }
+  function validate(){
+    var bad=[];
+    steps[idx].querySelectorAll("[data-required]").forEach(function(f){
+      var field=f.closest(".field"), lab=field?field.querySelector("label"):null;
+      var lname=lab?lab.textContent.replace("*","").trim():(f.closest("label")?f.closest("label").textContent.trim():"This field");
+      var v=(f.value||"").trim(), ok=true, msg="", code="E001";
+      if(f.type==="checkbox"){ok=f.checked;msg="Accept the Terms and Privacy Policy to continue";code="E105";}
+      else if(f.dataset.match){var other=document.getElementById(f.dataset.match); ok=v.length>=8&&other&&v===other.value.trim(); if(v.length<8){msg="Password must be at least 8 characters";code="E103";}else{msg="Passwords do not match — check the confirmation field";code="E104";}}
+      else if(f.type==="email"){ok=/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);msg=/@/.test(v)?"Enter a valid email address":"Enter your email address";code=/@/.test(v)?"E102":"E001";}
+      else if(f.id.indexOf("pass")>-1){ok=v.length>=8;msg="Password must be at least 8 characters";code="E103";}
+      else{ok=v.length>0;msg="Enter "+lname.toLowerCase();}
+      f.classList.toggle("bad",!ok); f.setAttribute("aria-invalid",String(!ok));
+      var em=document.getElementById("err-"+f.id);
+      if(em){em.hidden=ok; if(!ok)em.innerHTML='<svg class="ic sm"><use href="#i-alert"/></svg> '+msg+' <span class="pcode">'+code+"</span>";}
+      if(!ok){f.setAttribute("aria-describedby","err-"+f.id);bad.push({f:f,msg:msg,code:code});}else{f.removeAttribute("aria-describedby");}
+    });
+    if(bad.length){
+      errLinks.innerHTML=bad.map(function(b){return '<a href="#" data-focusid="'+b.f.id+'">'+b.msg+" ["+b.code+"]</a>"}).join(" · ");
+      err.hidden=false; err.focus();
+      errLinks.querySelectorAll("[data-focusid]").forEach(function(a){a.addEventListener("click",function(){var tt=document.getElementById(a.dataset.focusid);if(tt)tt.focus();});});
+      return false;
+    }
+    err.hidden=true; return true;
+  }
+  next.addEventListener("click",function(){ if(idx===0&&!validate())return; delete skipped[idx]; show(idx+1); });
+  skip.addEventListener("click",function(){ skipped[idx]=true; show(idx+1); });
+  back.addEventListener("click",function(){ show(idx-1); });
+  document.addEventListener("click",function(e){var cb=e.target.closest(".chip button");if(cb){var chip=cb.closest(".chip");if(chip)chip.remove();}});
+  document.addEventListener("input",function(){touched[idx]=true;});
+  document.addEventListener("click",function(e){if(e.target.closest&&e.target.closest(".drop,.chip button"))touched[idx]=true;});
+  show(0,false);
+})();
+</script>
+
+</body>
+</html>

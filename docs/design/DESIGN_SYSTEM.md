@@ -77,15 +77,22 @@ Semantic colors communicate meaning. Always pair with a label/icon.
 - **Focus ring:** `2px solid #0096C7` with `2px` offset (or `outline` equivalent). Must be visible on all interactive elements.
 - **Do not** use color as the only indicator of status. Pair with labels (e.g., "Paid", "Pending", "Locked").
 
-### 2.5 Gradients (limited use)
+### 2.5 Solid Colour Policy (no gradients)
 
-Use only for hero/marketing accents or the app shell — never for body content or data tables.
+All surfaces are flat solid colour — no gradients anywhere (CSS, SVG fills, avatars, charts). This follows the ui-ux-pro-max guidance for minimalist/flat dashboards ("avoid shadows and gradients; focus on clarity") and the recruitment colour profile (professional blue primary on a light background). Each colour has exactly one job:
 
-```css
---gradient-brand: linear-gradient(135deg, #03045E 0%, #0077B6 55%, #00B4D8 100%);
---gradient-hero:  linear-gradient(135deg, #03045E 0%, #023E8A 45%, #0077B6 100%);
---gradient-soft:  linear-gradient(180deg, #F6FAFD 0%, #EDF5FA 100%);
-```
+| Solid colour | Assigned use | Why (skill basis) |
+|---|---|---|
+| `#03045E` Navy | App shell/sidebar, landing hero, auth side panel — the deepest surface | Maximum hierarchy contrast; white text on navy passes AA easily |
+| `#023E8A` Deep Blue | Primary hover/pressed, KPI hero card, avatars, headings emphasis | Darker step of the primary for state change without new hues |
+| `#0077B6` Primary Blue | Primary CTAs, chart series 1 (largest/dominant), progress fills, active nav text | Recruitment-profile primary (≈ `#0369A1` in ui-ux-pro-max data); white on it ≈ 4.6:1 |
+| `#0096C7` Ocean | Focus ring, links, chart series 2, icon chips | Secondary accent reserved for interaction signals |
+| `#00B4D8` Cyan | Logo mark fill only | Bright accent at large sizes only — never body text (fails 4.5:1 on white) |
+| `#48CAE4` Sky / `#90E0EF` Frost / `#CAF0F8` Ice | Chart series 3 / 4 / 5 (smallest slices), tinted surfaces | Lightest series only for smallest values, always with printed labels — never colour-alone encoding |
+| `#1F9D63` / `#D97706` / `#DC2626` (+ soft tints) | Semantic status only (with icon + label) | Status must never rely on colour alone |
+| `#F6FAFD` page / `#FFFFFF` cards / `#EDF5FA` hover | Backgrounds in that layering order | Flat layers separated by border, not shadow/gradient |
+
+Implementation rules: charts use solid SVG strokes/fills (donut segments, ring progress, area fill at 8% opacity of `#0077B6`); skeletons are solid `#EDF5FA` with an opacity pulse. Avatars/category tiles pick one solid step from the brand scale — never a blend.
 
 ---
 
@@ -440,4 +447,4 @@ Small pill (radius 999px, 12px text, 600 weight, soft bg + strong text).
 - The React client currently uses Vite + React 19. The token system above should be mapped into a global CSS file (or Tailwind theme extension) when UI implementation begins.
 - Prefer semantic tokens (`--color-primary`) over raw brand hex values in components.
 - Do not hardcode business/commercial values in UI; prices, categories, and settings come from the backend.
-- The wireframe at `docs/design/wireframe.html` demonstrates these tokens and key screens.
+- The wireframes under `docs/design/pages/` (one HTML file per page, indexed by `docs/design/pages/index.html`; `docs/design/wireframe.html` redirects there) demonstrate these tokens across all panels (Public/Auth, Employee, Employer, Subadmin, Superadmin, plus shared states). See `docs/design/WIREFRAME_GUIDE.md` for the file inventory, chart rationale, and responsive/overflow contract.

@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Candidate preview — Employer · Twodots wireframe</title>
+<meta name="description" content="Twodots wireframe page: Candidate preview — Employer. Part of docs/design/pages/ — see index.html for all pages.">
+<link rel="stylesheet" href="wireframe.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;500;600;700&family=Poppins:wght@500;600;700;800&display=swap" rel="stylesheet">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="i-home" viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 22v-8h6v8"/></symbol>
+<symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></symbol>
+<symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.2 3.4-5 6.5-5s5.7 1.8 6.5 5M16 4.8a3.5 3.5 0 0 1 0 6.4M21.5 20c-.5-2.3-1.9-3.9-4-4.6"/></symbol>
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></symbol>
+<symbol id="i-cart" viewBox="0 0 24 24"><circle cx="9" cy="20" r="1.6"/><circle cx="17" cy="20" r="1.6"/><path d="M2 3h3l2.6 12.4a1 1 0 0 0 1 .6h8.9a1 1 0 0 0 1-.8L20.5 7H6"/></symbol>
+<symbol id="i-dl" viewBox="0 0 24 24"><path d="M12 3v12m0 0 4-4m-4 4-4-4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></symbol>
+<symbol id="i-up" viewBox="0 0 24 24"><path d="M12 15V3m0 0 4 4m-4-4L8 7"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></symbol>
+<symbol id="i-file" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M9 13h6M9 17h6"/></symbol>
+<symbol id="i-set" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.1-1.2l2-1.6-2-3.4-2.4 1a7 7 0 0 0-2-1.2L14 3h-4l-.5 2.6a7 7 0 0 0-2 1.2l-2.4-1-2 3.4 2 1.6A7 7 0 0 0 5 12c0 .4 0 .8.1 1.2l-2 1.6 2 3.4 2.4-1a7 7 0 0 0 2 1.2L10 21h4l.5-2.6a7 7 0 0 0 2-1.2l2.4 1 2-3.4-2-1.6c.1-.4.1-.8.1-1.2Z"/></symbol>
+<symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 22s8-3.6 8-10V5l-8-3-8 3v7c0 6.4 8 10 8 10Z"/><path d="m9 11.5 2 2 4-4.5"/></symbol>
+<symbol id="i-life" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="4"/><path d="m4.9 4.9 4.2 4.2m5.8 5.8 4.2 4.2m0-14.2-4.2 4.2m-5.8 5.8-4.2 4.2"/></symbol>
+<symbol id="i-chart" viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M8 17v-6m5 6V7m5 10v-9"/></symbol>
+<symbol id="i-tag" viewBox="0 0 24 24"><path d="M12.6 2.6 21 11a2 2 0 0 1 0 2.8l-7.2 7.2a2 2 0 0 1-2.8 0L2.6 12.6A2 2 0 0 1 2 11.2V4a2 2 0 0 1 2-2h7.2c.5 0 1 .2 1.4.6Z"/><circle cx="7.5" cy="7.5" r="1.3"/></symbol>
+<symbol id="i-lock" viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+<symbol id="i-alert" viewBox="0 0 24 24"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/><path d="M12 9v4m0 4h.01"/></symbol>
+<symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
+<symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+<symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+<symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></symbol>
+<symbol id="i-brief" viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2M2 13h20"/></symbol>
+<symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></symbol>
+<symbol id="i-bell" viewBox="0 0 24 24"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 8-3 8h18s-3-1-3-8M10.3 21a2 2 0 0 0 3.4 0"/></symbol>
+<symbol id="i-out" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></symbol>
+<symbol id="i-chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+<symbol id="i-card" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></symbol>
+<symbol id="i-layers" viewBox="0 0 24 24"><path d="m12 2 9 5-9 5-9-5z"/><path d="m3 12 9 5 9-5M3 17l9 5 9-5"/></symbol>
+<symbol id="i-scroll" viewBox="0 0 24 24"><path d="M8 3h11a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H8"/><path d="M4 7v13a2 2 0 0 0 2 2M8 7H4a2 2 0 0 0-2 2v1h16"/><path d="M11 11h6M11 15h4"/></symbol>
+<symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></symbol>
+<symbol id="i-key" viewBox="0 0 24 24"><circle cx="7.5" cy="15.5" r="4.5"/><path d="m11 12 10-10M17 4l3 3M14 7l3 3"/></symbol>
+<symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3v3m0 12v3M3 12h3m12 0h3M5.6 5.6l2.1 2.1m8.6 8.6 2.1 2.1m0-12.8-2.1 2.1M7.7 16.3l-2.1 2.1"/></symbol>
+<symbol id="i-ban" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m5.6 5.6 12.8 12.8"/></symbol>
+</defs></svg>
+<div class="wrap" style="padding-top:0"><div class="shell"><aside class="side" data-side aria-label="Employer navigation">
+      <div class="brand"><span class="logo-mark">2·</span><span><b>Twodots</b><small>Employer workspace</small></span></div>
+      <a class="snav" href="employer-dashboard.html"><svg class="ic"><use href="#i-home"/></svg>Dashboard</a>
+      <a class="snav" href="employer-candidate-search.html" aria-current="page"><svg class="ic"><use href="#i-search"/></svg>Candidate search</a>
+      <a class="snav" href="employer-cart.html"><svg class="ic"><use href="#i-cart"/></svg>Cart <span class="cnt" data-cart-count>2</span></a>
+      <a class="snav" href="employer-my-purchases.html"><svg class="ic"><use href="#i-shield"/></svg>My purchases<span class="cnt">14</span></a>
+      <a class="snav" href="employer-orders-payments.html"><svg class="ic"><use href="#i-scroll"/></svg>Orders &amp; payments</a>
+      <a class="snav" href="employer-download-history.html"><svg class="ic"><use href="#i-dl"/></svg>Download history</a>
+      <div class="grp">Workspace</div>
+      <a class="snav" href="employer-company-profile.html"><svg class="ic"><use href="#i-brief"/></svg>Company profile</a>
+      <a class="snav" href="employer-support.html"><svg class="ic"><use href="#i-life"/></svg>Support</a>
+      <div class="foot">
+        <a class="snav" href="employer-settings.html"><svg class="ic"><use href="#i-set"/></svg>Settings</a>
+        <button class="snav" data-toast="Logged out (demo)"><svg class="ic"><use href="#i-out"/></svg>Log out</button>
+        <div style="padding:10px 8px 2px"><span class="rolechip"><svg class="ic sm"><use href="#i-brief"/></svg> EMPLOYER</span></div>
+      </div>
+    </aside><div class="main"><div class="top"><button class="iconbtn mobnav" data-menu aria-label="Open navigation"><svg class="ic"><use href="#i-menu"/></svg></button><span class="ttl" data-top-title>Candidate preview</span>
+        <div class="search"><svg class="ic sm"><use href="#i-search"/></svg><input placeholder="Search candidates, orders…" aria-label="Search"><span class="cap ph">⌘K</span></div>
+        <a class="iconbtn" aria-label="Cart, 2 items" href="employer-cart.html"><svg class="ic"><use href="#i-cart"/></svg></a>
+        <button class="iconbtn" aria-label="Notifications" data-toast="Payment confirmed for order #ORD-2081 (demo)"><svg class="ic"><use href="#i-bell"/></svg><span class="dot"></span></button>
+        <span class="avatar" style="background:#0077B6">NL</span></div>
+      <div class="page"><article class="screen on" data-screen="er-preview" data-title="Candidate preview">
+          <div class="pagehead"><div><p class="crumb">Employer › Search › <b>Candidate IT-104</b></p><h1>Candidate IT-104</h1><p class="sub">Software Developer · WordPress · Pune</p></div><div class="acts"><a class="btn sec" href="employer-candidate-search.html">← Back to results</a><button class="btn pri" data-addcart>Add to cart · ₹1,500</button></div></div>
+          <div class="grid g32"><div class="stack">
+            <div class="card"><h3>About</h3><p class="small" style="margin-top:8px">Frontend developer with 4 years across WordPress and React — agency and product teams. Confirmed by the candidate after ML-assisted extraction.</p>
+              <div class="div"></div><h4 style="margin-bottom:10px">Skills</h4><div class="row"><span class="chip">React</span><span class="chip">WordPress</span><span class="chip">WooCommerce</span><span class="chip neu">JavaScript</span></div></div>
+            <div class="card"><h3>Experience</h3><p class="small mut" style="margin-top:8px"><b style="color:var(--ink-900)">Frontend Developer</b> · 2022—Present · Pune<br>Built and shipped 20+ WordPress/React builds.</p></div>
+            <div class="card"><h3>Contact &amp; CV</h3><div class="lockbox" style="margin-top:12px"><svg class="ic lg"><use href="#i-lock"/></svg><p style="margin-top:8px"><b style="color:var(--ink-900)">Locked until purchase</b></p><p class="small">Email, phone and CV download unlock instantly after verified Razorpay payment. Real values are never sent to your browser before that.</p><a class="btn pri sm" style="margin-top:12px" href="employer-cart.html">Purchase to unlock · ₹1,500</a></div></div>
+          </div>
+          <div class="stack"><div class="card"><h3>At a glance</h3><dl class="kv" style="margin-top:12px;grid-template-columns:120px 1fr"><dt>Experience</dt><dd>4 years</dd><dt>Location</dt><dd>Pune</dd><dt>Availability</dt><dd>Open to offers</dd><dt>Category</dt><dd>IT · WordPress</dd></dl><div class="div"></div><p class="price">₹1,500 <small>one-time · lifetime access after purchase</small></p></div>
+          <div class="alert a-ok"><svg class="ic"><use href="#i-shield"/></svg><p><b>Safe checkout:</b> amount revalidated server-side; Razorpay signature verified before any access is granted.</p></div></div></div>
+        </article></div><div class="footbar"><span style="margin-left:auto" class="row"><a class="btn sec sm" href="employer-candidate-preview.html">Preview (locked)</a><a class="btn pri sm" href="employer-full-profile.html">Unlocked profile</a></span></div></div></div></div>
+<!-- ============ MODALS ============ -->
+<div class="scrim" data-scrim hidden></div>
+<div class="modal" id="m-payok" hidden role="dialog" aria-modal="true" aria-labelledby="m-payok-t"><div class="box" style="text-align:center">
+  <div class="eic" style="width:64px;height:64px;border-radius:50%;background:var(--success-bg);color:var(--success-d);display:grid;place-items:center;margin:0 auto 14px"><svg class="ic lg"><use href="#i-check"/></svg></div>
+  <h2 id="m-payok-t">Payment confirmed</h2><p class="small mut" style="margin:10px 0 18px">Order <b class="num">#ORD-2081</b> · ₹2,500 · Verified by Razorpay signature + webhook. <b style="color:var(--ink-900)">2 profiles unlocked — lifetime access.</b></p>
+  <div class="row" style="justify-content:center"><button class="btn pri" data-close-modal data-toast="Opening unlocked profiles (demo)">View purchased profiles</button><button class="btn sec" data-close-modal>Done</button></div></div></div>
+
+<div class="modal" id="m-payfail" hidden role="dialog" aria-modal="true" aria-labelledby="m-payfail-t"><div class="box" style="text-align:center">
+  <div class="eic" style="width:64px;height:64px;border-radius:50%;background:var(--danger-bg);color:var(--danger-d);display:grid;place-items:center;margin:0 auto 14px"><svg class="ic lg"><use href="#i-x"/></svg></div>
+  <h2 id="m-payfail-t">Payment didn’t complete</h2><p class="small mut" style="margin:10px 0 18px">No amount was captured and <b style="color:var(--ink-900)">no access was granted</b>. Your cart is unchanged — retry safely, duplicate attempts can’t double-charge.</p>
+  <div class="row" style="justify-content:center"><button class="btn pri" data-close-modal data-toast="Retrying Razorpay checkout (demo)">Retry payment</button><button class="btn sec" data-close-modal>Back to cart</button></div>
+  <p class="cap" style="margin-top:14px">Charged but failed? <a href="#" onclick="return false">Open a payment ticket</a> with the Razorpay payment ID.</p></div></div>
+
+<div class="modal" id="m-order" hidden role="dialog" aria-modal="true" aria-labelledby="m-order-t"><div class="box wide">
+  <div class="spread"><div><h2 id="m-order-t" style="font-size:21px">Order #ORD-2081</h2><p class="cap">Immutable snapshot · prices as at purchase</p></div><button class="iconbtn" data-close-modal aria-label="Close"><svg class="ic"><use href="#i-x"/></svg></button></div>
+  <div class="div"></div><dl class="kv"><dt>Employer</dt><dd>Northwind Labs</dd><dt>Total</dt><dd class="num">₹2,500 (250,000 paise)</dd><dt>Payment</dt><dd><span class="badge b-ok">Paid · verified</span></dd><dt>Razorpay order</dt><dd class="num">order_9fK2x…</dd><dt>Razorpay payment</dt><dd class="num">pay_7Hq…</dd></dl>
+  <div class="div"></div><div class="tblwrap"><table style="min-width:480px"><thead><tr><th>Item</th><th>Category snapshot</th><th>Price version</th><th class="r">Amount</th></tr></thead><tbody>
+  <tr><td>Candidate IT-104</td><td>IT · WordPress</td><td class="num">v4</td><td class="r num">₹1,500</td></tr>
+  <tr><td>Candidate CA-031</td><td>CA</td><td class="num">v2</td><td class="r num">₹1,000</td></tr></tbody></table></div>
+  <p class="cap" style="margin-top:12px">Later price changes (e.g. WordPress v5) never alter this record.</p>
+  <div class="row" style="justify-content:flex-end;margin-top:16px"><button class="btn sec" data-close-modal>Close</button></div></div></div>
+
+<div class="modal" id="m-ticket" hidden role="dialog" aria-modal="true" aria-labelledby="m-ticket-t"><div class="box wide">
+  <div class="spread"><h2 id="m-ticket-t" style="font-size:21px">New support ticket</h2><button class="iconbtn" data-close-modal aria-label="Close"><svg class="ic"><use href="#i-x"/></svg></button></div>
+  <p class="small mut" style="margin:6px 0 16px">Staff reply here. Tickets never auto-move money or access.</p>
+  <form onsubmit="return false"><div class="frow">
+    <div class="field"><label>Topic</label><select class="inp"><option>General support</option><option>Refund request</option><option>Cancellation</option><option>Payment issue</option><option>Account update</option><option>Bug report</option></select></div>
+    <div class="field"><label>Linked order (optional)</label><input class="inp num" placeholder="#ORD-…"></div></div>
+    <div class="field"><label>Subject</label><input class="inp" placeholder="Short summary"></div>
+    <div class="field"><label>Details</label><textarea class="inp" placeholder="What happened? Include payment/order IDs, not card details."></textarea><p class="hint">Never paste full card numbers or secrets.</p></div>
+    <div class="row" style="justify-content:flex-end"><button class="btn sec" type="button" data-close-modal>Cancel</button><button class="btn pri" data-close-modal data-toast="Ticket #T-1056 created (demo)">Create ticket</button></div></form></div></div>
+
+<div class="modal" id="m-refund" hidden role="dialog" aria-modal="true" aria-labelledby="m-refund-t"><div class="box">
+  <div class="spread"><h2 id="m-refund-t" style="font-size:21px">Record refund decision</h2><button class="iconbtn" data-close-modal aria-label="Close"><svg class="ic"><use href="#i-x"/></svg></button></div>
+  <div class="impact" style="margin:14px 0"><p class="small"><b style="color:var(--ink-900)">Ticket #T-1055</b> · Order <span class="num">#ORD-2081</span> · Paid ₹2,500 on 2 Dec · Item in question: Candidate IT-104 — <b>₹1,500</b></p></div>
+  <div class="alert a-warn" style="margin-bottom:16px"><svg class="ic"><use href="#i-alert"/></svg><p class="small"><b>Manual &amp; audited (OBR-024).</b> This records your decision — it does <b>not</b> move money or revoke access by itself. Finance executes an approved refund in Razorpay; entitlement changes happen only from that audited record.</p></div>
+  <form onsubmit="return false">
+    <div class="field"><label>Decision</label><div class="stack" style="gap:10px">
+      <label class="chk"><input type="radio" name="refd" checked><span><b style="color:var(--ink-900)">Approve refund of ₹1,500</b><br><span class="cap">Recorded for finance to execute in Razorpay. Access to Candidate IT-104 is revoked only via the refund record.</span></span></label>
+      <label class="chk"><input type="radio" name="refd"><span><b style="color:var(--ink-900)">Reject refund</b><br><span class="cap">Access stays in place. Give a reason the employer can understand.</span></span></label>
+    </div></div>
+    <div class="field"><label>Reason / evidence note <span class="req">*</span></label><textarea class="inp" placeholder="Required for audit — e.g. entitlement used on 2 Dec, CV downloaded once…"></textarea><p class="hint">Stored with your identity and timestamp in the audit log.</p></div>
+    <div class="row" style="justify-content:flex-end"><button class="btn sec" type="button" data-close-modal>Cancel</button><button class="btn pri" data-close-modal data-toast="Decision recorded &amp; audit-logged (demo)">Record decision</button></div></form></div></div>
+
+
+<div class="modal" id="m-price" hidden role="dialog" aria-modal="true" aria-labelledby="m-price-t"><div class="box">
+  <div class="spread"><h2 id="m-price-t" style="font-size:21px">New price version</h2><button class="iconbtn" data-close-modal aria-label="Close"><svg class="ic"><use href="#i-x"/></svg></button></div>
+  <p class="small mut" style="margin:6px 0 16px">Creates a new version from the effective date. Existing orders/purchases are untouched.</p>
+  <form onsubmit="return false"><div class="frow">
+    <div class="field"><label>Category</label><select class="inp"><option>IT</option><option>CA</option><option selected>Law</option></select></div>
+    <div class="field"><label>Subcategory</label><select class="inp"><option selected>Corporate</option><option>— Category fallback —</option></select></div></div>
+    <div class="frow"><div class="field"><label>Price (INR)</label><input class="inp num" value="1800" inputmode="numeric"><p class="hint">Stored as integer paise server-side.</p></div>
+    <div class="field"><label>Effective from</label><input class="inp" type="date" value="2027-01-01"></div></div>
+    <div class="alert a-info" style="margin-bottom:16px"><svg class="ic"><use href="#i-eye"/></svg><p class="small"><b>Preview:</b> this will apply to <b>486 confirmed WordPress profiles</b> from the effective date. Existing orders, payments and purchases keep their snapshot — nothing historical changes.</p></div>
+    <label class="chk" style="margin-bottom:16px"><input type="checkbox" checked> Activate immediately on effective date</label>
+    <div class="row" style="justify-content:flex-end"><button class="btn sec" type="button" data-close-modal>Cancel</button><button class="btn pri" data-close-modal data-toast="Price v1 for Law→Corporate created & audited (demo)">Publish version</button></div></form></div></div>
+
+<div class="modal" id="m-cat" hidden role="dialog" aria-modal="true" aria-labelledby="m-cat-t"><div class="box">
+  <div class="spread"><h2 id="m-cat-t" style="font-size:21px">Add category</h2><button class="iconbtn" data-close-modal aria-label="Close"><svg class="ic"><use href="#i-x"/></svg></button></div>
+  <form onsubmit="return false" style="margin-top:16px">
+    <div class="field"><label>Category name</label><input class="inp" placeholder="e.g. Design"></div>
+    <div class="field"><label>Subcategories (comma separated)</label><input class="inp" placeholder="UI/UX, Graphic"></div>
+    <div class="row" style="justify-content:flex-end"><button class="btn sec" type="button" data-close-modal>Cancel</button><button class="btn pri" data-close-modal data-toast="Category created — audited (demo)">Create category</button></div></form></div></div>
+
+<div class="modal" id="m-group" hidden role="dialog" aria-modal="true" aria-labelledby="m-group-t"><div class="box">
+  <div class="spread"><div style="flex:1;min-width:0"><h2 id="m-group-t" style="font-size:21px">Create permission group</h2><p class="cap">Step 1 of 2 — name it and pick a starting template. Step 2 (in the editor) sets exact permissions.</p></div><button class="iconbtn" data-close-modal aria-label="Close"><svg class="ic"><use href="#i-x"/></svg></button></div>
+  <form onsubmit="return false" style="margin-top:16px">
+    <div class="field"><label for="ng-name">Group name <span class="req">*</span></label><input id="ng-name" class="inp" placeholder="e.g. Support — Weekend"></div>
+    <div class="field"><label for="ng-desc">What is this group for?</label><input id="ng-desc" class="inp" placeholder="One line shown to admins choosing groups…"></div>
+    <div class="field"><label for="ng-tmpl">Start from template</label><select id="ng-tmpl" class="inp"><option>Support Ops — tickets + read users/orders</option><option>Finance Read — orders &amp; payments (view-only)</option><option>Pricing Manager — profile prices + audit</option><option>Catalogue Ops — categories &amp; skills + tickets</option><option>Blank — no permissions</option></select><p class="hint">Templates only pre-tick boxes in the editor — review every permission (especially amber/red) before saving.</p></div>
+    <label class="chk" style="margin-bottom:16px"><input type="checkbox" checked> <span>It starts with <b>no members</b> — assign people afterwards in Subadmin accounts.</span></label>
+    <div class="row" style="justify-content:flex-end"><button class="btn sec" type="button" data-close-modal>Cancel</button><button class="btn pri" data-close-modal data-toast="Group created from template — now set permissions in the editor (demo)">Create group &amp; set permissions</button></div></form></div></div>
+
+
+<div class="modal" id="m-ban" hidden role="dialog" aria-modal="true" aria-labelledby="m-ban-t"><div class="box" style="text-align:center">
+  <div class="eic" style="width:60px;height:60px;border-radius:50%;background:var(--danger-bg);color:var(--danger-d);display:grid;place-items:center;margin:0 auto 14px"><svg class="ic lg"><use href="#i-ban"/></svg></div>
+  <h2 id="m-ban-t" style="font-size:21px">Ban this user?</h2><p class="small mut" style="margin:10px 0 18px">They’ll be blocked at login immediately. Their orders, purchases and audit history are <b>preserved</b>. This action is logged with your identity.</p>
+  <div class="field" style="text-align:left"><label for="ban-reason">Reason (required, audit-logged)</label><select id="ban-reason" class="inp"><option>Abuse / spam</option><option>Fraudulent activity</option><option>Policy violation</option><option>Other (note in audit)</option></select></div>
+  <ul class="small mut" style="text-align:left;margin:0 0 18px;padding-left:18px;line-height:1.7"><li>Login is blocked immediately, on every device.</li><li>Orders, payments and download history are preserved.</li><li>Reactivation is a separate, audited action.</li></ul>
+  <div class="row" style="justify-content:center"><button class="btn sec" data-close-modal>Cancel</button><button class="btn dng" style="background:var(--danger);color:#fff;border-color:var(--danger)" data-close-modal data-toast="User banned — audited (demo)">Ban user</button></div></div></div>
+
+<div class="modal" id="m-danger" hidden role="dialog" aria-modal="true" aria-labelledby="m-danger-t"><div class="box">
+  <div class="spread"><h2 id="m-danger-t" style="font-size:21px">Request data export</h2><button class="iconbtn" data-close-modal aria-label="Close"><svg class="ic"><use href="#i-x"/></svg></button></div>
+  <p class="small mut" style="margin:10px 0 16px">Export/deletion policy is still being finalised (OQ-020). This pattern shows the confirmation UX: identity re-check, clear scope, audited request.</p>
+  <label class="chk" style="margin-bottom:16px"><input type="checkbox"> I understand this creates an audited support request; nothing is deleted automatically.</label>
+  <div class="row" style="justify-content:flex-end"><button class="btn sec" data-close-modal>Cancel</button><button class="btn pri" data-close-modal data-toast="Export request created (demo)">Submit request</button></div></div></div>
+
+
+<div class="toast" id="toast" hidden role="status" aria-live="polite"><svg class="ic" style="color:var(--frost)"><use href="#i-check"/></svg><span id="toastMsg"></span><button class="iconbtn" style="background:transparent;border-color:rgba(255,255,255,.3);color:#fff;width:36px;height:36px" data-toast-close aria-label="Dismiss notification"><svg class="ic sm"><use href="#i-x"/></svg></button></div>
+
+<script>
+(function(){"use strict";
+var $=function(s,c){return (c||document).querySelector(s)},$$=function(s,c){return Array.prototype.slice.call((c||document).querySelectorAll(s))};
+var toastTimer=null;
+function toast(msg){var t=$("#toast");if(!t)return;var m=$("#toastMsg");if(m)m.textContent=msg;t.hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(function(){t.hidden=true},4600);}
+document.addEventListener("click",function(e){
+  var menu=e.target.closest("[data-menu]"); if(menu){var side=$(".side"),sc=$("[data-scrim]"); if(side){side.classList.toggle("open"); if(sc)sc.hidden=!side.classList.contains("open");}}
+  var fb=e.target.closest("#filterBtn"); if(fb){var fl=$("[data-filters]"),sc2=$("[data-scrim]"); if(fl){fl.classList.toggle("open"); if(sc2)sc2.hidden=!fl.classList.contains("open");}}
+  if(e.target.hasAttribute&&e.target.hasAttribute("data-scrim")){$$(".side.open,.filters.open").forEach(function(x){x.classList.remove("open")});e.target.hidden=true;}
+  var seg=e.target.closest(".seg button,.tabs button"); if(seg&&!seg.disabled){$$("button",seg.parentElement).forEach(function(b){b.setAttribute("aria-selected","false")});seg.setAttribute("aria-selected","true");}
+  var add=e.target.closest("[data-addcart]"); if(add){add.textContent="In cart \u2713";add.classList.remove("pri");add.classList.add("sec");add.disabled=true;$$("[data-cart-count]").forEach(function(c){c.textContent=String(parseInt(c.textContent||"0",10)+1)});toast("Added to cart — price snapshotted server-side (demo)");}
+  var rm=e.target.closest("[data-remove-row]"); if(rm){var tr=rm.closest("tr");if(tr)tr.remove();toast("Removed from cart (demo)");}
+  var om=e.target.closest("[data-open-modal]"); if(om){var m=document.getElementById(om.dataset.openModal);if(m){m.hidden=false;var f=m.querySelector("button,input,select,textarea");if(f)f.focus();}}
+  var cm=e.target.closest("[data-close-modal]"); if(cm){var box=cm.closest(".modal");if(box)box.hidden=true;}
+  if(e.target.classList&&e.target.classList.contains("modal"))e.target.hidden=true;
+  var tb=e.target.closest("[data-toast]"); if(tb)toast(tb.dataset.toast);
+  var tc=e.target.closest("[data-toast-close]"); if(tc)$("#toast").hidden=true;
+});
+document.addEventListener("keydown",function(e){if(e.key==="Escape"){$$(".modal").forEach(function(m){m.hidden=true});$$(".side.open,.filters.open").forEach(function(x){x.classList.remove("open")});var s=$("[data-scrim]");if(s)s.hidden=true;}});
+var dz=$("#dropzone"); if(dz)dz.addEventListener("click",function(){toast("File picker would open here — PDF/DOCX only, validated server-side (demo)")});
+})();
+</script>
+
+</body>
+</html>
