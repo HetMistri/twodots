@@ -45,7 +45,7 @@
 <symbol id="i-ban" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m5.6 5.6 12.8 12.8"/></symbol>
 </defs></svg>
 <main class="pubwrap"><div class="stack">
-    <div class="card"><h2>Shared states &amp; component kit</h2><p class="small mut" style="margin-top:6px">Every panel reuses these. Build screens from them; never invent one-off patterns for empty/loading/error/locked.</p></div>
+    <div class="card"><h2>Shared states &amp; component kit</h2> <span class="proto-tag">Removed in production</span><p class="small mut" style="margin-top:6px">Every panel reuses these. Build screens from them; never invent one-off patterns for empty/loading/error/locked.</p></div>
     <div class="grid g3">
       <div class="card"><h3>Loading — skeleton</h3><div class="stack" style="gap:10px;margin-top:14px" aria-label="Loading skeleton example">
         <div class="skel" style="height:18px;width:55%"></div><div class="skel" style="height:14px;width:85%"></div><div class="skel" style="height:14px;width:70%"></div>
@@ -76,23 +76,31 @@
           <p>· Long emails/IDs <b>truncate with title</b>; chips wrap; buttons stack full-width ≤560px actions.</p>
         </div></div>
     </div>
+    <div class="grid g2">
+      <div class="card"><h3>Zero results (filtered — not empty)</h3>
+        <div class="empty" style="padding:18px 6px"><div class="eic"><svg class="ic lg"><use href="#i-search"/></svg></div><h4>No candidates match</h4><p class="small mut" style="margin:6px 0 12px">Your filters exclude everyone right now. Hidden and unpriced profiles never appear here.</p><button class="btn sec sm" data-toast="Filters cleared (demo)">Clear all filters</button></div>
+        <p class="cap">Distinct from Empty: the account has data — this filter combination has none. One reset action, filters listed as removable chips above the grid.</p></div>
+      <div class="card"><h3>Session expired</h3>
+        <div class="alert a-info" style="margin-top:12px"><svg class="ic"><use href="#i-lock"/></svg><p class="small"><b>Your session expired.</b> Log in again to continue — you'll return to where you were. Only work saved on the server is kept.</p></div>
+        <p class="cap" style="margin-top:10px">Shown by login when redirected with an expiry reason; never a silent failed submit that loses typed work.</p></div>
+    </div>
     <div class="card"><div class="hd"><div><h3>Error message taxonomy — traceable, and vague where it matters</h3></div></div>
       <div class="grid g2">
         <div><h4 style="margin-bottom:8px">Specific is safe — describes your own input</h4>
           <div class="stack small" style="gap:7px">
-            <p><span class="pcode">E001</span> Empty field — "Enter your full name"</p>
-            <p><span class="pcode">E102</span> Email format — "Enter a valid email address"</p>
-            <p><span class="pcode">E103</span> Password too short — "Password must be at least 8 characters"</p>
-            <p><span class="pcode">E104</span> Password mismatch — "Passwords do not match"</p>
-            <p><span class="pcode">E105</span> Terms not accepted — "Accept the Terms and Privacy Policy to continue"</p>
-            <p><span class="pcode">E401</span> File problem — "Only PDF or DOCX, up to the admin-set limit"</p>
+            <p> Empty field — "Enter your full name"</p>
+            <p> Email format — "Enter a valid email address"</p>
+            <p> Password too short — "Password must be at least 8 characters"</p>
+            <p> Password mismatch — "Passwords do not match"</p>
+            <p> Terms not accepted — "Accept the Terms and Privacy Policy to continue"</p>
+            <p> File problem — "Only PDF or DOCX, up to the admin-set limit"</p>
           </div></div>
         <div><h4 style="margin-bottom:8px">Vague by design — detail would leak state</h4>
           <div class="stack small" style="gap:7px">
-            <p><span class="pcode">E201</span> Sign-in failed — "Email or password is incorrect" (never which)</p>
-            <p><span class="pcode">E202</span> Account may exist — "If an account exists for this email, you'll receive next steps" (register/reset, anti-enumeration)</p>
-            <p><span class="pcode">E301</span> No permission — "You don't have access to this section" (no hint what exists behind it)</p>
-            <p><span class="pcode">E501</span> Payment failed — "Payment didn't complete — no access was granted" (never card/provider internals)</p>
+            <p> Sign-in failed — "Email or password is incorrect" (never which)</p>
+            <p> Account may exist — "If an account exists for this email, you'll receive next steps" (register/reset, anti-enumeration)</p>
+            <p> No permission — "You don't have access to this section" (no hint what exists behind it)</p>
+            <p> Payment failed — "Payment didn't complete — no access was granted" (never card/provider internals)</p>
           </div></div>
       </div>
       <div class="div"></div>
@@ -102,7 +110,7 @@
       <div class="grid g3" style="margin-top:12px">
         <div><p class="cap" style="font-weight:700">DISPLAY / H1 — POPPINS 700</p><h1 style="font-size:30px">Page title 30/38</h1><p class="cap" style="margin-top:8px">H2 23 · H3 17 · H4 15 — sentence case, hierarchy by weight+size, never colour alone.</p></div>
         <div><p class="cap" style="font-weight:700">BODY — OPEN SANS 400</p><p>Body 15/1.55, secondary 13.5, labels 600. Max measure ~72ch. Minimum readable 12px captions only.</p></div>
-        <div><p class="cap" style="font-weight:700">DATA</p><p class="num">₹2,500 · 250,000 paise<br>#ORD-2081 · 1,248 profiles</p><p class="cap" style="margin-top:8px">Tabular numerals everywhere money/IDs appear.</p></div>
+        <div><p class="cap" style="font-weight:700">DATA</p><p class="num">₹2,500<br>#ORD-2081 · 1,248 profiles</p><p class="cap" style="margin-top:8px">Tabular numerals everywhere money/IDs appear.</p></div>
       </div></div>
   </div>
 </main>
@@ -120,12 +128,12 @@
   <p class="cap" style="margin-top:14px">Charged but failed? <a href="#" onclick="return false">Open a payment ticket</a> with the Razorpay payment ID.</p></div></div>
 
 <div class="modal" id="m-order" hidden role="dialog" aria-modal="true" aria-labelledby="m-order-t"><div class="box wide">
-  <div class="spread"><div><h2 id="m-order-t" style="font-size:21px">Order #ORD-2081</h2><p class="cap">Immutable snapshot · prices as at purchase</p></div><button class="iconbtn" data-close-modal aria-label="Close"><svg class="ic"><use href="#i-x"/></svg></button></div>
-  <div class="div"></div><dl class="kv"><dt>Employer</dt><dd>Northwind Labs</dd><dt>Total</dt><dd class="num">₹2,500 (250,000 paise)</dd><dt>Payment</dt><dd><span class="badge b-ok">Paid · verified</span></dd><dt>Razorpay order</dt><dd class="num">order_9fK2x…</dd><dt>Razorpay payment</dt><dd class="num">pay_7Hq…</dd></dl>
-  <div class="div"></div><div class="tblwrap"><table style="min-width:480px"><thead><tr><th>Item</th><th>Category snapshot</th><th>Price version</th><th class="r">Amount</th></tr></thead><tbody>
-  <tr><td>Candidate IT-104</td><td>IT · WordPress</td><td class="num">v4</td><td class="r num">₹1,500</td></tr>
-  <tr><td>Candidate CA-031</td><td>CA</td><td class="num">v2</td><td class="r num">₹1,000</td></tr></tbody></table></div>
-  <p class="cap" style="margin-top:12px">Later price changes (e.g. WordPress v5) never alter this record.</p>
+  <div class="spread"><div><h2 id="m-order-t" style="font-size:21px">Order #ORD-2081</h2></div><button class="iconbtn" data-close-modal aria-label="Close"><svg class="ic"><use href="#i-x"/></svg></button></div>
+  <div class="div"></div><dl class="kv"><dt>Employer</dt><dd>Northwind Labs</dd><dt>Total</dt><dd class="num">₹2,500</dd><dt>Payment</dt><dd><span class="badge b-ok">Paid</span></dd></dl>
+  <div class="div"></div><div class="tblwrap"><table style="min-width:480px"><thead><tr><th>Item</th><th>Category</th><th class="r">Amount</th></tr></thead><tbody>
+  <tr><td>Candidate IT-104</td><td>IT · WordPress</td><td class="r num">₹1,500</td></tr>
+  <tr><td>Candidate CA-031</td><td>CA</td><td class="r num">₹1,000</td></tr></tbody></table></div>
+  <p class="cap" style="margin-top:12px">Prices on this receipt never change.</p>
   <div class="row" style="justify-content:flex-end;margin-top:16px"><button class="btn sec" data-close-modal>Close</button></div></div></div>
 
 <div class="modal" id="m-ticket" hidden role="dialog" aria-modal="true" aria-labelledby="m-ticket-t"><div class="box wide">
@@ -141,13 +149,13 @@
 <div class="modal" id="m-refund" hidden role="dialog" aria-modal="true" aria-labelledby="m-refund-t"><div class="box">
   <div class="spread"><h2 id="m-refund-t" style="font-size:21px">Record refund decision</h2><button class="iconbtn" data-close-modal aria-label="Close"><svg class="ic"><use href="#i-x"/></svg></button></div>
   <div class="impact" style="margin:14px 0"><p class="small"><b style="color:var(--ink-900)">Ticket #T-1055</b> · Order <span class="num">#ORD-2081</span> · Paid ₹2,500 on 2 Dec · Item in question: Candidate IT-104 — <b>₹1,500</b></p></div>
-  <div class="alert a-warn" style="margin-bottom:16px"><svg class="ic"><use href="#i-alert"/></svg><p class="small"><b>Manual &amp; audited (OBR-024).</b> This records your decision — it does <b>not</b> move money or revoke access by itself. Finance executes an approved refund in Razorpay; entitlement changes happen only from that audited record.</p></div>
+  <div class="alert a-warn" style="margin-bottom:16px"><svg class="ic"><use href="#i-alert"/></svg><p class="small"><b>Manual &amp; audited (OBR-024).</b> This records your decision — it does <b>not</b> move money or revoke access by itself. Finance executes an approved refund in Razorpay; access changes happen only from that audited record.</p></div>
   <form onsubmit="return false">
     <div class="field"><label>Decision</label><div class="stack" style="gap:10px">
       <label class="chk"><input type="radio" name="refd" checked><span><b style="color:var(--ink-900)">Approve refund of ₹1,500</b><br><span class="cap">Recorded for finance to execute in Razorpay. Access to Candidate IT-104 is revoked only via the refund record.</span></span></label>
       <label class="chk"><input type="radio" name="refd"><span><b style="color:var(--ink-900)">Reject refund</b><br><span class="cap">Access stays in place. Give a reason the employer can understand.</span></span></label>
     </div></div>
-    <div class="field"><label>Reason / evidence note <span class="req">*</span></label><textarea class="inp" placeholder="Required for audit — e.g. entitlement used on 2 Dec, CV downloaded once…"></textarea><p class="hint">Stored with your identity and timestamp in the audit log.</p></div>
+    <div class="field"><label>Reason / evidence note <span class="req">*</span></label><textarea class="inp" placeholder="Required for audit — e.g. profile purchased on 2 Dec, CV downloaded once…"></textarea><p class="hint">Stored with your identity and timestamp in the audit log.</p></div>
     <div class="row" style="justify-content:flex-end"><button class="btn sec" type="button" data-close-modal>Cancel</button><button class="btn pri" data-close-modal data-toast="Decision recorded &amp; audit-logged (demo)">Record decision</button></div></form></div></div>
 
 

@@ -48,7 +48,7 @@ A gate is cleared when every listed item is resolved or explicitly deferred with
 | Gate | Required before | Decisions |
 |---|---|---|
 | **G0** (resolved 2026-12-14) | Phase 0 code | OQ-007 env/secrets, OQ-008 SPA/API, OQ-009 session/CSRF, OQ-010 PostgreSQL, OQ-012 integer paise only, OQ-017 Vercel+AWS, OQ-021 docs in git, OQ-024 single environment, D15–D20. Token portion of OQ-012 superseded. |
-| **G1** | Phase 1 code | Direct employer account creation approved. Remaining: OQ-022 preview API target, OQ-023 rewrite/session/CSRF and ALB-origin verification, permission-catalogue sign-off. |
+| **G1** | Phase 1 code | Direct employer account creation approved. Remaining: OQ-022 preview API target, OQ-023 rewrite/session/CSRF and ALB-origin verification, permission-catalogue sign-off, E-code error-contract mapping (`SAAS_UI_POLICY.md` §8 → backend envelope), and confirmation that `wireframe.css` tokens are the prototype source of truth (`DESIGN_SYSTEM.md` §11). |
 | **G2** | Phase 2/3 code | OBR-022 pricing authority/override rules and OQ-025 ML model/provider are resolved; remaining: OQ-006 NFR targets, OQ-014 upload limits, OQ-028 confidence/override UX. |
 | **G3** | Phase 5 code | OQ-026 Razorpay mode/capture/status mapping. OBR-023 fee/GST treatment is resolved (platform-side costs, not buyer-facing line items). Razorpay credentials available for sandbox/mock testing. |
 | **G4** | Phase 3 code | OBR-018 visibility approach (resolved), OBR-009 latest-CV rule (resolved), OQ-003 visibility toggles vs invariant, OQ-011/OQ-028 extraction fields, confidence, and override UX. |
@@ -110,9 +110,10 @@ Superseded gates: previous G2/G3/G6/G8 decisions about packages, QR/screenshot p
 | 1.6 | Permission-group CRUD and Subadmin assignment APIs |
 | 1.7 | Permission helper/DRF permission class and object-ownership checks |
 | 1.8 | Audit entries for group/assignment changes and employer registration |
-| 1.9 | Frontend public layout, login, both registration forms, password reset, role routing shell |
+| 1.9 | Frontend public layout, login, both registration forms, password reset, role routing shell. **Design source:** port from `docs/design/pages/` prototypes (`landing`, `login`, `register`, `employee-register`, `employer-register`, `forgot-password`) into shared React components — do not copy per-page HTML/JS. Prototype gaps (reset-confirm page, Terms/Privacy, 404) are added in this phase; simplifications proposed in `docs/design/design-suggestion.md` are adopted only if decided there. Registration wizards are phased on the backend: account creation (+ employer shell) here, profile/CV steps in Phase 3 — skipping a wizard step must never block login |
 | 1.10 | Authorization matrix tests for every endpoint added here |
 | 1.11 | Verify sessions/CSRF through Vercel rewrite; document ALB restriction/fallback result |
+| 1.12 | Design-implementation alignment: map backend error envelope to the `E001`–`E501` taxonomy (`SAAS_UI_POLICY.md` §8) without leaking hidden detail; extract shared frontend shell/UI-kit from `states-components.html`; confirm token source of truth and the Tailwind-vs-plain-CSS decision (`ARCHITECTURE.md` §4) |
 
 ### Exit criteria
 
@@ -121,6 +122,7 @@ Superseded gates: previous G2/G3/G6/G8 decisions about packages, QR/screenshot p
 - Subadmin permissions are enforced server-side by parametrized tests.
 - No public endpoints exist beyond the documented set.
 - No pending employer state or approval endpoint exists.
+- Auth/error responses match the `E201`/`E202`/`E301` shapes in `SAAS_UI_POLICY.md` §8 (no account/permission enumeration).
 
 ---
 
@@ -132,7 +134,7 @@ Superseded gates: previous G2/G3/G6/G8 decisions about packages, QR/screenshot p
 
 | # | Task |
 |---|---|
-| 2.1 | `Category`, `Subcategory`, `Skill` CRUD with deactivation and `PROTECT` behavior |
+| 2.1 | `Category`, `Subcategory`, `Skill` CRUD with deactivation and `PROTECT` behavior. **Includes correcting the Phase 0 scaffold drift:** current `catalog`/`pricing` FKs use `CASCADE` (see `ARCHITECTURE.md` §6.4 known-drift note) — change to `PROTECT`/deactivation before exposing admin CRUD |
 | 2.2 | `ProfilePrice` model/service with versioning, effective dates, validation, and active-scope rules |
 | 2.3 | Field-level permissions for category and price management |
 | 2.4 | `PlatformSetting` singleton + `SettingRevision` for upload limits, support email, non-secret settings |
@@ -303,7 +305,7 @@ Superseded gates: previous G2/G3/G6/G8 decisions about packages, QR/screenshot p
 | 8.2 | Full authorization and privacy regression run |
 | 8.3 | Performance checks on search/cart/checkout/dashboards; index review |
 | 8.4 | Security review: settings, cookies, CSRF, webhook signature, uploads, secrets, dependency audit |
-| 8.5 | Accessibility and responsive verification against wireframes |
+| 8.5 | Accessibility and responsive verification against wireframes: execute the `DESIGN_SYSTEM.md` §9 WCAG 2.1 AA checklist (currently unverified) and the `WIREFRAME_GUIDE.md` responsive contract (360/390/768/1280px, no page-level horizontal scroll) against the React port, not the prototype |
 | 8.6 | Deployment scripts/docs: Docker images, ECS task definitions, Vercel config, migrations, health checks, secrets wiring |
 | 8.7 | Backup/restore procedure with tested restore drill (RDS + S3) |
 | 8.8 | Retention implementation for orders, payments, webhook events, purchases, downloads, tickets, audit per OQ-013 |

@@ -200,7 +200,7 @@ var dz=$("#dropzone"); if(dz)dz.addEventListener("click",function(){toast("File 
       else{ok=v.length>0;msg="Enter "+lname.toLowerCase();}
       f.classList.toggle("bad",!ok); f.setAttribute("aria-invalid",String(!ok));
       var em=document.getElementById("err-"+f.id);
-      if(em){em.hidden=ok; if(!ok)em.innerHTML='<svg class="ic sm"><use href="#i-alert"/></svg> '+msg+' <span class="pcode">'+code+"</span>";}
+      if(em){em.hidden=ok; if(!ok)em.innerHTML='<svg class="ic sm"><use href="#i-alert"/></svg> '+msg;}
       if(!ok){f.setAttribute("aria-describedby","err-"+f.id);bad.push({f:f,msg:msg,code:code});}else{f.removeAttribute("aria-describedby");}
     });
     if(bad.length){

@@ -75,6 +75,8 @@ Use the following documentation hierarchy:
 | `docs/ARCHITECTURE.md` | Technical architecture and system design |
 | `docs/IMPLEMENTATION_PLAN.md` | Implementation phases, tasks, and dependencies |
 | `docs/OPEN_QUESTIONS.md` | Unresolved decisions and pending clarifications |
+| `docs/design/DESIGN_SYSTEM.md` / `SAAS_UI_POLICY.md` / `WIREFRAME_GUIDE.md` | UX specification: tokens, SaaS page patterns, and the hi-fi prototype inventory in `docs/design/pages/`. The prototype is a specification only — not implemented code and not imported by `client/` |
+| `docs/design/design-suggestion.md` | Non-binding design suggestions (missing screens, redundant content, plain-language/SaaS alignment). Suggestions only — applying one requires a decision recorded there or in `OPEN_QUESTIONS.md`; never silently redesign prototype pages |
 | Original SRS | Original client requirements and reference material |
 | Source code | Current implemented behavior |
 

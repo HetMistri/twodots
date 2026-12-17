@@ -62,7 +62,7 @@ Semantic colors communicate meaning. Always pair with a label/icon.
 | Primary Soft | `--color-primary-soft` | `#EAF7FB` | `#023E8A` | Tinted chips/badges/backgrounds |
 | Success | `--color-success` | `#1F9D63` | `#FFFFFF` | Paid, confirmed, active, access granted |
 | Success Soft | `--color-success-soft` | `#EAF7F1` | `#166B45` | Success badges/backgrounds |
-| Warning | `--color-warning` | `#D97706` | `#1F2937` | Pending, needs review, expiring |
+| Warning | `--color-warning` | `#B45309` | `#FFFFFF` | Pending, needs review, expiring (value as implemented in `wireframe.css`; replaces the earlier `#D97706`) |
 | Warning Soft | `--color-warning-soft` | `#FFF7E6` | `#92400E` | Warning badges/backgrounds |
 | Danger | `--color-danger` | `#DC2626` | `#FFFFFF` | Failed, banned, destructive, errors |
 | Danger Soft | `--color-danger-soft` | `#FDECEC` | `#991B1B` | Error badges/backgrounds |
@@ -89,7 +89,7 @@ All surfaces are flat solid colour — no gradients anywhere (CSS, SVG fills, av
 | `#0096C7` Ocean | Focus ring, links, chart series 2, icon chips | Secondary accent reserved for interaction signals |
 | `#00B4D8` Cyan | Logo mark fill only | Bright accent at large sizes only — never body text (fails 4.5:1 on white) |
 | `#48CAE4` Sky / `#90E0EF` Frost / `#CAF0F8` Ice | Chart series 3 / 4 / 5 (smallest slices), tinted surfaces | Lightest series only for smallest values, always with printed labels — never colour-alone encoding |
-| `#1F9D63` / `#D97706` / `#DC2626` (+ soft tints) | Semantic status only (with icon + label) | Status must never rely on colour alone |
+| `#1F9D63` / `#B45309` / `#DC2626` (+ soft tints) | Semantic status only (with icon + label) | Status must never rely on colour alone |
 | `#F6FAFD` page / `#FFFFFF` cards / `#EDF5FA` hover | Backgrounds in that layering order | Flat layers separated by border, not shadow/gradient |
 
 Implementation rules: charts use solid SVG strokes/fills (donut segments, ring progress, area fill at 8% opacity of `#0077B6`); skeletons are solid `#EDF5FA` with an opacity pulse. Avatars/category tiles pick one solid step from the brand scale — never a blend.
@@ -117,10 +117,10 @@ Implementation rules: charts use solid SVG strokes/fills (donut segments, ring p
 |---|---|---|---|
 | `--text-display` | 36px / 44px | 700 (Poppins) | Landing hero only |
 | `--text-h1` | 30px / 38px | 700 (Poppins) | Page title |
-| `--text-h2` | 24px / 32px | 600 (Poppins) | Section title |
-| `--text-h3` | 20px / 28px | 600 (Poppins) | Card/panel title |
-| `--text-h4` | 16px / 24px | 600 (Poppins) | Subsection, field group |
-| `--text-body` | 16px / 26px | 400 (Open Sans) | Default body |
+| `--text-h2` | 23px / 29px | 600 (Poppins) | Section title |
+| `--text-h3` | 17px / 21px | 600 (Poppins) | Card/panel title |
+| `--text-h4` | 15px / 19px | 600 (Poppins) | Subsection, field group |
+| `--text-body` | 15px / 23px | 400 (Open Sans) | Default body (dense SaaS size, as implemented in `wireframe.css`) |
 | `--text-body-sm` | 14px / 22px | 400 (Open Sans) | Secondary text, table cells |
 | `--text-label` | 14px / 20px | 600 (Open Sans) | Form labels, button text |
 | `--text-caption` | 12px / 16px | 500 (Open Sans) | Helper text, metadata, timestamps |
@@ -158,13 +158,13 @@ Implementation rules: charts use solid SVG strokes/fills (donut segments, ring p
 - **Max content width:** 1280px (dashboard/content), 1120px (forms/reading).
 - **Page gutter:** 24px desktop, 16px mobile.
 - **Grid:** 12-column on desktop; 4-column on mobile. Gap 24px (desktop) / 16px (mobile).
-- **Sidebar (app shell):** 264px expanded, 72px collapsed. Collapses to drawer on mobile.
+- **Sidebar (app shell):** 262px expanded, 72px collapsed. Collapses to drawer on mobile.
 - **Top bar height:** 64px.
-- **Border radius:**
-  - `--radius-sm`: 6px (inputs, small chips)
+- **Border radius** ("slightly rounded", as implemented in `wireframe.css`):
+  - `--radius-sm`: 8px (inputs, small chips)
   - `--radius-md`: 10px (buttons, badges)
-  - `--radius-lg`: 14px (cards, panels)
-  - `--radius-xl`: 20px (modals, large containers)
+  - `--radius-lg`: 16px (cards, panels)
+  - `--radius-xl`: 22px (modals, large containers)
   - `--radius-pill`: 999px (pills/tags)
 
 ### 4.3 Breakpoints
@@ -227,7 +227,7 @@ Specs: height 44px (default), 36px (compact), padding 16-20px, radius 10px, font
 
 ### 6.2 Inputs & Forms
 
-- Height 44px, radius 6px, border `1px solid --line-200`, bg `--surface-0`.
+- Height 44px, radius 8px, border `1px solid --line-200`, bg `--surface-0`.
 - Label above input (`--text-label`), helper text below (`--text-caption`).
 - Focus: brand focus ring; Error: danger border + error message + icon.
 - Required fields marked with text "(required)" or `*` with legend; don't rely on color.
@@ -236,7 +236,7 @@ Specs: height 44px (default), 36px (compact), padding 16-20px, radius 10px, font
 
 ### 6.3 Cards
 
-- Background `--surface-0`, border `1px solid --line-200`, radius 14px, padding 20-24px.
+- Background `--surface-0`, border `1px solid --line-200`, radius 16px, padding 20-24px.
 - Use for candidate previews, dashboard stats, order summaries, settings panels.
 - Clickable cards: pointer cursor, `--shadow-md` on hover, subtle border color shift to `--brand-100`.
 
@@ -245,7 +245,7 @@ Specs: height 44px (default), 36px (compact), padding 16-20px, radius 10px, font
 This is the core marketplace card. It must enforce privacy by design.
 
 **Preview (before purchase) — allowed:**
-- Anonymous/display label (e.g., "Candidate #A104" or approved display name) per product decision
+- Anonymous label (e.g., "Candidate IT-104") — interim prototype behaviour pending OQ-004/OQ-016; do not show a real name in previews unless/until that decision says so
 - Confirmed category & subcategory
 - Key skills (chips)
 - Experience summary (years/role level), location (as allowed), availability
@@ -289,7 +289,7 @@ Small pill (radius 999px, 12px text, 600 weight, soft bg + strong text).
 
 ### 6.8 Modals / Drawers
 
-- Modal: max 560px (confirm) / 720px (form), radius 20px, shadow-lg, overlay `rgba(15,23,42,0.45)`.
+- Modal: max 560px (confirm) / 720px (form), radius 22px, shadow-lg, overlay `rgba(15,23,42,0.45)`.
 - Trap focus, close on Escape, return focus to trigger. Primary action right-aligned.
 - Drawer: used for mobile filters/cart details; slides from right.
 
@@ -323,7 +323,7 @@ Small pill (radius 999px, 12px text, 600 weight, soft bg + strong text).
 
 - Upload area with accepted formats and size.
 - Processing state: "Scanning your CV..." (info/progress). No fake percentages unless real.
-- **Suggestion review panel:** shows extracted fields and suggested category/subcategory with "Suggested by ML" badge and confidence indicator (when available per OQ-028; otherwise show "Suggestion" without invented score).
+- **Suggestion review panel:** shows extracted fields and suggested category/subcategory with a "Suggested by ML" badge. No confidence score/indicator until OQ-028 is resolved — show "Suggestion" without inventing a score (prototype behaviour, see `WIREFRAME_GUIDE.md`).
 - Each field editable; category selectable from active admin-configured list only.
 - Primary action: **"Confirm profile details"**. Secondary: "Edit".
 - Clear note: "Review and confirm — suggestions are not applied until you confirm."
@@ -366,6 +366,8 @@ Small pill (radius 999px, 12px text, 600 weight, soft bg + strong text).
 ---
 
 ## 9. Accessibility Checklist (WCAG 2.1 AA)
+
+**Status (2026-12-17): not yet verified.** The prototype implements several items in source (visible `:focus-visible` rings, `aria-label`s, `prefers-reduced-motion` in `wireframe.css`, no colour-alone status), but no keyboard/screen-reader/contrast audit of the React port has been run. Treat every box below as a **port-time exit gate** (Phase 8.5), not as achieved.
 
 - [ ] Text contrast >= 4.5:1 (normal), >= 3:1 (large text/UI components).
 - [ ] Focus visible on all interactive elements.
@@ -411,7 +413,7 @@ Small pill (radius 999px, 12px text, 600 weight, soft bg + strong text).
   --color-primary-soft: #EAF7FB;
   --color-success: #1F9D63;
   --color-success-soft: #EAF7F1;
-  --color-warning: #D97706;
+  --color-warning: #B45309;
   --color-warning-soft: #FFF7E6;
   --color-danger: #DC2626;
   --color-danger-soft: #FDECEC;
@@ -422,20 +424,21 @@ Small pill (radius 999px, 12px text, 600 weight, soft bg + strong text).
   --font-heading: 'Poppins', system-ui, -apple-system, sans-serif;
   --font-body: 'Open Sans', system-ui, -apple-system, sans-serif;
 
-  /* Radius */
-  --radius-sm: 6px;
+  /* Radius (as implemented in wireframe.css) */
+  --radius-sm: 8px;
   --radius-md: 10px;
-  --radius-lg: 14px;
-  --radius-xl: 20px;
+  --radius-lg: 16px;
+  --radius-xl: 22px;
+  --radius-pill: 999px;
 
   /* Shadows */
   --shadow-sm: 0 1px 2px rgba(15,23,42,0.06);
   --shadow-md: 0 6px 16px rgba(15,23,42,0.08);
-  --shadow-lg: 0 12px 28px rgba(15,23,42,0.12);
+  --shadow-lg: 0 16px 40px rgba(3,4,94,0.18);
 
   /* Layout */
   --container: 1280px;
-  --sidebar: 264px;
+  --sidebar: 262px;
   --topbar: 64px;
 }
 ```
@@ -444,7 +447,11 @@ Small pill (radius 999px, 12px text, 600 weight, soft bg + strong text).
 
 ## 11. Implementation Notes
 
-- The React client currently uses Vite + React 19. The token system above should be mapped into a global CSS file (or Tailwind theme extension) when UI implementation begins.
+- **Prototype status:** `docs/design/pages/` is a hi-fi HTML/CSS/JS prototype only — it is not production code and is not imported by the React client. It is **static reference material** for client review of content, style, and layouts: it calls no endpoints and loads no dynamic data. The same screen under different `.html` names (per panel/role) is intentional for review; consolidation into shared components happens during development/porting (see `design-suggestion.md` §3/§7), not by editing prototype pages. The React client still contains only the Vite starter (`react`/`react-dom`); routing, data-fetching, forms and styling libraries named in `docs/ARCHITECTURE.md` §4 are planned, not installed. Porting must consume the wireframes as a UX spec (see `WIREFRAME_GUIDE.md` "Porting to React"), not copy the per-page HTML/JS verbatim (shell and modals are duplicated in every file).
+- **Token source of truth:** for values where this document and the prototype previously differed, `docs/design/pages/wireframe.css` `:root` is authoritative for the prototype; the tables above have been aligned to it (radius, warning colour, sidebar width, type sizes, modal shadow). Chart-only steps (`--sky`, `--frost`, `--mist`, `--ice`) exist in `wireframe.css` and are covered by §2.5.
+- **Pattern governance:** page structure/behaviour follows `docs/design/SAAS_UI_POLICY.md` (archetypes, data-view policy, error taxonomy `E001`–`E501`). The backend error envelope currently returns DRF-style codes, not E-codes — aligning the API contract to the E-code taxonomy is a Phase 1 task (see `docs/IMPLEMENTATION_PLAN.md` §5), not a prototype change.
+- **Known prototype gaps** (missing screens, redundant pages, user-facing jargon) are recorded as suggestions only in `docs/design/design-suggestion.md`; the prototype pages are not redesigned by that document.
+- The token system above should be mapped into a global CSS file (or Tailwind theme extension) when UI implementation begins.
 - Prefer semantic tokens (`--color-primary`) over raw brand hex values in components.
 - Do not hardcode business/commercial values in UI; prices, categories, and settings come from the backend.
 - The wireframes under `docs/design/pages/` (one HTML file per page, indexed by `docs/design/pages/index.html`; `docs/design/wireframe.html` redirects there) demonstrate these tokens across all panels (Public/Auth, Employee, Employer, Subadmin, Superadmin, plus shared states). See `docs/design/WIREFRAME_GUIDE.md` for the file inventory, chart rationale, and responsive/overflow contract.

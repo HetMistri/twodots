@@ -62,14 +62,18 @@
 
 ## 7. Applied in this pass (traceability)
 
-Catalogue Grid/List toggle with `#view=` URL + persisted choice and inline lock line (`employer-candidate-search.html`) · Ticket Table/Board toggle + pinned inspector rail (`superadmin-tickets-refunds.html`), inspector metadata on the subadmin ticket detail · Checkout focus mode (`employer-checkout.html`) · Superadmin dashboard needs-attention strip · Permission matrix + split Subadmins/Groups tabs and coded error system from prior passes.
+Catalogue Grid/List toggle with `#view=` URL + persisted choice and inline lock line (`employer-candidate-search.html`) · Ticket Table/Board toggle + pinned inspector rail (`superadmin-tickets-refunds.html` only — the Subadmin ticket page (`subadmin-support-tickets.html`) is a queue/detail variant without the inspector rail or board toggle) · Checkout focus mode (`employer-checkout.html`) · Superadmin dashboard needs-attention strip · Permission matrix + split Subadmins/Groups tabs and coded error system from prior passes.
+
+**Status note:** this policy governs the prototype and its React port. It does not mean the React client implements these patterns yet — the client is still the Vite starter. Verification (responsive, keyboard, WCAG AA) is a port-time gate (see `DESIGN_SYSTEM.md` §9 and `docs/IMPLEMENTATION_PLAN.md` Phase 8.5). Known prototype gaps and simplification suggestions are tracked in `docs/design/design-suggestion.md` (suggestions only; prototype pages unchanged).
 
 ## 8. Error messages — traceable, and vague where it matters
 
-Every error is **traceable** (summary link → field, stable code, focus moves to the summary) and **intentionally vague** wherever detail would leak account, credential, or permission state. Pattern: error summary on top (`role="alert"`, focused on failed submit) **plus** inline message under the field with the same code, `aria-invalid` + `aria-describedby` wired. Server logs carry internal detail + request ID; the UI shows only code + safe message.
+Every error is **traceable** (summary link → field, focus moves to the summary) and **intentionally vague** wherever detail would leak account, credential, or permission state. Pattern: error summary on top (`role="alert"`, focused on failed submit) **plus** inline message under the field, `aria-invalid` + `aria-describedby` wired. Error codes (below) are **internal/support-facing identifiers only — never rendered in the built UI**; users see the plain message and next action. Server logs carry internal detail + request ID.
 
 **Specific is safe** (describes the user's own input): `E001` empty field — "Enter your full name" · `E102` email format — "Enter a valid email address" · `E103` password too short — "Password must be at least 8 characters" · `E104` password mismatch — "Passwords do not match" · `E105` terms not accepted · `E401` file type/size — "Only PDF or DOCX, up to the admin-set limit".
 
 **Vague by design** (detail would leak state): `E201` sign-in failed — "Email or password is incorrect" (never which, never whether the account exists) · `E202` account-may-exist — "If an account exists for this email, you'll receive next steps" (register/reset anti-enumeration) · `E301` permission denied — "You don't have access to this section" (no hint what exists behind it) · `E501` payment failed — "Payment didn't complete — no access was granted" (+ retry path; never card/provider internals).
 
 **Implementation contract:** API validation returns `{field, code, message}[]` — codes are the contract, wording is centralised; auth endpoints always return the single E201/E202 shape regardless of cause; denials return E301 with no resource metadata; never log passwords, full CV text, or card data.
+
+**Alignment status:** the backend error envelope (`docs/ARCHITECTURE.md` §11.1) currently emits DRF-style codes (`validation_error`, `not_found`, …), not this E-code taxonomy. The E-codes above are the agreed UX contract; mapping the backend envelope to them (without leaking detail the vague codes exist to hide) is a Phase 1 implementation task. Until then, do not treat the prototype's E-code labels as implemented API behaviour.

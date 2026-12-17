@@ -413,3 +413,14 @@ details.perm-sec .perm-row .plabel{flex-wrap:wrap}
 body.focusmode .side{display:none}
 body.focusmode .top .search,body.focusmode .top .iconbtn{display:none}
 body.focusmode .top .avatar{margin-left:auto}
+
+/* ================= Public navbar (mobile two-row) + prototype tags ================= */
+.pubnav-acts{display:flex;gap:8px;align-items:center;margin-left:10px;flex:none}
+.proto-tag{display:inline-block;white-space:nowrap;border:1px dashed var(--ink-300);color:var(--ink-500);background:#fff;font-size:10.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;padding:2px 9px;border-radius:99px;vertical-align:middle}
+@media(max-width:640px){
+  .pubnav-in{flex-wrap:wrap;padding:10px 14px;gap:8px 10px}
+  .pubnav nav{order:3;margin-left:0;width:100%;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+  .pubnav nav::-webkit-scrollbar{display:none}
+  .pubnav nav a{white-space:nowrap}
+  .pubnav-acts{order:2;margin-left:auto}
+}

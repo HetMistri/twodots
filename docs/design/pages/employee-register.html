@@ -109,13 +109,13 @@
 
         <section class="reg-step" data-step="3" hidden>
           <div class="spread"><h3>Your CV</h3><span class="badge b-info">Optional</span></div>
-          <p class="small mut" style="margin:4px 0 16px">Upload now and our ML will extract your details and <b>suggest a category</b> — you'll review and confirm before anything goes live. Skip and upload anytime.</p>
+          <p class="small mut" style="margin:4px 0 16px">Upload now and our AI will extract your details and <b>suggest a category</b> — you'll review and confirm before anything goes live. Skip and upload anytime.</p>
           <div class="drop" id="dropzone" tabindex="0" role="button" aria-label="Upload CV: choose a PDF or DOCX file">
             <svg class="ic" style="color:var(--brand-600);width:32px;height:32px"><use href="#i-up"/></svg>
             <h4 style="margin-top:8px">Drag &amp; drop your CV here</h4>
             <p class="cap" style="margin-top:4px">PDF or DOCX · max size set by admins · scanned &amp; stored privately</p>
           </div>
-          <label class="chk" style="margin-top:14px"><input type="checkbox" checked> Scan my CV with ML and suggest my category <span class="mut">(you confirm before it's used)</span></label>
+          <label class="chk" style="margin-top:14px"><input type="checkbox" checked> Scan my CV and suggest my category with AI <span class="mut">(you confirm before it's used)</span></label>
         </section>
 
         <section class="reg-step" data-step="4" hidden>
@@ -141,7 +141,7 @@
             <div class="spread"><span>CV uploaded — ML review pending</span><span class="badge b-ok" data-sum="3">Added</span></div>
             <div class="spread"><span>Preferences (step 5)</span><span class="badge b-ok" data-sum="4">Added</span></div>
           </div>
-          <div class="alert a-info" style="margin-bottom:18px"><svg class="ic"><use href="#i-eye"/></svg><p class="small"><b>Nothing is live until you confirm.</b> If you uploaded a CV, review the ML suggestion first — only your confirmed details become effective and priceable.</p></div>
+          <div class="alert a-info" style="margin-bottom:18px"><svg class="ic"><use href="#i-eye"/></svg><p class="small"><b>Nothing is live until you confirm.</b> If you uploaded a CV, review the ML suggestion first — only your confirmed details become effective.</p></div>
           <div class="row"><a class="btn pri" href="employee-dashboard.html">Go to employee dashboard</a><a class="btn sec" href="employee-review-confirm.html">Review ML suggestion</a></div>
           <p class="small" style="margin-top:14px">Prefer later? <a href="employee-profile.html" style="font-weight:700">Complete your profile anytime →</a></p>
         </section>
@@ -214,7 +214,7 @@ var dz=$("#dropzone"); if(dz)dz.addEventListener("click",function(){toast("File 
       else{ok=v.length>0;msg="Enter "+lname.toLowerCase();}
       f.classList.toggle("bad",!ok); f.setAttribute("aria-invalid",String(!ok));
       var em=document.getElementById("err-"+f.id);
-      if(em){em.hidden=ok; if(!ok)em.innerHTML='<svg class="ic sm"><use href="#i-alert"/></svg> '+msg+' <span class="pcode">'+code+"</span>";}
+      if(em){em.hidden=ok; if(!ok)em.innerHTML='<svg class="ic sm"><use href="#i-alert"/></svg> '+msg;}
       if(!ok){f.setAttribute("aria-describedby","err-"+f.id);bad.push({f:f,msg:msg,code:code});}else{f.removeAttribute("aria-describedby");}
     });
     if(bad.length){

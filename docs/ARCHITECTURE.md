@@ -182,12 +182,13 @@ Job listings, applications, ATS pipelines, interview scheduling, AI-based candid
 | Object storage | AWS S3 (MinIO locally) | Private buckets, presigned URLs, encryption |
 | AWS SDK | boto3 | Server-side only |
 | Password hashing | Django default | No custom password storage |
-| UI | React 19.3 + TypeScript 7.0 + Vite 8.4 | Existing scaffold |
-| Routing/state | React Router + TanStack Query | |
-| Forms | react-hook-form + Zod | Client UX only; backend authoritative |
-| Styling | Tailwind CSS + component layer | Grey palette, rounded corners |
-| Lint/format | oxlint, ruff, black | |
-| Testing | pytest + pytest-django + factory_boy; Playwright E2E | |
+| UI | React 19.3 + TypeScript 7.0 + Vite 8.4 | Existing scaffold — **only `react`/`react-dom` are installed today**; `client/src/` is still the Vite starter |
+| Routing/state | React Router + TanStack Query | **Planned, not yet installed** |
+| Forms | react-hook-form + Zod | **Planned, not yet installed.** Client UX only; backend authoritative |
+| Styling | Tailwind CSS + component layer | **Planned, not yet installed.** The design prototype (`docs/design/pages/wireframe.css`) uses plain-CSS token/component classes on the `DESIGN_SYSTEM.md` palette; the port must decide explicitly whether to adopt those classes or map tokens into Tailwind (see `docs/design/design-suggestion.md`) |
+| Design prototype | Hi-fi HTML/CSS/JS wireframes in `docs/design/pages/` (46 pages + hub) + `DESIGN_SYSTEM.md` + `SAAS_UI_POLICY.md` | **Prototype/specification only — not imported by the client.** See `docs/design/WIREFRAME_GUIDE.md` |
+| Lint/format | oxlint, ruff, black | oxlint configured for client; ruff/black for server |
+| Testing | pytest + pytest-django + factory_boy; Playwright E2E | Playwright **planned, not yet installed** (Phase 8) |
 | App server | gunicorn | Runs in ECS behind ALB |
 | Containers | Docker + Compose | Local parity and ECS images |
 | Hosting | Vercel (SPA) + AWS ECS/ALB/RDS/S3/ElastiCache/CloudWatch | Approved topology |
@@ -252,7 +253,7 @@ Rules:
 - `client/Dockerfile` is for local parity; Vercel builds production frontend from source.
 - `server/Dockerfile` is the single production image for web and workers. Both Dockerfiles and Compose services select `server.settings.prod`; `manage.py` and tests use `dev`/`test`. Bare `server.settings` raises `ImproperlyConfigured` instead of silently falling back to development settings.
 - Celery beat runs a static schedule defined in `server/celery.py`; no database-backed scheduler dependency is installed.
-- Implementation status (2026-12-15): the tree above is the target layout. Implemented so far: `core`, `accounts`, `catalog`, `pricing` (Phase 0), plus `employees`/`employers` profile shells only (Phase 1 started; no endpoints yet). `discovery`/`payments` are empty placeholders; `tickets`/`audit`/`ml` do not exist yet.
+- Implementation status (2026-12-17): the tree above is the target layout. Implemented so far: `core`, `accounts`, `catalog`, `pricing` (Phase 0), plus `employees`/`employers` profile shells only (no endpoints yet). `discovery/` and `payments/` exist only as empty directories (no package, not in `INSTALLED_APPS`, no models/views/urls); `tickets`/`audit`/`ml` do not exist yet. No app has `services.py`, serializers, or views yet. On the client, only the Vite starter exists; the complete UX is currently specified by the prototype in `docs/design/pages/` (see `WIREFRAME_GUIDE.md`), which is not wired to any API or React code.
 - Each build context has a `.dockerignore` so local venvs, `.env` files, databases, and `node_modules` never enter images.
 
 ---
@@ -364,6 +365,7 @@ Invariants:
 - Price rows are immutable once published; corrections are new versions.
 - Precedence: subcategory prices override active category fallback prices (OBR-022). No profile-specific manual override exists.
 - Profiles with no resolvable active price cannot be added to a cart.
+- **Known code drift (Phase 0 scaffold, fix in Phase 2):** the current `catalog`/`pricing` models use `on_delete=CASCADE` on `Subcategory.category` and `ProfilePrice.category/subcategory`. The target behaviour above and in §§6.4–6.6 is deactivate-don't-delete for catalogue rows and `PROTECT` for price/order references. The scaffold must be corrected before catalogue/pricing admin APIs are built; do not rely on current cascade behaviour.
 
 ### 6.5 Cart
 
@@ -483,7 +485,7 @@ Objects land in `quarantine/`; Celery validates and copies valid objects to fina
 
 ### 7.2 Permission catalogue
 
-Permissions are declared in model `Meta.permissions` and registered centrally in `apps/core/permissions.py`.
+Permissions are declared in model `Meta.permissions` and registered centrally in `apps/core/permissions.py`. *(Status: this table is the approved catalogue/target. The codenames are not yet declared in any `Meta.permissions`, and `core/permissions.py` currently contains only role/helper permission classes — declaring and registering the catalogue is Phase 1 Gate G1 work, see `docs/IMPLEMENTATION_PLAN.md` §3.)*
 
 | Codename | Grants | Owning module |
 |---|---|---|
@@ -718,7 +720,7 @@ Base path `/api/v1`. JSON payloads only; file bytes never travel through the API
 - Session cookie + CSRF token (`X-CSRFToken`) for state-changing requests.
 - Razorpay webhook is CSRF-exempt but requires valid signature.
 - Cookies: `Secure`, `HttpOnly` for session, `SameSite=Lax`, domain `twodots.com`; CSRF origin `https://twodots.com`.
-- Errors: `{"code": "machine_code", "message": "human text", "fields": {...}}`.
+- Errors: `{"code": "machine_code", "message": "human text", "fields": {...}}`. The user-facing error taxonomy is defined in `docs/design/SAAS_UI_POLICY.md` §8 (specific input codes `E001`–`E401`; deliberately vague `E201` sign-in, `E202` account-may-exist, `E301` permission-denied, `E501` payment-failed). **Alignment status:** the implemented envelope currently returns DRF-style codes (`validation_error`, `not_found`, …); mapping backend responses to the E-code contract (public shape per §8, internal detail only in server logs) is a Phase 1 task — the prototype's E-code labels are not yet API behaviour.
 - Pagination: page-number, default 20, max 50.
 - Timestamps: ISO 8601 UTC.
 - Idempotency: checkout accepts `Idempotency-Key`; payment handling derives keys from provider IDs.
@@ -812,7 +814,7 @@ Base path `/api/v1`. JSON payloads only; file bytes never travel through the API
 
 ### 11.3 Privacy contract
 
-- Preview serializer whitelist: display name, headline, top skills, experience, city, category, price.
+- Preview serializer whitelist: display/anonymous candidate label, headline, top skills, experience, city, category, price. *(Interim prototype behaviour is an anonymous label such as `Candidate IT-104`; whether a real display name appears in previews is OQ-016/OQ-004, Gate G5 — see `docs/design/WIREFRAME_GUIDE.md`.)*
 - Contact, CV, salary, and full history are excluded from previews by construction.
 - Full profile serializer is only reachable behind an entitlement check.
 - Admin responses never include candidate CV contents; files use authorized presigned URLs.
@@ -828,6 +830,8 @@ Base path `/api/v1`. JSON payloads only; file bytes never travel through the API
 - Employee flow: register → upload CV → review ML-extracted details and suggested category → correct if needed → final confirmation.
 - Employer flow: dashboard → search → preview → cart → checkout → Razorpay Checkout → order status → purchased profiles/downloads.
 - `GET /auth/me` supplies role and permissions; route guards are UX only.
+- **UX specification:** the prototype in `docs/design/pages/` (governed by `DESIGN_SYSTEM.md` + `SAAS_UI_POLICY.md`, inventoried in `WIREFRAME_GUIDE.md`) is the visual/behavioural spec for all frontend work. It is HTML/CSS/JS only and must be ported into shared React components — not copied page-by-page. Note the prototype shows Subadmin and Superadmin as separate page sets for review convenience; the shipped app has **one** permission-filtered `/admin/*` area. Prototype gaps/simplifications are logged (not applied) in `docs/design/design-suggestion.md`.
+- **Permission-aware visibility** (per `SAAS_UI_POLICY.md` §4): standard-user sections are hidden; partially-visible admin surfaces use disabled-with-reason (who can grant access) rather than dead-end 403s. Backend enforcement is unaffected.
 - TanStack Query keys cover cart, orders, payments, purchases, and downloads.
 - Razorpay Checkout receives only the public key, order id, and amount from the backend. It must never receive secrets.
 - No client-side financial decisions: prices, totals, permissions, and access state come from the backend.

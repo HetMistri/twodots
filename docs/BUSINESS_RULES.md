@@ -133,7 +133,7 @@ Employees can configure their profile visibility using the options supported by 
 
 Only profiles eligible for discovery should appear in employer search results.
 
-Exact visibility options follow the SRS until changed by explicit product decision (OBR-018).
+Exact visibility options follow the SRS until changed by explicit product decision (OBR-018). The prototype (`employee-visibility-preferences.html`) illustrates job-status/availability choices and correctly presents contact/CV protection as a platform invariant, not a toggle (BR-EMP-007, OQ-003); its exact option labels are illustrative pending OQ-003/OBR-018 confirmation.
 
 ### BR-EMP-007: Candidate Information Protection
 
@@ -485,6 +485,8 @@ Additional filters may be introduced after product approval.
 Before purchasing a profile, employers may view a limited candidate preview.
 
 The price of the profile may be shown in the preview.
+
+*Interim prototype note (not a rule change): the current wireframes show an anonymous candidate label with headline, skills, experience, city, category, backend price, and a locked contact/CV block. The exact preview field set and whether a real name is shown remain OQ-004/OQ-016 (Gate G5); implement from that decision, not from the wireframe alone.*
 
 ### BR-CAN-004: Protected Information
 

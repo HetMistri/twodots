@@ -1,9 +1,9 @@
 # Twodots Wireframes — Guide
 
-**Location:** `docs/design/pages/` — one standalone HTML file per page (46 pages + `index.html` hub), sharing `wireframe.css`
+**Location:** `docs/design/pages/` — one standalone HTML file per page (50 pages + `index.html` hub), sharing `wireframe.css`
 **Entry point:** `docs/design/pages/index.html` (also reached via the redirect in `docs/design/wireframe.html`)
 **Style:** Material 3 structure/navigation + shadcn/ui-clean components, on the tokens in `DESIGN_SYSTEM.md`
-**Status:** v2 hi-fi wireframe prototype — 2026-12-16
+**Status:** v2 hi-fi wireframe prototype — 2026-12-16. **Prototype only:** these pages are a UX specification, not production code; nothing here is imported by `client/`, and all sample data (names, prices, orders, chart values) is illustrative. **Static reference only:** pages call no endpoints, fetch no data, and have no dynamic behaviour beyond in-page demo interactions (modals, drawers, view toggles with sample content) — they exist so the client can review content, design style, and layouts, not to prove integrations. **Intentional duplication:** the same screen legitimately appears under different `.html` names per panel/role (e.g. separate subadmin/superadmin dashboards, prices, ticket and settings pages) so each role's content can be reviewed in context; consolidation into shared screens/components happens during actual development/porting, not by editing the prototype. Redesign-class feedback (missing pages, redundant content, plain-language/SaaS simplifications) is recorded in `design-suggestion.md` and is **not** applied to these pages unless/until a decision is taken there.
 
 ## How to navigate
 
@@ -15,7 +15,7 @@ Open `pages/index.html`, or any page file directly. Each file is a **complete fu
 
 | Panel | Files (`docs/design/pages/`) |
 |---|---|
-| Public & Auth (6) | `landing.html` · `login.html` (error summary + inline errors) · `register.html` (role chooser) · `employee-register.html` (guided profile-building flow) · `employer-register.html` (company & hiring flow) · `forgot-password.html` |
+| Public & Auth (10) | `landing.html` · `login.html` (error summary + inline errors; `?expired=1` shows the session-expired notice) · `register.html` (role chooser) · `employee-register.html` (guided profile-building flow) · `employer-register.html` (company & hiring flow) · `forgot-password.html` (reset-sent state) · `reset-password.html` (set-new-password) · `terms.html` + `privacy.html` (draft skeletons, OQ-029) · `404.html` |
 
 **Registration process:** `register.html` chooses the path. **Employee** (`employee-register.html`): Step 1 Account (only required step — validated with error summary + inline errors) → 2 Professional basics → 3 Skills & experience → 4 CV upload (ML suggestion, confirm-later) → 5 Preferences → Done with an Added/Skipped summary per step. **Employer** (`employer-register.html`): Step 1 Account (active instantly, explicitly no approval/payment proof) → 2 Company basics → 3 Hiring profile → 4 Contact & about → Done. Every step after the account has Back / **Skip this step** / Continue; skipped steps remain editable from the dashboard/profile/company pages, and the Done summary distinguishes Added vs Skipped based on whether the step was actually touched.
 | Employee (8) | `employee-dashboard.html` · `employee-profile.html` · `employee-upload-cv.html` · `employee-review-confirm.html` (ML suggestion) · `employee-cv-versions.html` · `employee-visibility-preferences.html` · `employee-support.html` · `employee-settings.html` |
@@ -55,6 +55,13 @@ Overflow rules demonstrated: global `box-sizing`, `min-width:0` on flex/grid chi
 - Upload limits: labelled "admin-configured" (value shown is illustrative).
 - Account deletion/export (OQ-020): confirmation pattern only, flagged as policy-pending.
 
+## Known gaps in this prototype (not redesigned here)
+
+- **Missing screens:** password-reset **confirm** (set-new-password) flow, reset-email-sent confirmation, Terms, Privacy, 404/not-found, and session-expired. The topbar notification bell has no notifications page. These are listed as suggestions in `design-suggestion.md` §2 with proposed routes; they do not exist as pages yet.
+- **Duplicated admin panels:** Subadmin (9) and Superadmin (10) pages overlap heavily (dashboard, users, categories/skills, prices, orders, audit, settings). They exist as separate files to review both permission scopes. In the React app these collapse into **one** permission-filtered `/admin/*` area (navigation/actions from `GET /auth/me`); the page split is a prototype review device, not the final information architecture.
+- **Registration wizards vs. phased backend:** the employee/employer wizards are the target UX. Backend delivery is phased: Phase 1 creates the account (and, for employers, the `EmployerProfile` shell) with an active login; profile basics/skills/CV/preferences steps map to Phase 3 employee endpoints, and company/hiring steps map to employer profile update endpoints. "Skip this step" in the wizard therefore never blocks account activation.
+- **Error codes:** prototype labels use the `E001`–`E501` taxonomy in `SAAS_UI_POLICY.md` §8. The backend does not emit E-codes yet (see alignment status there); porting must not hardcode prototype error strings as if they were API responses.
+
 ## Porting to React
 
-Each HTML page maps to a route/component (filenames above are a good route-name source: `/employee/*`, `/employer/*`, `/admin/*` with Subadmin filtered by backend permissions from `GET /auth/me`, `/tickets`). Reuse `wireframe.css` class patterns (`.btn.*`, `.badge.*`, `.card`, `.kpi`, `.tblwrap`, `.field/.inp`, `.seg`, `.switch`) as component variants. Replace all sample data with API responses; wire charts to real aggregates (values must match the tables beneath them). Never hardcode prices, categories, skills, upload limits or Razorpay refs — all API/admin driven.
+Each HTML page maps to a route/component (filenames above are a good route-name source: `/employee/*`, `/employer/*`, `/admin/*` with Subadmin filtered by backend permissions from `GET /auth/me`, `/tickets`). Reuse `wireframe.css` class patterns (`.btn.*`, `.badge.*`, `.card`, `.kpi`, `.tblwrap`, `.field/.inp`, `.seg`, `.switch`) as component variants. Extract shared shell/modals/toasts into components — they are duplicated verbatim in nearly every file (45 of 47 files carry the same payment/order modal), so copy-pasting pages would import that duplication and its internal jargon (see `design-suggestion.md` §4). Replace all sample data with API responses; wire charts to real aggregates (values must match the tables beneath them). Never hardcode prices, categories, skills, upload limits or Razorpay refs — all API/admin driven.

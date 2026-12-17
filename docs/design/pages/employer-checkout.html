@@ -49,7 +49,7 @@
       <a class="snav" href="employer-dashboard.html"><svg class="ic"><use href="#i-home"/></svg>Dashboard</a>
       <a class="snav" href="employer-candidate-search.html"><svg class="ic"><use href="#i-search"/></svg>Candidate search</a>
       <a class="snav" href="employer-cart.html" aria-current="page"><svg class="ic"><use href="#i-cart"/></svg>Cart <span class="cnt" data-cart-count>2</span></a>
-      <a class="snav" href="employer-my-purchases.html"><svg class="ic"><use href="#i-shield"/></svg>My purchases<span class="cnt">14</span></a>
+      <a class="snav" href="employer-my-purchases.html"><svg class="ic"><use href="#i-shield"/></svg>Purchased profiles<span class="cnt">14</span></a>
       <a class="snav" href="employer-orders-payments.html"><svg class="ic"><use href="#i-scroll"/></svg>Orders &amp; payments</a>
       <a class="snav" href="employer-download-history.html"><svg class="ic"><use href="#i-dl"/></svg>Download history</a>
       <div class="grp">Workspace</div>
@@ -63,25 +63,24 @@
     </aside><div class="main"><div class="top"><button class="iconbtn mobnav" data-menu aria-label="Open navigation"><svg class="ic"><use href="#i-menu"/></svg></button><span class="ttl" data-top-title>Checkout</span>
         <div class="search"><svg class="ic sm"><use href="#i-search"/></svg><input placeholder="Search candidates, orders…" aria-label="Search"><span class="cap ph">⌘K</span></div>
         <a class="iconbtn" aria-label="Cart, 2 items" href="employer-cart.html"><svg class="ic"><use href="#i-cart"/></svg></a>
-        <button class="iconbtn" aria-label="Notifications" data-toast="Payment confirmed for order #ORD-2081 (demo)"><svg class="ic"><use href="#i-bell"/></svg><span class="dot"></span></button>
         <span class="avatar" style="background:#0077B6">NL</span></div>
       <div class="page"><article class="screen on" data-screen="er-checkout" data-title="Checkout">
-          <div class="pagehead"><div><p class="crumb">Employer › Cart › <b>Checkout</b></p><h1>Checkout</h1><p class="sub">Order <b class="num">#ORD-2081</b> is created immutably on the server first, then Razorpay Checkout opens for exactly ₹2,500.</p></div></div>
+          <div class="pagehead"><div><p class="crumb">Employer › Cart › <b>Checkout</b></p><h1>Checkout</h1><p class="sub">Order <b class="num">#ORD-2081</b> is created first, then Razorpay Checkout opens for exactly ₹2,500.</p></div></div>
           <div class="grid g2">
             <div class="card"><h3>Paying with Razorpay</h3><p class="small mut" style="margin:8px 0 16px">You’ll be redirected to Razorpay’s secure checkout (cards, UPI, netbanking). Twodots never sees your card details or Razorpay secret.</p>
               <div class="stack small" style="gap:10px">
-                <div class="row"><span class="badge b-ok">Order created</span><span class="cap num">pay_… / order_… IDs server-side</span></div>
-                <div class="row"><span class="badge b-warn"><span class="cdot"></span> Awaiting payment</span><span class="cap">Client “success” alone never grants access</span></div>
-                <div class="row"><span class="badge b-neu">Entitlements</span><span class="cap">Created once, idempotently, after verification</span></div>
+                <div class="row"><span class="badge b-ok">Order created</span><span class="cap num">Secure checkout via Razorpay</span></div>
+                <div class="row"><span class="badge b-warn"><span class="cdot"></span> Awaiting payment</span><span class="cap">Access unlocks only after payment is confirmed</span></div>
+                <div class="row"><span class="badge b-neu">Purchased access</span><span class="cap">Unlocked once, after payment is verified</span></div>
               </div><div class="div"></div>
-              <p class="small mut">Payment states you may land on:</p>
-              <div class="row" style="margin-top:8px"><button class="btn sec sm" data-open-modal="m-payok">Paid ✓ demo</button><button class="btn sec sm" data-open-modal="m-payfail">Failed demo</button><button class="btn sec sm" data-toast="Verifying with Razorpay signature… please wait (demo)">Verifying…</button></div></div>
+              <p class="small mut">Payment states you may land on: <span class="proto-tag">Removed in production</span></p>
+              <div class="row" style="margin-top:8px"><button class="btn sec sm" data-open-modal="m-payok">Paid ✓ demo</button><button class="btn sec sm" data-open-modal="m-payfail">Failed demo</button><button class="btn sec sm" href="#payConfirming" id="verifyBtn">Verifying…</button><div class="impact" id="payConfirming" hidden style="margin-top:16px"><span class="proto-tag">Removed in production</span> <p class="small"><b style="color:var(--ink-900)">Confirming your payment…</b> — please do not pay again. Razorpay has received your payment; we are verifying it, which can take a few seconds. Order <span class="num">#ORD-2081</span> stays pending until verification completes.</p><div class="prog" style="margin-top:10px" role="progressbar" aria-label="Payment verification progress"><i style="width:65%"></i></div></div></div></div>
             <div class="card" style="background:var(--brand-50)"><h3>You’re paying</h3>
               <div class="spread" style="margin-top:14px"><span class="mut small">2 candidate profiles</span><b class="num">₹2,500</b></div>
               <div class="spread" style="margin-top:8px"><span class="mut small">Currency</span><b>INR</b></div>
               <div class="div"></div><p class="small mut">One-time purchase = <b style="color:var(--ink-900)">lifetime access</b> to each profile &amp; its current CV. No expiry, no repurchase.</p>
               <div class="div"></div><button class="btn pri w" data-open-modal="m-payok"><svg class="ic sm"><use href="#i-lock"/></svg> Continue to Razorpay · ₹2,500</button>
-              <p class="cap" style="margin-top:10px;text-align:center">Duplicate callbacks/webhooks cannot double-charge or double-grant.</p></div>
+              <p class="cap" style="margin-top:10px;text-align:center">You won't be charged twice for the same profiles.</p></div>
           </div>
         </article></div><div class="footbar"><span style="margin-left:auto" class="row"><a class="btn sec sm" href="employer-candidate-preview.html">Preview (locked)</a><a class="btn pri sm" href="employer-full-profile.html">Unlocked profile</a></span></div></div></div></div>
 <!-- ============ MODALS ============ -->
@@ -98,12 +97,12 @@
   <p class="cap" style="margin-top:14px">Charged but failed? <a href="#" onclick="return false">Open a payment ticket</a> with the Razorpay payment ID.</p></div></div>
 
 <div class="modal" id="m-order" hidden role="dialog" aria-modal="true" aria-labelledby="m-order-t"><div class="box wide">
-  <div class="spread"><div><h2 id="m-order-t" style="font-size:21px">Order #ORD-2081</h2><p class="cap">Immutable snapshot · prices as at purchase</p></div><button class="iconbtn" data-close-modal aria-label="Close"><svg class="ic"><use href="#i-x"/></svg></button></div>
-  <div class="div"></div><dl class="kv"><dt>Employer</dt><dd>Northwind Labs</dd><dt>Total</dt><dd class="num">₹2,500 (250,000 paise)</dd><dt>Payment</dt><dd><span class="badge b-ok">Paid · verified</span></dd><dt>Razorpay order</dt><dd class="num">order_9fK2x…</dd><dt>Razorpay payment</dt><dd class="num">pay_7Hq…</dd></dl>
-  <div class="div"></div><div class="tblwrap"><table style="min-width:480px"><thead><tr><th>Item</th><th>Category snapshot</th><th>Price version</th><th class="r">Amount</th></tr></thead><tbody>
-  <tr><td>Candidate IT-104</td><td>IT · WordPress</td><td class="num">v4</td><td class="r num">₹1,500</td></tr>
-  <tr><td>Candidate CA-031</td><td>CA</td><td class="num">v2</td><td class="r num">₹1,000</td></tr></tbody></table></div>
-  <p class="cap" style="margin-top:12px">Later price changes (e.g. WordPress v5) never alter this record.</p>
+  <div class="spread"><div><h2 id="m-order-t" style="font-size:21px">Order #ORD-2081</h2></div><button class="iconbtn" data-close-modal aria-label="Close"><svg class="ic"><use href="#i-x"/></svg></button></div>
+  <div class="div"></div><dl class="kv"><dt>Employer</dt><dd>Northwind Labs</dd><dt>Total</dt><dd class="num">₹2,500</dd><dt>Payment</dt><dd><span class="badge b-ok">Paid</span></dd></dl>
+  <div class="div"></div><div class="tblwrap"><table style="min-width:480px"><thead><tr><th>Item</th><th>Category</th><th class="r">Amount</th></tr></thead><tbody>
+  <tr><td>Candidate IT-104</td><td>IT · WordPress</td><td class="r num">₹1,500</td></tr>
+  <tr><td>Candidate CA-031</td><td>CA</td><td class="r num">₹1,000</td></tr></tbody></table></div>
+  <p class="cap" style="margin-top:12px">Prices on this receipt never change.</p>
   <div class="row" style="justify-content:flex-end;margin-top:16px"><button class="btn sec" data-close-modal>Close</button></div></div></div>
 
 <div class="modal" id="m-ticket" hidden role="dialog" aria-modal="true" aria-labelledby="m-ticket-t"><div class="box wide">
@@ -119,13 +118,13 @@
 <div class="modal" id="m-refund" hidden role="dialog" aria-modal="true" aria-labelledby="m-refund-t"><div class="box">
   <div class="spread"><h2 id="m-refund-t" style="font-size:21px">Record refund decision</h2><button class="iconbtn" data-close-modal aria-label="Close"><svg class="ic"><use href="#i-x"/></svg></button></div>
   <div class="impact" style="margin:14px 0"><p class="small"><b style="color:var(--ink-900)">Ticket #T-1055</b> · Order <span class="num">#ORD-2081</span> · Paid ₹2,500 on 2 Dec · Item in question: Candidate IT-104 — <b>₹1,500</b></p></div>
-  <div class="alert a-warn" style="margin-bottom:16px"><svg class="ic"><use href="#i-alert"/></svg><p class="small"><b>Manual &amp; audited (OBR-024).</b> This records your decision — it does <b>not</b> move money or revoke access by itself. Finance executes an approved refund in Razorpay; entitlement changes happen only from that audited record.</p></div>
+  <div class="alert a-warn" style="margin-bottom:16px"><svg class="ic"><use href="#i-alert"/></svg><p class="small"><b>Manual &amp; audited (OBR-024).</b> This records your decision — it does <b>not</b> move money or revoke access by itself. Finance executes an approved refund in Razorpay; access changes happen only from that audited record.</p></div>
   <form onsubmit="return false">
     <div class="field"><label>Decision</label><div class="stack" style="gap:10px">
       <label class="chk"><input type="radio" name="refd" checked><span><b style="color:var(--ink-900)">Approve refund of ₹1,500</b><br><span class="cap">Recorded for finance to execute in Razorpay. Access to Candidate IT-104 is revoked only via the refund record.</span></span></label>
       <label class="chk"><input type="radio" name="refd"><span><b style="color:var(--ink-900)">Reject refund</b><br><span class="cap">Access stays in place. Give a reason the employer can understand.</span></span></label>
     </div></div>
-    <div class="field"><label>Reason / evidence note <span class="req">*</span></label><textarea class="inp" placeholder="Required for audit — e.g. entitlement used on 2 Dec, CV downloaded once…"></textarea><p class="hint">Stored with your identity and timestamp in the audit log.</p></div>
+    <div class="field"><label>Reason / evidence note <span class="req">*</span></label><textarea class="inp" placeholder="Required for audit — e.g. profile purchased on 2 Dec, CV downloaded once…"></textarea><p class="hint">Stored with your identity and timestamp in the audit log.</p></div>
     <div class="row" style="justify-content:flex-end"><button class="btn sec" type="button" data-close-modal>Cancel</button><button class="btn pri" data-close-modal data-toast="Decision recorded &amp; audit-logged (demo)">Record decision</button></div></form></div></div>
 
 
@@ -174,6 +173,9 @@
 
 <div class="toast" id="toast" hidden role="status" aria-live="polite"><svg class="ic" style="color:var(--frost)"><use href="#i-check"/></svg><span id="toastMsg"></span><button class="iconbtn" style="background:transparent;border-color:rgba(255,255,255,.3);color:#fff;width:36px;height:36px" data-toast-close aria-label="Dismiss notification"><svg class="ic sm"><use href="#i-x"/></svg></button></div>
 
+<script>
+(function(){var b=document.getElementById("verifyBtn");if(b)b.addEventListener("click",function(){var p=document.getElementById("payConfirming");if(p){p.hidden=false;p.scrollIntoView({behavior:"smooth",block:"center"});}});})();
+</script>
 <script>
 (function(){"use strict";
 var $=function(s,c){return (c||document).querySelector(s)},$$=function(s,c){return Array.prototype.slice.call((c||document).querySelectorAll(s))};

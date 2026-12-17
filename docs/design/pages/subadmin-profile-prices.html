@@ -89,12 +89,12 @@
   <p class="cap" style="margin-top:14px">Charged but failed? <a href="#" onclick="return false">Open a payment ticket</a> with the Razorpay payment ID.</p></div></div>
 
 <div class="modal" id="m-order" hidden role="dialog" aria-modal="true" aria-labelledby="m-order-t"><div class="box wide">
-  <div class="spread"><div><h2 id="m-order-t" style="font-size:21px">Order #ORD-2081</h2><p class="cap">Immutable snapshot · prices as at purchase</p></div><button class="iconbtn" data-close-modal aria-label="Close"><svg class="ic"><use href="#i-x"/></svg></button></div>
-  <div class="div"></div><dl class="kv"><dt>Employer</dt><dd>Northwind Labs</dd><dt>Total</dt><dd class="num">₹2,500 (250,000 paise)</dd><dt>Payment</dt><dd><span class="badge b-ok">Paid · verified</span></dd><dt>Razorpay order</dt><dd class="num">order_9fK2x…</dd><dt>Razorpay payment</dt><dd class="num">pay_7Hq…</dd></dl>
+  <div class="spread"><div><h2 id="m-order-t" style="font-size:21px">Order #ORD-2081</h2></div><button class="iconbtn" data-close-modal aria-label="Close"><svg class="ic"><use href="#i-x"/></svg></button></div>
+  <div class="div"></div><dl class="kv"><dt>Employer</dt><dd>Northwind Labs</dd><dt>Total</dt><dd class="num">₹2,500</dd><dt>Payment</dt><dd><span class="badge b-ok">Paid</span></dd><dt>Razorpay order</dt><dd class="num">order_9fK2x…</dd><dt>Razorpay payment</dt><dd class="num">pay_7Hq…</dd></dl>
   <div class="div"></div><div class="tblwrap"><table style="min-width:480px"><thead><tr><th>Item</th><th>Category snapshot</th><th>Price version</th><th class="r">Amount</th></tr></thead><tbody>
   <tr><td>Candidate IT-104</td><td>IT · WordPress</td><td class="num">v4</td><td class="r num">₹1,500</td></tr>
   <tr><td>Candidate CA-031</td><td>CA</td><td class="num">v2</td><td class="r num">₹1,000</td></tr></tbody></table></div>
-  <p class="cap" style="margin-top:12px">Later price changes (e.g. WordPress v5) never alter this record.</p>
+  <p class="cap" style="margin-top:12px">Prices on this receipt never change.</p>
   <div class="row" style="justify-content:flex-end;margin-top:16px"><button class="btn sec" data-close-modal>Close</button></div></div></div>
 
 <div class="modal" id="m-ticket" hidden role="dialog" aria-modal="true" aria-labelledby="m-ticket-t"><div class="box wide">
@@ -110,13 +110,13 @@
 <div class="modal" id="m-refund" hidden role="dialog" aria-modal="true" aria-labelledby="m-refund-t"><div class="box">
   <div class="spread"><h2 id="m-refund-t" style="font-size:21px">Record refund decision</h2><button class="iconbtn" data-close-modal aria-label="Close"><svg class="ic"><use href="#i-x"/></svg></button></div>
   <div class="impact" style="margin:14px 0"><p class="small"><b style="color:var(--ink-900)">Ticket #T-1055</b> · Order <span class="num">#ORD-2081</span> · Paid ₹2,500 on 2 Dec · Item in question: Candidate IT-104 — <b>₹1,500</b></p></div>
-  <div class="alert a-warn" style="margin-bottom:16px"><svg class="ic"><use href="#i-alert"/></svg><p class="small"><b>Manual &amp; audited (OBR-024).</b> This records your decision — it does <b>not</b> move money or revoke access by itself. Finance executes an approved refund in Razorpay; entitlement changes happen only from that audited record.</p></div>
+  <div class="alert a-warn" style="margin-bottom:16px"><svg class="ic"><use href="#i-alert"/></svg><p class="small"><b>Manual &amp; audited (OBR-024).</b> This records your decision — it does <b>not</b> move money or revoke access by itself. Finance executes an approved refund in Razorpay; access changes happen only from that audited record.</p></div>
   <form onsubmit="return false">
     <div class="field"><label>Decision</label><div class="stack" style="gap:10px">
       <label class="chk"><input type="radio" name="refd" checked><span><b style="color:var(--ink-900)">Approve refund of ₹1,500</b><br><span class="cap">Recorded for finance to execute in Razorpay. Access to Candidate IT-104 is revoked only via the refund record.</span></span></label>
       <label class="chk"><input type="radio" name="refd"><span><b style="color:var(--ink-900)">Reject refund</b><br><span class="cap">Access stays in place. Give a reason the employer can understand.</span></span></label>
     </div></div>
-    <div class="field"><label>Reason / evidence note <span class="req">*</span></label><textarea class="inp" placeholder="Required for audit — e.g. entitlement used on 2 Dec, CV downloaded once…"></textarea><p class="hint">Stored with your identity and timestamp in the audit log.</p></div>
+    <div class="field"><label>Reason / evidence note <span class="req">*</span></label><textarea class="inp" placeholder="Required for audit — e.g. profile purchased on 2 Dec, CV downloaded once…"></textarea><p class="hint">Stored with your identity and timestamp in the audit log.</p></div>
     <div class="row" style="justify-content:flex-end"><button class="btn sec" type="button" data-close-modal>Cancel</button><button class="btn pri" data-close-modal data-toast="Decision recorded &amp; audit-logged (demo)">Record decision</button></div></form></div></div>
 
 

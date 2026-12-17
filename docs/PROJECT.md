@@ -382,6 +382,8 @@ The following details must be finalized before or during detailed implementation
 
 All open decisions are tracked in `docs/OPEN_QUESTIONS.md`. Undecided behavior must not be invented in code.
 
+The UX specification for these workflows is the hi-fi prototype in `docs/design/pages/` (tokens in `docs/design/DESIGN_SYSTEM.md`, patterns in `docs/design/SAAS_UI_POLICY.md`, inventory in `docs/design/WIREFRAME_GUIDE.md`). The prototype is **not** implemented code: the React client is still the Vite starter. Where the prototype shows interim behaviour for an open decision (e.g. anonymous preview labels for OQ-016, no ML confidence score for OQ-028), the open question — not the wireframe — decides the final behaviour. Proposed simplifications, missing screens, and plain-language fixes are recorded in `docs/design/design-suggestion.md`; that file changes no prototype page by itself.
+
 ---
 
 ## 11. Scope Governance
