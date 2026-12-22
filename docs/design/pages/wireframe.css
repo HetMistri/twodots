@@ -424,3 +424,8 @@ body.focusmode .top .avatar{margin-left:auto}
   .pubnav nav a{white-space:nowrap}
   .pubnav-acts{order:2;margin-left:auto}
 }
+
+/* segmented controls: never a wrapping pill blob in narrow fields */
+.seg{border-radius:14px}
+.field .seg{flex-direction:column;align-items:stretch;padding:5px}
+.field .seg button{text-align:left}

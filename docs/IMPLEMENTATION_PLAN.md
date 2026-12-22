@@ -92,6 +92,30 @@ Superseded gates: previous G2/G3/G6/G8 decisions about packages, QR/screenshot p
 - `AUTH_USER_MODEL` is set and a superuser can log into Django admin.
 - `/healthz` returns 200 and the Celery task completes.
 
+### Phase 0 remediation (2026-12-17)
+
+Phase 0 remediation pass completed; full audit in `docs/ENGINEERING_CONTEXT.md` §9.
+Summary:
+
+- FK `on_delete` corrections: `Subcategory.category` nullable with a custom
+  `on_delete` that deactivates (not deletes) referencing subcategories and
+  severs their FK; `ProfilePrice.category`/`subcategory` and the user FKs on
+  `SubadminProfile`, `EmployeeProfile`, `EmployerProfile` use `PROTECT`.
+- DB-level `CheckConstraint`s on `ProfilePrice` (scope type, positive price,
+  INR currency, scope/references consistency) and on
+  `EmployeeProfile.expected_salary_paise` (null or > 0).
+- Pagination: default 20, max 50 (`apps.core.pagination.TwodotsPagination`).
+- SimpleJWT removed (session auth only); `django-health-check` removed from
+  requirements; `default_app_config` removed; duplicate `/api/v1/healthz`
+  endpoint removed (only `/healthz` is canonical); `MEDIA_URL`/`MEDIA_ROOT`
+  removed; local `.env` synchronized with `.env.example`; 0-byte
+  `server/db.sqlite3` removed; migration header normalized.
+- `client/vercel.json` gained a `/healthz` rewrite.
+
+G1 decisions and OQ recommendations (OQ-015, OQ-022, OQ-023, OQ-029,
+OQ-031, permission catalogue, E-code mapping, design token ownership) are
+recorded in `docs/ENGINEERING_CONTEXT.md` §11-§14.
+
 ---
 
 ## 5. Phase 1 — Authentication, direct employer registration, permissions

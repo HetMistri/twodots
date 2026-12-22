@@ -253,7 +253,7 @@ Rules:
 - `client/Dockerfile` is for local parity; Vercel builds production frontend from source.
 - `server/Dockerfile` is the single production image for web and workers. Both Dockerfiles and Compose services select `server.settings.prod`; `manage.py` and tests use `dev`/`test`. Bare `server.settings` raises `ImproperlyConfigured` instead of silently falling back to development settings.
 - Celery beat runs a static schedule defined in `server/celery.py`; no database-backed scheduler dependency is installed.
-- Implementation status (2026-12-17): the tree above is the target layout. Implemented so far: `core`, `accounts`, `catalog`, `pricing` (Phase 0), plus `employees`/`employers` profile shells only (no endpoints yet). `discovery/` and `payments/` exist only as empty directories (no package, not in `INSTALLED_APPS`, no models/views/urls); `tickets`/`audit`/`ml` do not exist yet. No app has `services.py`, serializers, or views yet. On the client, only the Vite starter exists; the complete UX is currently specified by the prototype in `docs/design/pages/` (see `WIREFRAME_GUIDE.md`), which is not wired to any API or React code.
+- Implementation status (2026-12-17): the tree above is the target layout. Implemented so far: `core`, `accounts`, `catalog`, `pricing` (Phase 0), plus `employees`/`employers` profile shells only (no endpoints yet). Phase 0 remediation (2026-12-17) also added: `apps/core/pagination.py` (pagination default 20/max 50), removal of SimpleJWT (session auth only), removal of the duplicate `/api/v1/healthz` endpoint (only `/healthz` is canonical), `MEDIA_URL`/`MEDIA_ROOT` removal, DB-level `CheckConstraint`s on `ProfilePrice` and `EmployeeProfile.expected_salary_paise`, and the FK `on_delete` corrections described in §6.4. `discovery/` and `payments/` exist only as empty directories (no package, not in `INSTALLED_APPS`, no models/views/urls); `tickets`/`audit`/`ml` do not exist yet. No app has `services.py`, serializers, or views yet. On the client, only the Vite starter exists; the complete UX is currently specified by the prototype in `docs/design/pages/` (see `WIREFRAME_GUIDE.md`), which is not wired to any API or React code.
 - Each build context has a `.dockerignore` so local venvs, `.env` files, databases, and `node_modules` never enter images.
 
 ---
@@ -284,7 +284,7 @@ Invariants:
 - Email is the login identifier; no username column.
 - Only central permission-catalogue codenames may be assigned to groups through the application.
 
-**`accounts.SubadminProfile`** — optional metadata (`created_by`, notes).
+**`accounts.SubadminProfile`** — optional metadata (`created_by`, notes); `user` is `OneToOne(User)` with `on_delete=PROTECT`.
 
 ### 6.2 Employees
 
@@ -365,7 +365,18 @@ Invariants:
 - Price rows are immutable once published; corrections are new versions.
 - Precedence: subcategory prices override active category fallback prices (OBR-022). No profile-specific manual override exists.
 - Profiles with no resolvable active price cannot be added to a cart.
-- **Known code drift (Phase 0 scaffold, fix in Phase 2):** the current `catalog`/`pricing` models use `on_delete=CASCADE` on `Subcategory.category` and `ProfilePrice.category/subcategory`. The target behaviour above and in §§6.4–6.6 is deactivate-don't-delete for catalogue rows and `PROTECT` for price/order references. The scaffold must be corrected before catalogue/pricing admin APIs are built; do not rely on current cascade behaviour.
+- **Phase 0 remediation (2026-12-17) — resolved:** the scaffold drift is corrected.
+  - `Subcategory.category` is now nullable; deleting a `Category` deactivates
+    (not deletes) the `Subcategory` rows that referenced it
+    (`is_active=False`) and severs their `category` FK (set to `NULL`).
+  - `ProfilePrice.category` and `ProfilePrice.subcategory` use
+    `on_delete=PROTECT`.
+  - `SubadminProfile.user`, `EmployeeProfile.user`, and
+    `EmployerProfile.user` use `on_delete=PROTECT`.
+  - DB-level `CheckConstraint`s enforce `ProfilePrice` scope/price/currency
+    invariants and the `EmployeeProfile.expected_salary_paise`
+    (null or > 0) invariant.
+  Full details: `docs/ENGINEERING_CONTEXT.md` §8.
 
 ### 6.5 Cart
 
@@ -719,7 +730,7 @@ Base path `/api/v1`. JSON payloads only; file bytes never travel through the API
 
 - Session cookie + CSRF token (`X-CSRFToken`) for state-changing requests.
 - Razorpay webhook is CSRF-exempt but requires valid signature.
-- Cookies: `Secure`, `HttpOnly` for session, `SameSite=Lax`, domain `twodots.com`; CSRF origin `https://twodots.com`.
+- Cookies: `Secure`, `HttpOnly` for session, `SameSite=Lax`, domain `twodots.com`; CSRF origin `https://twodots.com`. The session cookie is `HttpOnly`; the CSRF cookie is intentionally **not** `HttpOnly` (the SPA reads it to send the `X-CSRFToken` header). Only `/healthz` is the canonical health endpoint (the duplicate `/api/v1/healthz` was removed).
 - Errors: `{"code": "machine_code", "message": "human text", "fields": {...}}`. The user-facing error taxonomy is defined in `docs/design/SAAS_UI_POLICY.md` §8 (specific input codes `E001`–`E401`; deliberately vague `E201` sign-in, `E202` account-may-exist, `E301` permission-denied, `E501` payment-failed). **Alignment status:** the implemented envelope currently returns DRF-style codes (`validation_error`, `not_found`, …); mapping backend responses to the E-code contract (public shape per §8, internal detail only in server logs) is a Phase 1 task — the prototype's E-code labels are not yet API behaviour.
 - Pagination: page-number, default 20, max 50.
 - Timestamps: ISO 8601 UTC.

@@ -178,3 +178,68 @@ All four previously tracked issues (see "Known remaining issues" items 1–4) ar
 - `docs/IMPLEMENTATION_PLAN.md` §16 item 5: clean-up completion noted.
 - `.env.example`: `ALLOW_CONSOLE_EMAIL=false` documented under Email.
 - This file: issues 1–4 marked resolved.
+
+## 2026-12-17 — Phase 0 remediation
+
+Scope: the A1-A11 drift audit follow-up. All applicable items were fixed;
+future-phase models/endpoints were explicitly not implemented.
+
+### Fixed in this pass
+
+1. **FK `on_delete` behavior (A1-1):** `Subcategory.category` is now
+   nullable with a custom `on_delete` (`deactivate_subcategories_on_category_delete`)
+   that deactivates (not deletes) referencing `Subcategory` rows
+   (`is_active=False`) and severs their `category` FK (set to `NULL`).
+2. **FK `on_delete=PROTECT`:** `ProfilePrice.category`, `ProfilePrice.subcategory`,
+   `SubadminProfile.user`, `EmployeeProfile.user`, `EmployerProfile.user`.
+3. **DB-level constraints (A9-3, partial):** `CheckConstraint`s on
+   `ProfilePrice` (scope_type valid; `price_paise > 0`; `currency = 'INR'`;
+   scope/references consistency) and on
+   `EmployeeProfile.expected_salary_paise`
+   (null or > 0).
+4. **Pagination (A6-2):** `apps.core.pagination.TwodotsPagination`
+   (default 20, max 50, `?page_size=` clamped to 50).
+5. **JWT removal (A8-1, E-15):** SimpleJWT removed from
+   `INSTALLED_APPS`, `DEFAULT_AUTHENTICATION_CLASSES`, settings
+   (`SIMPLE_JWT` block removed), and `server/requirements.txt`.
+6. **Dependency/config hygiene (A9-1, A9-2, E-14, E-17):** `django-health-check`
+   removed from requirements; `default_app_config` removed from
+   `apps/accounts/__init__.py` and `apps/core/__init__.py`.
+7. **Duplicate health endpoint (A7-2, E-13):** `/api/v1/healthz` route and
+   `ApiHealthzView` removed; `/healthz` is canonical; `client/vercel.json`
+   gained a `/healthz` rewrite.
+8. **Vestigial media settings (A9-3):** `MEDIA_URL`/`MEDIA_ROOT` removed
+   from `server/server/settings/base.py`.
+9. **Local `.env` sync (A9-4, E-18):** added `USE_LOCAL_CACHE`,
+   `CELERY_TASK_ALWAYS_EAGER`, `CSRF_TRUSTED_ORIGINS`, `ALLOW_CONSOLE_EMAIL`.
+10. **0-byte `server/db.sqlite3` removed (A9-5); accounts migration header
+    normalized to Django 6.1.4.
+
+### Tests
+
+- New `server/tests/test_phase0_remediation.py` (13 tests): subcategory
+  nullable + category-delete deactivation; `ProtectedError` for
+  `ProfilePrice` scope FKs and user FKs; DB constraint violations
+  (zero price, non-INR currency, scope/reference mismatch, zero salary);
+  pagination default/max; `/api/v1/healthz` now 404.
+- `test_api_healthz` removed; `test_subcategory_without_category_field_message_only`
+  replaced by `test_subcategory_without_category_is_valid` (category is
+  now nullable by design).
+
+### Verification (executed 2026-12-17)
+
+- `pytest` — **42 passed**.
+- `manage.py check` — no issues.
+- `makemigrations --check --dry-run` — no changes detected.
+- `ruff check apps server tests manage.py` — all checks passed.
+
+### Documentation updated
+
+- `docs/ENGINEERING_CONTEXT.md` — rewritten/updated (remediation audit,
+  known drift, Phase 1 readiness decisions, OQ decisions, task
+  prerequisites, AuditLog design, updated issue register).
+- `docs/ARCHITECTURE.md` — §6.4 resolved-behavior note; §11.1 cookie/CSRF
+  note; §5 implementation status; §6.1 SubadminProfile note.
+- `docs/IMPLEMENTATION_PLAN.md` — Phase 0 remediation subsection.
+- `docs/OPEN_QUESTIONS.md` — decision log entries (2026-12-17).
+- `client/vercel.json` — `/healthz` rewrite.

@@ -1,6 +1,7 @@
 from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.db import models
+from django.db.models import Q
 
 from apps.core.models import TimeStampedModel
 
@@ -20,7 +21,7 @@ class EmployeeProfile(TimeStampedModel):
 
     user = models.OneToOneField(
         settings.AUTH_USER_MODEL,
-        on_delete=models.CASCADE,
+        on_delete=models.PROTECT,
         related_name="employee_profile",
     )
     headline = models.CharField(max_length=255, blank=True)
@@ -37,6 +38,12 @@ class EmployeeProfile(TimeStampedModel):
 
     class Meta:
         db_table = "employees_employee_profile"
+        constraints = [
+            models.CheckConstraint(
+                condition=(Q(expected_salary_paise__isnull=True) | Q(expected_salary_paise__gt=0)),
+                name="employees_employeeprofile_salary_valid",
+            ),
+        ]
 
     def clean(self):
         if self.user_id and self.user.role != self.user.Role.EMPLOYEE:

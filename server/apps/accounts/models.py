@@ -83,7 +83,7 @@ class User(AbstractBaseUser, PermissionsMixin):
 
 
 class SubadminProfile(models.Model):
-    user = models.OneToOneField(User, on_delete=models.CASCADE, related_name="subadmin_profile")
+    user = models.OneToOneField(User, on_delete=models.PROTECT, related_name="subadmin_profile")
     created_by = models.ForeignKey(
         User,
         on_delete=models.PROTECT,

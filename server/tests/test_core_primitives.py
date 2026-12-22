@@ -77,12 +77,17 @@ def test_category_whitespace_name_rejected_by_clean():
 
 
 @pytest.mark.django_db
-def test_subcategory_without_category_field_message_only():
+def test_subcategory_without_category_is_valid():
+    # Subcategory.category is nullable since the Phase 0 remediation:
+    # deleting a Category deactivates (not deletes) referencing
+    # Subcategory rows, severing their category FK.
     from apps.catalog.models import Subcategory
 
-    with pytest.raises(ValidationError) as excinfo:
-        Subcategory(name="Backend", slug="backend-nocat").full_clean()
-    assert excinfo.value.message_dict["category"] == ["This field cannot be null."]
+    sub = Subcategory(name="Backend", slug="backend-nocat")
+    sub.full_clean()
+    sub.save()
+    sub.refresh_from_db()
+    assert sub.category is None
 
 
 @pytest.mark.django_db

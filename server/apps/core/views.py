@@ -35,12 +35,3 @@ class ApiRootView(APIView):
 
     def get(self, request):
         return Response({"detail": "Twodots API v1"})
-
-
-class ApiHealthzView(APIView):
-    permission_classes = [AllowAny]
-    authentication_classes = []
-
-    def get(self, request):
-        status_code, payload = healthz_payload()
-        return Response(payload, status=status_code)

@@ -67,7 +67,7 @@ document.addEventListener("click",function(e){
   var fb=e.target.closest("#filterBtn"); if(fb){var fl=$("[data-filters]"),sc2=$("[data-scrim]"); if(fl){fl.classList.toggle("open"); if(sc2)sc2.hidden=!fl.classList.contains("open");}}
   if(e.target.hasAttribute&&e.target.hasAttribute("data-scrim")){$$(".side.open,.filters.open").forEach(function(x){x.classList.remove("open")});e.target.hidden=true;}
   var seg=e.target.closest(".seg button,.tabs button"); if(seg&&!seg.disabled){$$("button",seg.parentElement).forEach(function(b){b.setAttribute("aria-selected","false")});seg.setAttribute("aria-selected","true");}
-  var add=e.target.closest("[data-addcart]"); if(add){add.textContent="In cart \u2713";add.classList.remove("pri");add.classList.add("sec");add.disabled=true;$$("[data-cart-count]").forEach(function(c){c.textContent=String(parseInt(c.textContent||"0",10)+1)});toast("Added to cart — price snapshotted server-side");}
+  var add=e.target.closest("[data-addcart]"); if(add){add.textContent="In cart \u2713";add.classList.remove("pri");add.classList.add("sec");add.disabled=true;$$("[data-cart-count]").forEach(function(c){c.textContent=String(parseInt(c.textContent||"0",10)+1)});toast("Added to cart — price saved");}
   var rm=e.target.closest("[data-remove-row]"); if(rm){var tr=rm.closest("tr");if(tr)tr.remove();toast("Removed from cart");}
   var om=e.target.closest("[data-open-modal]"); if(om){var m=document.getElementById(om.dataset.openModal);if(m){m.hidden=false;var f=m.querySelector("button,input,select,textarea");if(f)f.focus();}}
   var cm=e.target.closest("[data-close-modal]"); if(cm){var box=cm.closest(".modal");if(box)box.hidden=true;}
@@ -76,7 +76,7 @@ document.addEventListener("click",function(e){
   var tc=e.target.closest("[data-toast-close]"); if(tc)$("#toast").hidden=true;
 });
 document.addEventListener("keydown",function(e){if(e.key==="Escape"){$$(".modal").forEach(function(m){m.hidden=true});$$(".side.open,.filters.open").forEach(function(x){x.classList.remove("open")});var s=$("[data-scrim]");if(s)s.hidden=true;}});
-var dz=$("#dropzone"); if(dz)dz.addEventListener("click",function(){toast("File picker would open here — PDF/DOCX only, validated server-side")});
+var dz=$("#dropzone"); if(dz)dz.addEventListener("click",function(){toast("File picker would open here — PDF/DOCX only, checked when you upload")});
 })();
 </script>
 

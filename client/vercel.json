@@ -6,6 +6,10 @@
       "destination": "https://api-origin.twodots.com/api/:path*"
     },
     {
+      "source": "/healthz",
+      "destination": "https://api-origin.twodots.com/healthz"
+    },
+    {
       "source": "/(.*)",
       "destination": "/index.html"
     }

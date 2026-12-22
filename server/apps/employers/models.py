@@ -13,7 +13,7 @@ class EmployerProfile(TimeStampedModel):
 
     user = models.OneToOneField(
         settings.AUTH_USER_MODEL,
-        on_delete=models.CASCADE,
+        on_delete=models.PROTECT,
         related_name="employer_profile",
     )
     company_name = models.CharField(max_length=255)

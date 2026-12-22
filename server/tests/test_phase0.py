@@ -22,13 +22,6 @@ def test_healthz(client):
 
 
 @pytest.mark.django_db
-def test_api_healthz(client):
-    resp = client.get("/api/v1/healthz")
-    assert resp.status_code == 200
-    assert resp.json()["status"] == "ok"
-
-
-@pytest.mark.django_db
 def test_api_root(client):
     resp = client.get("/api/v1/")
     assert resp.status_code == 200

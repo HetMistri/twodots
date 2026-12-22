@@ -45,13 +45,13 @@
 <symbol id="i-ban" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m5.6 5.6 12.8 12.8"/></symbol>
 </defs></svg>
 <main class="pubwrap"><div class="stack">
-    <div class="card"><h2>Shared states &amp; component kit</h2><p class="small mut" style="margin-top:6px">Every panel reuses these. Build screens from them; never invent one-off patterns for empty/loading/error/locked.</p></div>
+    <div class="card"><h2>Shared states &amp; component kit</h2></div>
     <div class="grid g3">
       <div class="card"><h3>Loading — skeleton</h3><div class="stack" style="gap:10px;margin-top:14px" aria-label="Loading skeleton example">
         <div class="skel" style="height:18px;width:55%"></div><div class="skel" style="height:14px;width:85%"></div><div class="skel" style="height:14px;width:70%"></div>
-        <div class="skel" style="height:74px"></div><p class="cap">Cards/tables keep their shape while loading — no layout jump. Spinners only for short actions.</p></div></div>
+        <div class="skel" style="height:74px"></div></div></div>
       <div class="card"><h3>Empty</h3><div class="empty" style="padding:18px 6px"><div class="eic"><svg class="ic lg"><use href="#i-search"/></svg></div><h4>No candidates match</h4><p class="small mut" style="margin:6px 0 12px">Try removing a filter — hidden &amp; unpriced profiles won’t appear here.</p><button class="btn sec sm" data-toast="Filters cleared">Clear filters</button></div></div>
-      <div class="card"><h3>Error — inline + summary</h3><div class="alert a-err" style="margin-top:12px"><svg class="ic"><use href="#i-alert"/></svg><p class="small"><b>We couldn’t save.</b> Fix the highlighted fields and try again. Your other entries are kept.</p></div><p class="cap" style="margin-top:10px">Persist errors until dismissed; success/info auto-dismiss (5s).</p></div>
+      <div class="card"><h3>Error — inline + summary</h3><div class="alert a-err" style="margin-top:12px"><svg class="ic"><use href="#i-alert"/></svg><p class="small"><b>We couldn’t save.</b> Fix the highlighted fields and try again. Your other entries are kept.</p></div></div>
       <div class="card"><h3>Locked (privacy)</h3><div class="lockbox" style="margin-top:12px"><svg class="ic lg"><use href="#i-lock"/></svg><p class="small" style="margin-top:8px"><b style="color:var(--ink-900)">Contact &amp; CV after purchase</b><br>Empty state — no real data in DOM, ever.</p></div></div>
       <div class="card"><h3>Forbidden — 403</h3><div class="empty" style="padding:16px 6px"><div class="eic" style="background:var(--danger-bg);color:var(--danger-d)"><svg class="ic lg"><use href="#i-ban"/></svg></div><h4>You don’t have access</h4><p class="small mut" style="margin:6px 0 12px">This profile requires a purchase, or this section requires a permission you don’t hold.</p><button class="btn pri sm" data-toast="Back to dashboard">Go to dashboard</button></div></div>
       <div class="card"><h3>Toasts &amp; feedback</h3><div class="stack small" style="gap:10px;margin-top:12px">
@@ -60,13 +60,11 @@
         <button class="btn sec sm" data-toast="This is a toast — top-right desktop, bottom mobile">Fire a toast</button></div></div>
     </div>
     <div class="grid g2">
-      <div class="card"><h3>Buttons, badges, chips, inputs — the kit</h3><p class="small mut" style="margin:6px 0 14px">One filled primary per view-column; status always label + colour + icon.</p>
-        <div class="row" style="margin-bottom:14px"><button class="btn pri">Primary</button><button class="btn sec">Secondary</button><button class="btn ghost">Ghost</button><button class="btn dng">Danger</button><button class="btn pri" disabled>Disabled</button></div>
+      <div class="card"><h3>Buttons, badges, chips, inputs — the kit</h3><div class="row" style="margin-bottom:14px"><button class="btn pri">Primary</button><button class="btn sec">Secondary</button><button class="btn ghost">Ghost</button><button class="btn dng">Danger</button><button class="btn pri" disabled>Disabled</button></div>
         <div class="row" style="margin-bottom:14px"><span class="badge b-ok"><span class="cdot"></span>Paid</span><span class="badge b-warn"><span class="cdot"></span>Pending</span><span class="badge b-err">Failed</span><span class="badge b-info">Suggested by ML</span><span class="badge b-neu">Inactive</span><span class="badge b-brand">In cart</span></div>
         <div class="frow"><div class="field"><label>Label above field</label><input class="inp" placeholder="44px · 10px radius · focus ring #0096C7"></div>
         <div class="field"><label>With error</label><input class="inp bad" value="bad@" aria-invalid="true"><p class="err"><svg class="ic sm"><use href="#i-alert"/></svg> Message explains the fix.</p></div></div></div>
-      <div class="card"><h3>Modal &amp; drawer patterns</h3><p class="small mut" style="margin:6px 0 14px">Modal: ≤560px confirm / ≤760px form, radius 22px, focus-trapped, Esc closes, focus returns. Drawer: mobile filters &amp; nav.</p>
-        <div class="row"><button class="btn pri sm" data-open-modal="m-payok">Payment success modal</button><button class="btn sec sm" data-open-modal="m-payfail">Payment failed</button><button class="btn sec sm" data-open-modal="m-order">Order detail</button><button class="btn sec sm" data-open-modal="m-danger">Confirm dialog</button></div>
+      <div class="card"><h3>Modal &amp; drawer patterns</h3><div class="row"><button class="btn pri sm" data-open-modal="m-payok">Payment success modal</button><button class="btn sec sm" data-open-modal="m-payfail">Payment failed</button><button class="btn sec sm" data-open-modal="m-order">Order detail</button><button class="btn sec sm" data-open-modal="m-danger">Confirm dialog</button></div>
         <div class="div"></div><h4 style="margin-bottom:8px">Responsive contract (check at 375 / 768 / 1024 / 1280)</h4>
         <div class="stack small" style="gap:7px">
           <p>· Sidebar 264px → <b>off-canvas drawer ≤900px</b> (topbar keeps menu, search, cart, avatar).</p>
@@ -79,10 +77,10 @@
     <div class="grid g2">
       <div class="card"><h3>Zero results (filtered — not empty)</h3>
         <div class="empty" style="padding:18px 6px"><div class="eic"><svg class="ic lg"><use href="#i-search"/></svg></div><h4>No candidates match</h4><p class="small mut" style="margin:6px 0 12px">Your filters exclude everyone right now. Hidden and unpriced profiles never appear here.</p><button class="btn sec sm" data-toast="Filters cleared">Clear all filters</button></div>
-        <p class="cap">Distinct from Empty: the account has data — this filter combination has none. One reset action, filters listed as removable chips above the grid.</p></div>
+        </div>
       <div class="card"><h3>Session expired</h3>
         <div class="alert a-info" style="margin-top:12px"><svg class="ic"><use href="#i-lock"/></svg><p class="small"><b>Your session expired.</b> Log in again to continue — you'll return to where you were. Only work saved on the server is kept.</p></div>
-        <p class="cap" style="margin-top:10px">Shown by login when redirected with an expiry reason; never a silent failed submit that loses typed work.</p></div>
+        </div>
     </div>
     <div class="card"><div class="hd"><div><h3>Error message taxonomy — traceable, and vague where it matters</h3></div></div>
       <div class="grid g2">
@@ -104,8 +102,7 @@
           </div></div>
       </div>
       <div class="div"></div>
-      <p class="small mut">Pattern: error summary at top (`role="alert"`, focused on failed submit, each item links to its field) <b>plus</b> inline message under the field with the same code, `aria-invalid` + `aria-describedby` wired. Server logs carry the internal detail + request ID; the UI only ever shows the code and the safe message.</p>
-    </div>
+      </div>
     <div class="card"><h3>Typography &amp; spacing in use</h3>
       <div class="grid g3" style="margin-top:12px">
         <div><p class="cap" style="font-weight:700">DISPLAY / H1 — POPPINS 700</p><h1 style="font-size:30px">Page title 30/38</h1><p class="cap" style="margin-top:8px">H2 23 · H3 17 · H4 15 — sentence case, hierarchy by weight+size, never colour alone.</p></div>
@@ -118,7 +115,7 @@
 <div class="scrim" data-scrim hidden></div>
 <div class="modal" id="m-payok" hidden role="dialog" aria-modal="true" aria-labelledby="m-payok-t"><div class="box" style="text-align:center">
   <div class="eic" style="width:64px;height:64px;border-radius:50%;background:var(--success-bg);color:var(--success-d);display:grid;place-items:center;margin:0 auto 14px"><svg class="ic lg"><use href="#i-check"/></svg></div>
-  <h2 id="m-payok-t">Payment confirmed</h2><p class="small mut" style="margin:10px 0 18px">Order <b class="num">#ORD-2081</b> · ₹2,500 · Verified by Razorpay signature + webhook. <b style="color:var(--ink-900)">2 profiles unlocked — lifetime access.</b></p>
+  <h2 id="m-payok-t">Payment confirmed</h2><p class="small mut" style="margin:10px 0 18px">Order <b class="num">#ORD-2081</b> · ₹2,500 · Payment confirmed. <b style="color:var(--ink-900)">2 profiles unlocked — lifetime access.</b></p>
   <div class="row" style="justify-content:center"><button class="btn pri" data-close-modal data-toast="Opening unlocked profiles">View purchased profiles</button><button class="btn sec" data-close-modal>Done</button></div></div></div>
 
 <div class="modal" id="m-payfail" hidden role="dialog" aria-modal="true" aria-labelledby="m-payfail-t"><div class="box" style="text-align:center">
@@ -143,7 +140,7 @@
     <div class="field"><label>Topic</label><select class="inp"><option>General support</option><option>Refund request</option><option>Cancellation</option><option>Payment issue</option><option>Account update</option><option>Bug report</option></select></div>
     <div class="field"><label>Linked order (optional)</label><input class="inp num" placeholder="#ORD-…"></div></div>
     <div class="field"><label>Subject</label><input class="inp" placeholder="Short summary"></div>
-    <div class="field"><label>Details</label><textarea class="inp" placeholder="What happened? Include payment/order IDs, not card details."></textarea><p class="hint">Never paste full card numbers or secrets.</p></div>
+    <div class="field"><label>Details</label><textarea class="inp" placeholder="What happened? Include payment/order IDs, not card details."></textarea></div>
     <div class="row" style="justify-content:flex-end"><button class="btn sec" type="button" data-close-modal>Cancel</button><button class="btn pri" data-close-modal data-toast="Ticket #T-1056 created">Create ticket</button></div></form></div></div>
 
 <div class="modal" id="m-refund" hidden role="dialog" aria-modal="true" aria-labelledby="m-refund-t"><div class="box">
@@ -155,7 +152,7 @@
       <label class="chk"><input type="radio" name="refd" checked><span><b style="color:var(--ink-900)">Approve refund of ₹1,500</b><br><span class="cap">Recorded for finance to execute in Razorpay. Access to Candidate IT-104 is revoked only via the refund record.</span></span></label>
       <label class="chk"><input type="radio" name="refd"><span><b style="color:var(--ink-900)">Reject refund</b><br><span class="cap">Access stays in place. Give a reason the employer can understand.</span></span></label>
     </div></div>
-    <div class="field"><label>Reason / evidence note <span class="req">*</span></label><textarea class="inp" placeholder="Required for audit — e.g. profile purchased on 2 Dec, CV downloaded once…"></textarea><p class="hint">Stored with your identity and timestamp in the audit log.</p></div>
+    <div class="field"><label>Reason / evidence note <span class="req">*</span></label><textarea class="inp" placeholder="Required for audit — e.g. profile purchased on 2 Dec, CV downloaded once…"></textarea></div>
     <div class="row" style="justify-content:flex-end"><button class="btn sec" type="button" data-close-modal>Cancel</button><button class="btn pri" data-close-modal data-toast="Decision recorded &amp; audit-logged">Record decision</button></div></form></div></div>
 
 
@@ -165,7 +162,7 @@
   <form onsubmit="return false"><div class="frow">
     <div class="field"><label>Category</label><select class="inp"><option>IT</option><option>CA</option><option selected>Law</option></select></div>
     <div class="field"><label>Subcategory</label><select class="inp"><option selected>Corporate</option><option>— Category fallback —</option></select></div></div>
-    <div class="frow"><div class="field"><label>Price (INR)</label><input class="inp num" value="1800" inputmode="numeric"><p class="hint">Stored as integer paise server-side.</p></div>
+    <div class="frow"><div class="field"><label>Price (INR)</label><input class="inp num" value="1800" inputmode="numeric"></div>
     <div class="field"><label>Effective from</label><input class="inp" type="date" value="2027-01-01"></div></div>
     <div class="alert a-info" style="margin-bottom:16px"><svg class="ic"><use href="#i-eye"/></svg><p class="small"><b>Preview:</b> this will apply to <b>486 confirmed WordPress profiles</b> from the effective date. Existing orders, payments and purchases keep their snapshot — nothing historical changes.</p></div>
     <label class="chk" style="margin-bottom:16px"><input type="checkbox" checked> Activate immediately on effective date</label>
@@ -179,11 +176,11 @@
     <div class="row" style="justify-content:flex-end"><button class="btn sec" type="button" data-close-modal>Cancel</button><button class="btn pri" data-close-modal data-toast="Category created — audited">Create category</button></div></form></div></div>
 
 <div class="modal" id="m-group" hidden role="dialog" aria-modal="true" aria-labelledby="m-group-t"><div class="box">
-  <div class="spread"><div style="flex:1;min-width:0"><h2 id="m-group-t" style="font-size:21px">Create permission group</h2><p class="cap">Step 1 of 2 — name it and pick a starting template. Step 2 (in the editor) sets exact permissions.</p></div><button class="iconbtn" data-close-modal aria-label="Close"><svg class="ic"><use href="#i-x"/></svg></button></div>
+  <div class="spread"><div style="flex:1;min-width:0"><h2 id="m-group-t" style="font-size:21px">Create permission group</h2></div><button class="iconbtn" data-close-modal aria-label="Close"><svg class="ic"><use href="#i-x"/></svg></button></div>
   <form onsubmit="return false" style="margin-top:16px">
     <div class="field"><label for="ng-name">Group name <span class="req">*</span></label><input id="ng-name" class="inp" placeholder="e.g. Support — Weekend"></div>
     <div class="field"><label for="ng-desc">What is this group for?</label><input id="ng-desc" class="inp" placeholder="One line shown to admins choosing groups…"></div>
-    <div class="field"><label for="ng-tmpl">Start from template</label><select id="ng-tmpl" class="inp"><option>Support Ops — tickets + read users/orders</option><option>Finance Read — orders &amp; payments (view-only)</option><option>Pricing Manager — profile prices + audit</option><option>Catalogue Ops — categories &amp; skills + tickets</option><option>Blank — no permissions</option></select><p class="hint">Templates only pre-tick boxes in the editor — review every permission (especially amber/red) before saving.</p></div>
+    <div class="field"><label for="ng-tmpl">Start from template</label><select id="ng-tmpl" class="inp"><option>Support Ops — tickets + read users/orders</option><option>Finance Read — orders &amp; payments (view-only)</option><option>Pricing Manager — profile prices + audit</option><option>Catalogue Ops — categories &amp; skills + tickets</option><option>Blank — no permissions</option></select></div>
     <label class="chk" style="margin-bottom:16px"><input type="checkbox" checked> <span>It starts with <b>no members</b> — assign people afterwards in Subadmin accounts.</span></label>
     <div class="row" style="justify-content:flex-end"><button class="btn sec" type="button" data-close-modal>Cancel</button><button class="btn pri" data-close-modal data-toast="Group created from template — now set permissions in the editor">Create group &amp; set permissions</button></div></form></div></div>
 
@@ -214,7 +211,7 @@ document.addEventListener("click",function(e){
   var fb=e.target.closest("#filterBtn"); if(fb){var fl=$("[data-filters]"),sc2=$("[data-scrim]"); if(fl){fl.classList.toggle("open"); if(sc2)sc2.hidden=!fl.classList.contains("open");}}
   if(e.target.hasAttribute&&e.target.hasAttribute("data-scrim")){$$(".side.open,.filters.open").forEach(function(x){x.classList.remove("open")});e.target.hidden=true;}
   var seg=e.target.closest(".seg button,.tabs button"); if(seg&&!seg.disabled){$$("button",seg.parentElement).forEach(function(b){b.setAttribute("aria-selected","false")});seg.setAttribute("aria-selected","true");}
-  var add=e.target.closest("[data-addcart]"); if(add){add.textContent="In cart \u2713";add.classList.remove("pri");add.classList.add("sec");add.disabled=true;$$("[data-cart-count]").forEach(function(c){c.textContent=String(parseInt(c.textContent||"0",10)+1)});toast("Added to cart — price snapshotted server-side");}
+  var add=e.target.closest("[data-addcart]"); if(add){add.textContent="In cart \u2713";add.classList.remove("pri");add.classList.add("sec");add.disabled=true;$$("[data-cart-count]").forEach(function(c){c.textContent=String(parseInt(c.textContent||"0",10)+1)});toast("Added to cart — price saved");}
   var rm=e.target.closest("[data-remove-row]"); if(rm){var tr=rm.closest("tr");if(tr)tr.remove();toast("Removed from cart");}
   var om=e.target.closest("[data-open-modal]"); if(om){var m=document.getElementById(om.dataset.openModal);if(m){m.hidden=false;var f=m.querySelector("button,input,select,textarea");if(f)f.focus();}}
   var cm=e.target.closest("[data-close-modal]"); if(cm){var box=cm.closest(".modal");if(box)box.hidden=true;}
@@ -223,7 +220,7 @@ document.addEventListener("click",function(e){
   var tc=e.target.closest("[data-toast-close]"); if(tc)$("#toast").hidden=true;
 });
 document.addEventListener("keydown",function(e){if(e.key==="Escape"){$$(".modal").forEach(function(m){m.hidden=true});$$(".side.open,.filters.open").forEach(function(x){x.classList.remove("open")});var s=$("[data-scrim]");if(s)s.hidden=true;}});
-var dz=$("#dropzone"); if(dz)dz.addEventListener("click",function(){toast("File picker would open here — PDF/DOCX only, validated server-side")});
+var dz=$("#dropzone"); if(dz)dz.addEventListener("click",function(){toast("File picker would open here — PDF/DOCX only, checked when you upload")});
 })();
 </script>
 

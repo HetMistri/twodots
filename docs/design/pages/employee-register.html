@@ -48,28 +48,26 @@
   <aside class="authside">
     <a class="logo" href="landing.html"><span class="logo-mark">2·</span>Twodots</a>
     <h1>Build your profile as you sign up</h1>
-    <p style="color:var(--mist);font-size:14px;max-width:36ch;line-height:1.6">A guided 5-step setup — account first, then the good stuff. Every step after the account can be skipped and finished later.</p>
-    <ol class="reglist"><li data-reglist="0"><span class="n">1</span><div><b>Account</b><span>Name, email, password — the only required step</span></div></li><li data-reglist="1"><span class="n">2</span><div><b>Professional basics</b><span>Headline, location, job status</span></div></li><li data-reglist="2"><span class="n">3</span><div><b>Skills & experience</b><span>What employers filter on</span></div></li><li data-reglist="3"><span class="n">4</span><div><b>Your CV</b><span>ML extracts & suggests a category — you confirm</span></div></li><li data-reglist="4"><span class="n">5</span><div><b>Preferences</b><span>Visibility, locations, notice period</span></div></li><li data-reglist="5"><span class="n">6</span><div><b>Done</b><span>Pick up where you skipped, anytime</span></div></li></ol>
+    <ol class="reglist"><li data-reglist="0"><span class="n">1</span><div><b>Account</b></div></li><li data-reglist="1"><span class="n">2</span><div><b>Professional basics</b></div></li><li data-reglist="2"><span class="n">3</span><div><b>Skills & experience</b></div></li><li data-reglist="3"><span class="n">4</span><div><b>Your CV</b></div></li><li data-reglist="4"><span class="n">5</span><div><b>Preferences</b></div></li><li data-reglist="5"><span class="n">6</span><div><b>Done</b></div></li></ol>
     <p class="cap" style="margin-top:auto;color:var(--frost)">Free for employees · Nothing goes live until you confirm it · Contact & CV stay purchase-locked</p>
   </aside>
   <main class="authmain">
     <a class="logo authmoblogo" href="landing.html" style="color:var(--ink-900)"><span class="logo-mark">2·</span>Twodots</a>
     <div class="authbackrow spread"><a href="landing.html" class="small" style="font-weight:700;text-decoration:none">← Back to home</a><span class="small mut">Already have an account? <a href="login.html" style="font-weight:700">Log in</a></span></div>
     <div class="card">
-      <div class="spread"><div><h2 id="wizTitle" style="font-size:24px">Employee registration</h2><p class="cap" id="wizStepLabel">Step 1 of 5</p></div><span class="badge b-brand" id="wizBadge">Required</span></div>
+      <div class="spread"><div><h2 id="wizTitle" style="font-size:24px">Employee registration</h2><p class="cap" id="wizStepLabel">Step 1 of 5</p></div></div>
       <div class="prog" style="margin:14px 0 20px" role="progressbar" aria-label="Registration progress" aria-valuemin="0" aria-valuemax="100"><i id="wizProg" style="width:16%"></i></div>
       <div class="errsum" id="wizErr" hidden role="alert" tabindex="-1"><h4><svg class="ic sm"><use href="#i-alert"/></svg> There is a problem</h4><div id="wizErrLinks" class="small"></div></div>
       <form onsubmit="return false">
 
         <section class="reg-step" data-step="0">
           <h3 style="margin-bottom:4px">Create your employee account</h3>
-          <p class="small mut" style="margin-bottom:16px">This is the only required step. Everything after it can be skipped and finished anytime from your dashboard.</p>
           <div class="frow">
             <div class="field"><label for="e-name">Full name <span class="req">*</span></label><input id="e-name" data-required class="inp" autocomplete="name" placeholder="e.g. Priya Sharma"><p class="err" id="err-e-name" hidden></p></div>
             <div class="field"><label for="e-email">Email address <span class="req">*</span></label><input id="e-email" data-required type="email" class="inp" autocomplete="email" placeholder="you@example.com"><p class="err" id="err-e-email" hidden></p></div>
           </div>
           <div class="frow">
-            <div class="field"><label for="e-pass">Password <span class="req">*</span></label><input id="e-pass" data-required type="password" class="inp" autocomplete="new-password" placeholder="8+ characters"><p class="err" id="err-e-pass" hidden></p><p class="hint">Use a unique password — paste and password managers are allowed.</p></div>
+            <div class="field"><label for="e-pass">Password <span class="req">*</span></label><input id="e-pass" data-required type="password" class="inp" autocomplete="new-password" placeholder="8+ characters"><p class="err" id="err-e-pass" hidden></p></div>
             <div class="field"><label for="e-pass2">Confirm password <span class="req">*</span></label><input id="e-pass2" data-required data-match="e-pass" type="password" class="inp" autocomplete="new-password" placeholder="Repeat it"><p class="err" id="err-e-pass2" hidden></p></div>
           </div>
           <label class="chk"><input id="e-terms" data-required type="checkbox"> I agree to the Terms and Privacy Policy, including CV processing for extraction &amp; categorisation. <span class="req">*</span></label>
@@ -77,8 +75,7 @@
         </section>
 
         <section class="reg-step" data-step="1" hidden>
-          <div class="spread"><h3>Professional basics</h3><span class="badge b-info">Optional</span></div>
-          <p class="small mut" style="margin:4px 0 16px">Two minutes now saves typing later — or skip and do it from My Profile. Nothing here is verified yet; you can edit it all anytime.</p>
+          <div class="spread"><h3>Professional basics</h3></div>
           <div class="frow">
             <div class="field"><label for="e-headline">Headline</label><input id="e-headline" class="inp" placeholder="e.g. Frontend Developer · WordPress"></div>
             <div class="field"><label for="e-loc">Location</label><input id="e-loc" class="inp" placeholder="City, state"></div>
@@ -92,8 +89,7 @@
         </section>
 
         <section class="reg-step" data-step="2" hidden>
-          <div class="spread"><h3>Skills &amp; experience</h3><span class="badge b-info">Optional</span></div>
-          <p class="small mut" style="margin:4px 0 16px">Employers filter on skills and experience. Add what you have — CV scan (next step) can suggest more for your review.</p>
+          <div class="spread"><h3>Skills &amp; experience</h3></div>
           <div class="field"><label for="e-skill">Your skills</label>
             <div class="row" style="margin-bottom:8px"><span class="chip">React <button type="button" aria-label="Remove React"><svg class="ic sm"><use href="#i-x"/></svg></button></span><span class="chip">WordPress <button type="button" aria-label="Remove WordPress"><svg class="ic sm"><use href="#i-x"/></svg></button></span></div>
             <input id="e-skill" class="inp" placeholder="Type a skill, then Continue — picked from the admin skill list"></div>
@@ -108,8 +104,7 @@
         </section>
 
         <section class="reg-step" data-step="3" hidden>
-          <div class="spread"><h3>Your CV</h3><span class="badge b-info">Optional</span></div>
-          <p class="small mut" style="margin:4px 0 16px">Upload now and our AI will extract your details and <b>suggest a category</b> — you'll review and confirm before anything goes live. Skip and upload anytime.</p>
+          <div class="spread"><h3>Your CV</h3></div>
           <div class="drop" id="dropzone" tabindex="0" role="button" aria-label="Upload CV: choose a PDF or DOCX file">
             <svg class="ic" style="color:var(--brand-600);width:32px;height:32px"><use href="#i-up"/></svg>
             <h4 style="margin-top:8px">Drag &amp; drop your CV here</h4>
@@ -119,10 +114,9 @@
         </section>
 
         <section class="reg-step" data-step="4" hidden>
-          <div class="spread"><h3>Preferences</h3><span class="badge b-info">Optional</span></div>
-          <p class="small mut" style="margin:4px 0 16px">Defaults are sensible and changeable anytime. Visibility controls discoverability — contact &amp; CV stay purchase-locked regardless.</p>
+          <div class="spread"><h3>Preferences</h3></div>
           <div class="stack" style="gap:14px;margin-bottom:16px">
-            <div class="spread"><div><b style="color:var(--ink-900)">Discoverable in search</b><p class="cap">Only confirmed, visible profiles appear to employers.</p></div><span class="switch"><input type="checkbox" checked aria-label="Discoverable in search"><span class="tr"></span></span></div>
+            <div class="spread"><div><b style="color:var(--ink-900)">Shown in search</b><p class="cap">Only confirmed profiles appear to employers.</p></div><span class="switch"><input type="checkbox" checked aria-label="Shown in search"><span class="tr"></span></span></div>
             <div class="spread"><div><b style="color:var(--ink-900)">Show exact location</b><p class="cap">Otherwise employers see city/state only.</p></div><span class="switch"><input type="checkbox" aria-label="Show exact location"><span class="tr"></span></span></div>
           </div>
           <div class="frow">
@@ -133,7 +127,6 @@
 
         <section class="reg-step" data-step="5" hidden>
           <h3 style="margin-bottom:4px">You're in.</h3>
-          <p class="small mut" style="margin-bottom:16px">Your account is created. Skipped steps stay editable anytime — your dashboard tracks profile completeness.</p>
           <div class="stack small" style="gap:10px;margin-bottom:18px">
             <div class="spread"><span><svg class="ic sm" style="vertical-align:-3px;color:var(--success-d)"><use href="#i-check"/></svg> Account created</span><span class="badge b-ok">Active</span></div>
             <div class="spread"><span>Professional basics (step 2)</span><span class="badge b-ok" data-sum="1">Added</span></div>
@@ -141,7 +134,7 @@
             <div class="spread"><span>CV uploaded — ML review pending</span><span class="badge b-ok" data-sum="3">Added</span></div>
             <div class="spread"><span>Preferences (step 5)</span><span class="badge b-ok" data-sum="4">Added</span></div>
           </div>
-          <div class="alert a-info" style="margin-bottom:18px"><svg class="ic"><use href="#i-eye"/></svg><p class="small"><b>Nothing is live until you confirm.</b> If you uploaded a CV, review the ML suggestion first — only your confirmed details become effective.</p></div>
+          <div class="alert a-info" style="margin-bottom:18px"><svg class="ic"><use href="#i-eye"/></svg><p class="small"><b>Review your AI suggestion</b> — employers can only find you after you confirm.</p></div>
           <div class="row"><a class="btn pri" href="employee-dashboard.html">Go to employee dashboard</a><a class="btn sec" href="employee-review-confirm.html">Review ML suggestion</a></div>
           <p class="small" style="margin-top:14px">Prefer later? <a href="employee-profile.html" style="font-weight:700">Complete your profile anytime →</a></p>
         </section>
@@ -149,7 +142,7 @@
       </form>
       <div class="wizfoot" id="wizFoot">
         <button type="button" class="btn ghost" id="wizBack" hidden>← Back</button>
-        <span class="right"><button type="button" class="btn ghost" id="wizSkip">Skip this step</button><button type="button" class="btn pri" id="wizNext">Continue</button></span>
+        <span class="right"><button type="button" class="btn ghost" id="wizSkip">Do this later</button><button type="button" class="btn pri" id="wizNext">Continue</button></span>
       </div>
     </div>
     <p class="cap" style="margin-top:14px;text-align:center;max-width:56ch">We process your CV only for extraction &amp; categorisation. Suggestions are never applied or priced until you confirm them.</p>
@@ -166,7 +159,7 @@ document.addEventListener("click",function(e){
   var fb=e.target.closest("#filterBtn"); if(fb){var fl=$("[data-filters]"),sc2=$("[data-scrim]"); if(fl){fl.classList.toggle("open"); if(sc2)sc2.hidden=!fl.classList.contains("open");}}
   if(e.target.hasAttribute&&e.target.hasAttribute("data-scrim")){$$(".side.open,.filters.open").forEach(function(x){x.classList.remove("open")});e.target.hidden=true;}
   var seg=e.target.closest(".seg button,.tabs button"); if(seg&&!seg.disabled){$$("button",seg.parentElement).forEach(function(b){b.setAttribute("aria-selected","false")});seg.setAttribute("aria-selected","true");}
-  var add=e.target.closest("[data-addcart]"); if(add){add.textContent="In cart \u2713";add.classList.remove("pri");add.classList.add("sec");add.disabled=true;$$("[data-cart-count]").forEach(function(c){c.textContent=String(parseInt(c.textContent||"0",10)+1)});toast("Added to cart — price snapshotted server-side");}
+  var add=e.target.closest("[data-addcart]"); if(add){add.textContent="In cart \u2713";add.classList.remove("pri");add.classList.add("sec");add.disabled=true;$$("[data-cart-count]").forEach(function(c){c.textContent=String(parseInt(c.textContent||"0",10)+1)});toast("Added to cart — price saved");}
   var rm=e.target.closest("[data-remove-row]"); if(rm){var tr=rm.closest("tr");if(tr)tr.remove();toast("Removed from cart");}
   var om=e.target.closest("[data-open-modal]"); if(om){var m=document.getElementById(om.dataset.openModal);if(m){m.hidden=false;var f=m.querySelector("button,input,select,textarea");if(f)f.focus();}}
   var cm=e.target.closest("[data-close-modal]"); if(cm){var box=cm.closest(".modal");if(box)box.hidden=true;}
@@ -175,7 +168,7 @@ document.addEventListener("click",function(e){
   var tc=e.target.closest("[data-toast-close]"); if(tc)$("#toast").hidden=true;
 });
 document.addEventListener("keydown",function(e){if(e.key==="Escape"){$$(".modal").forEach(function(m){m.hidden=true});$$(".side.open,.filters.open").forEach(function(x){x.classList.remove("open")});var s=$("[data-scrim]");if(s)s.hidden=true;}});
-var dz=$("#dropzone"); if(dz)dz.addEventListener("click",function(){toast("File picker would open here — PDF/DOCX only, validated server-side")});
+var dz=$("#dropzone"); if(dz)dz.addEventListener("click",function(){toast("File picker would open here — PDF/DOCX only, checked when you upload")});
 })();
 </script>
 
@@ -184,7 +177,7 @@ var dz=$("#dropzone"); if(dz)dz.addEventListener("click",function(){toast("File 
   var steps=[].slice.call(document.querySelectorAll(".reg-step"));
   var idx=0, skipped={}, touched={}, total=steps.length-1; /* last section is the Done screen */
   var back=document.getElementById("wizBack"), skip=document.getElementById("wizSkip"), next=document.getElementById("wizNext");
-  var prog=document.getElementById("wizProg"), label=document.getElementById("wizStepLabel"), badge=document.getElementById("wizBadge"), err=document.getElementById("wizErr"), errLinks=document.getElementById("wizErrLinks");
+  var prog=document.getElementById("wizProg"), label=document.getElementById("wizStepLabel"),  err=document.getElementById("wizErr"), errLinks=document.getElementById("wizErrLinks");
   function show(n,focus){
     idx=Math.max(0,Math.min(n,steps.length-1));
     steps.forEach(function(s,i){s.hidden=i!==idx;});
@@ -193,10 +186,8 @@ var dz=$("#dropzone"); if(dz)dz.addEventListener("click",function(){toast("File 
     document.getElementById("wizFoot").style.display=done?"none":"flex";
     prog.style.width=((idx+1)/steps.length*100)+"%";
     label.textContent=done?"All set":"Step "+(idx+1)+" of "+total;
-    badge.textContent=idx===0?"Required":done?"Complete":"Optional — skippable";
-    badge.className="badge "+(idx===0?"b-brand":done?"b-ok":"b-info");
     document.querySelectorAll("[data-reglist]").forEach(function(li){var i=+li.dataset.reglist;li.classList.toggle("now",i===idx);li.classList.toggle("done",i<idx||done);});
-    if(done){document.querySelectorAll("[data-sum]").forEach(function(el){var s=+el.dataset.sum;var wasSkipped=!!skipped[s]||!touched[s];el.textContent=wasSkipped?"Skipped":"Added";el.className="badge "+(wasSkipped?"b-neu":"b-ok");});}
+    if(done){document.querySelectorAll("[data-sum]").forEach(function(el){var s=+el.dataset.sum;var wasSkipped=!!skipped[s]||!touched[s];el.textContent=wasSkipped?"Later":"Added";el.className="badge "+(wasSkipped?"b-neu":"b-ok");});}
     err.hidden=true;
     var h=steps[idx].querySelector("h3"); if(h&&focus!==false){h.setAttribute("tabindex","-1");h.focus({preventScroll:true});}
     window.scrollTo({top:0,behavior:"smooth"});
