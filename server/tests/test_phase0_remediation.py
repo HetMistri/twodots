@@ -28,6 +28,7 @@ def _now():
 # deletes) the referencing Subcategory rows.
 # ---------------------------------------------------------------------------
 
+
 @pytest.mark.django_db
 def test_subcategory_category_is_nullable():
     sub = Subcategory(name="Standalone", slug="standalone-sub")
@@ -57,6 +58,7 @@ def test_delete_category_deactivates_subcategories():
 # ---------------------------------------------------------------------------
 # ProfilePrice scope FKs use PROTECT.
 # ---------------------------------------------------------------------------
+
 
 @pytest.mark.django_db
 def test_delete_category_with_profile_price_is_protected():
@@ -91,6 +93,7 @@ def test_delete_subcategory_with_profile_price_is_protected():
 # User FKs on profile models use PROTECT.
 # ---------------------------------------------------------------------------
 
+
 @pytest.mark.django_db
 def test_delete_user_with_employee_profile_is_protected():
     User = get_user_model()
@@ -106,7 +109,10 @@ def test_delete_user_with_employee_profile_is_protected():
 def test_delete_user_with_subadmin_profile_is_protected():
     User = get_user_model()
     user = User.objects.create_user(
-        email="sub-pp@example.com", password="Pass12345!", full_name="Sub", role="subadmin"
+        email="sub-pp@example.com",
+        password="Pass12345!",
+        full_name="Sub",
+        role="subadmin",
     )
     from apps.accounts.models import SubadminProfile
 
@@ -120,6 +126,7 @@ def test_delete_user_with_subadmin_profile_is_protected():
 # These are enforced at the database level (defense in depth), so they are
 # tested by saving invalid data without full_clean().
 # ---------------------------------------------------------------------------
+
 
 @pytest.mark.django_db
 def test_profile_price_rejects_zero_price():
@@ -190,6 +197,7 @@ def test_employee_profile_rejects_zero_salary():
 # Pagination: default 20, max 50.
 # ---------------------------------------------------------------------------
 
+
 def test_pagination_defaults():
     p = TwodotsPagination()
     assert p.page_size == 20
@@ -212,6 +220,7 @@ def test_pagination_page_size_query_clamped_to_max():
 # ---------------------------------------------------------------------------
 # Duplicate /api/v1/healthz endpoint has been removed; /healthz is canonical.
 # ---------------------------------------------------------------------------
+
 
 @pytest.mark.django_db
 def test_api_v1_healthz_removed():

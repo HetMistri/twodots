@@ -10,6 +10,7 @@ There is intentionally no implicit default. Importing the bare package would
 otherwise silently fall back to development settings (``DEBUG=True``) in a
 deployed container, so it fails loudly instead.
 """
+
 import os
 
 from django.core.exceptions import ImproperlyConfigured

@@ -3,6 +3,7 @@ Base Django settings for Twodots.
 
 Environment-driven configuration using django-environ.
 """
+
 from pathlib import Path
 
 import environ
@@ -29,6 +30,7 @@ env = environ.Env(
     RAZORPAY_WEBHOOK_SECRET=(str, ""),
     ML_MODEL_NAME=(str, "sentence-transformers/all-MiniLM-L6-v2"),
     ML_MODEL_CACHE_DIR=(str, "/tmp/opencode/huggingface"),
+    FRONTEND_URL=(str, "http://localhost:5173"),
     EMAIL_URL=(str, "console://"),
     SUPPORT_EMAIL=(str, "support@twodots.com"),
 )
@@ -56,6 +58,7 @@ INSTALLED_APPS = [
     "axes",
     # Local
     "apps.core",
+    "apps.audit",
     "apps.accounts",
     "apps.catalog",
     "apps.pricing",
@@ -73,6 +76,7 @@ MIDDLEWARE = [
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
     "axes.middleware.AxesMiddleware",
+    "apps.core.middleware.IdleTimeoutMiddleware",
 ]
 
 ROOT_URLCONF = "server.urls"
@@ -168,6 +172,8 @@ CSRF_COOKIE_SAMESITE = "Lax"
 SESSION_COOKIE_SECURE = not DEBUG
 SESSION_COOKIE_HTTPONLY = True
 SESSION_COOKIE_SAMESITE = "Lax"
+SESSION_COOKIE_AGE = 7 * 24 * 60 * 60  # 7 days (OQ-031)
+SESSION_SAVE_EVERY_REQUEST = True  # sliding expiry
 
 CELERY_BROKER_URL = env("CELERY_BROKER_URL")
 CELERY_RESULT_BACKEND = env("CELERY_RESULT_BACKEND")
@@ -223,6 +229,7 @@ RAZORPAY_WEBHOOK_SECRET = env("RAZORPAY_WEBHOOK_SECRET")
 ML_MODEL_NAME = env("ML_MODEL_NAME")
 ML_MODEL_CACHE_DIR = env("ML_MODEL_CACHE_DIR")
 SUPPORT_EMAIL = env("SUPPORT_EMAIL")
+FRONTEND_URL = env("FRONTEND_URL")
 
 # Email: default to console backend for local dev (Django 6.1 MAILERS setting).
 DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", default=SUPPORT_EMAIL)
@@ -255,7 +262,11 @@ LOGGING = {
     "root": {"handlers": ["console"], "level": "INFO"},
     "loggers": {
         "django": {"handlers": ["console"], "level": "INFO", "propagate": False},
-        "django.request": {"handlers": ["console"], "level": "WARNING", "propagate": False},
+        "django.request": {
+            "handlers": ["console"],
+            "level": "WARNING",
+            "propagate": False,
+        },
         "twodots": {
             "handlers": ["console"],
             "level": "DEBUG" if DEBUG else "INFO",

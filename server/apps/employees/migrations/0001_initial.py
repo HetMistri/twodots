@@ -6,7 +6,6 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     initial = True
 
     dependencies = [
@@ -15,22 +14,54 @@ class Migration(migrations.Migration):
 
     operations = [
         migrations.CreateModel(
-            name='EmployeeProfile',
+            name="EmployeeProfile",
             fields=[
-                ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
-                ('created_at', models.DateTimeField(auto_now_add=True)),
-                ('updated_at', models.DateTimeField(auto_now=True)),
-                ('headline', models.CharField(blank=True, max_length=255)),
-                ('summary', models.TextField(blank=True)),
-                ('city', models.CharField(blank=True, max_length=100)),
-                ('country', models.CharField(blank=True, max_length=100)),
-                ('experience_months', models.PositiveIntegerField(blank=True, null=True)),
-                ('expected_salary_paise', models.PositiveBigIntegerField(blank=True, null=True)),
-                ('job_status', models.CharField(choices=[('looking', 'Looking'), ('open_to_better', 'Open to better opportunities'), ('not_looking', 'Not looking')], default='looking', max_length=20)),
-                ('user', models.OneToOneField(on_delete=django.db.models.deletion.CASCADE, related_name='employee_profile', to=settings.AUTH_USER_MODEL)),
+                (
+                    "id",
+                    models.BigAutoField(
+                        auto_created=True,
+                        primary_key=True,
+                        serialize=False,
+                        verbose_name="ID",
+                    ),
+                ),
+                ("created_at", models.DateTimeField(auto_now_add=True)),
+                ("updated_at", models.DateTimeField(auto_now=True)),
+                ("headline", models.CharField(blank=True, max_length=255)),
+                ("summary", models.TextField(blank=True)),
+                ("city", models.CharField(blank=True, max_length=100)),
+                ("country", models.CharField(blank=True, max_length=100)),
+                (
+                    "experience_months",
+                    models.PositiveIntegerField(blank=True, null=True),
+                ),
+                (
+                    "expected_salary_paise",
+                    models.PositiveBigIntegerField(blank=True, null=True),
+                ),
+                (
+                    "job_status",
+                    models.CharField(
+                        choices=[
+                            ("looking", "Looking"),
+                            ("open_to_better", "Open to better opportunities"),
+                            ("not_looking", "Not looking"),
+                        ],
+                        default="looking",
+                        max_length=20,
+                    ),
+                ),
+                (
+                    "user",
+                    models.OneToOneField(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name="employee_profile",
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
             ],
             options={
-                'db_table': 'employees_employee_profile',
+                "db_table": "employees_employee_profile",
             },
         ),
     ]

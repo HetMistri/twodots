@@ -92,6 +92,20 @@ Obtain approval before:
 - Introducing paid services or costly infrastructure.
 - Making decisions with significant legal, privacy, or security implications.
 
+### 2.3 Decision Boundaries
+
+| Decision type | Expected behavior |
+|---|---|
+| Routine implementation choice (internal structure, naming, local patterns) | Agent decides independently |
+| Low-risk refactoring | Agent decides, provided approved scope/behavior preserved |
+| Database schema implementation | Follow approved architecture and constraints |
+| New database architecture | Approval required |
+| Payment/pricing/cart business rules | Approval required |
+| Security/auth architecture changes | Approval required |
+| Destructive operations | Explicit approval required |
+
+Do not escalate routine technical decisions to the user; do not treat product/business decisions as technical defaults.
+
 When approval is needed, explain:
 
 1. The decision.
@@ -192,6 +206,8 @@ The pre-trained model choice and self-hosted approach are recorded in `docs/OPEN
 
 Do not change approved product behavior based on personal assumptions.
 
+Payment model (approved, D21-D27 amendment 2026-12-14): direct employer registration with no payment/admin approval; all payments via Razorpay checkout; the earlier UPI-QR/screenshot/manual-verification workflow is superseded and must not be implemented. See docs/OPEN_QUESTIONS.md §2.2 and docs/PROJECT.md §7. If any document conflicts with this, treat Razorpay model as authoritative and flag the conflict.
+
 ---
 
 ## 5. Technology and Architecture Discipline
@@ -245,6 +261,14 @@ Before major technical decisions:
 - Avoid duplicating authoritative backend business rules.
 - Follow the approved design system and UI policies.
 
+### Documentation & Dependency Verification (Context7)
+
+- Use Context7 MCP for current docs whenever working with frameworks, libraries, SDKs, APIs, CLI tools, or cloud services (e.g. Django, DRF, React, TypeScript, Docker, PostgreSQL, Razorpay).
+- Do not rely on remembered API signatures when current docs are available.
+- Verify version compatibility against actually installed dependencies (requirements/lockfiles).
+- Prefer official docs over tutorials.
+- If Context7 unavailable, say what was not checked.
+
 Do not introduce complexity merely to make the architecture appear enterprise-grade.
 
 ---
@@ -295,8 +319,8 @@ Use it when:
 3. Never invent Graphify commands, file locations, or capabilities.
 4. Use actual source code to verify important graph findings.
 5. Treat graph information as potentially stale.
-6. Refresh or regenerate the graph when significant structural changes make the existing graph outdated.
-7. Do not regenerate it after every minor code change.
+6. Refresh or regenerate the graph when significant structural changes make the existing graph outdated. Regenerate only when structural changes materially invalidate existing relationship information.
+7. Do not regenerate it after every minor code change. Do not regenerate merely because a task touches multiple files.
 8. Do not explore the entire graph when a focused module-level investigation is sufficient.
 9. Never treat Graphify output as a replacement for reading source code.
 10. Do not make architectural decisions solely from graph metrics or generated relationships.
@@ -339,33 +363,54 @@ Tools and skills supplement engineering judgment. They do not override project r
 
 ## 8. Agent Delegation
 
-The primary agent owns the final result.
+The primary agent owns the final result. In OpenCode this is `@orchestrator`
+(`.opencode/agents/orchestrator.md`, the project `default_agent`): a non-editing
+execution controller that owns intake → discovery → analysis → specification →
+approval gate → implementation → verification → audit → integration. Specialists
+(`@scout`, `@architect`, `@designer`, `@debugger`, `@coder`, `@tester`, `@reviewer`)
+execute bounded roles and report back; they do not delegate to each other.
+`@tester` is test-and-report (test files only — never fixes production code);
+`@reviewer` judges security properties, not implementation patterns.
 
-Delegate selectively when independent work provides a clear benefit.
+Delegate selectively when independent work provides a clear benefit. Every
+STANDARD+ delegation uses a task contract: `id, objective, inputs, allowed_files,
+forbidden scope, dependencies, invariants, acceptance criteria, verification
+commands, required output`. One writer per file at a time; parallel implementation
+only with approved specs and disjoint write sets. Repository-specific claims
+require `@scout` evidence (`file:line`); incomplete discovery marks the decision
+unverified. Failure routing: unknown cause → `@debugger`; missing context →
+`@scout`; contract ambiguity → `@architect`; UI ambiguity → `@designer`. Never
+blind-retry an unchanged failing task.
 
-Suitable tasks include:
+Suitable delegated work:
 
 - Independent codebase analysis.
 - Security reviews.
-- Test-case generation.
+- Test generation.
 - Documentation audits.
-- Focused technical research.
-- Independent implementation reviews.
+- Focused research.
+- Implementation reviews.
 
-Delegation rules:
+Orchestrator responsibilities:
 
-- Provide precise tasks and relevant context.
-- Avoid overlapping assignments without justification.
-- Avoid excessive agent creation.
-- Do not assume delegated findings are correct.
-- Review important findings and code changes.
-- Resolve conflicting recommendations.
-- Verify delegated implementations.
-- Keep integration, testing, and final quality under primary-agent control.
+| Responsibility | Description |
+|---|---|
+| Task decomposition | Break work into independently verifiable units |
+| Agent selection | Use the smallest suitable set of agents |
+| Context management | Pass only relevant files and findings, with `file:line` citations |
+| Scheduling | Parallelize only independent work |
+| File ownership | Prevent concurrent writes to the same file |
+| Approval | Stop before consequential unapproved decisions |
+| Failure handling | Route failures to the correct specialist |
+| Integration | Reconcile outputs and resolve contradictions |
+| Final verification | Verify the integrated result, not just individual outputs |
 
-Do not delegate trivial work.
+Rules:
 
-Never delegate consequential decisions that require user approval.
+- The orchestrator agent file (`.opencode/agents/orchestrator.md`) is the authoritative execution spec; this section does not restate tool-invocation syntax — follow the actual OpenCode tool schema at runtime.
+- Every STANDARD+ delegation uses the task contract defined above; specialists report to the orchestrator and never delegate to each other.
+- An agent reporting success does NOT mean the task is verified — the orchestrator must independently assess acceptance criteria against actual evidence (diff, executed commands) before marking complete.
+- Never delegate trivial tasks or consequential decisions requiring user approval.
 
 ---
 
@@ -483,6 +528,10 @@ Security is a core requirement because Twodots stores personal information, CVs,
 - Avoid public or predictable private-file URLs.
 - Validate authorization before every download.
 - Prevent sensitive data leakage through APIs, logs, errors, and metadata.
+- Authorization must be checked on EVERY protected access path (API responses, CV download, search/preview surfaces, admin/support tooling, exports), not just serializers.
+- Private-file storage temporary/extraction artifacts must be deleted after use and never retained in predictable locations.
+- No CV/contact data in Celery/background-job payloads, task results, error-tracking (Sentry etc.) payloads, analytics, or logs — pass IDs/references only.
+- Audit-log integrity: append-only from application code; modification restricted to break-glass/audited admin action; tampering must be detectable.
 
 ### 10.4 Payment Security
 
@@ -496,6 +545,7 @@ Security is a core requirement because Twodots stores personal information, CVs,
 - Keep Razorpay secrets server-side.
 - Audit payment-related operations.
 - Verify order identity, amount, currency, and payment status before fulfillment.
+- Webhook replay AND out-of-order events must be handled: the state machine must not regress a confirmed payment on a stale/failed event arriving late; events keyed by provider event/payment id.
 
 ### 10.5 ML and Resume Data Handling
 
@@ -519,6 +569,9 @@ Security is a core requirement because Twodots stores personal information, CVs,
 - Never execute uploaded files.
 - Restrict access to CVs, ticket attachments, and other private files.
 - Consider malware scanning where appropriate.
+- Delete temporary upload/extraction files promptly after processing/failure.
+- Restrict temp dir permissions.
+- Never leave CV-derived files in web-served or shared temp locations.
 
 ### 10.7 Secrets and Configuration
 
@@ -553,6 +606,9 @@ Rules:
 - Use appropriate database constraints.
 - Represent money using integer paise and `INR`.
 - Never use floating-point arithmetic for monetary values.
+- Race conditions at checkout and entitlement creation are in-scope hazards: concurrent duplicate checkout attempts, simultaneous webhook+checkout-return fulfillment, double cart-add — the same payment/entitlement must be created exactly once.
+- Webhook ordering: handle out-of-order and repeated events idempotently; fulfillment triggered only from verified terminal success state; later/earlier non-terminal events must not undo or duplicate it.
+- Row locking (`select_for_update`) only where a named concurrency invariant requires it — state the invariant; uniqueness constraints backstop application-level idempotency.
 
 ---
 

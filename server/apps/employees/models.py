@@ -38,6 +38,10 @@ class EmployeeProfile(TimeStampedModel):
 
     class Meta:
         db_table = "employees_employee_profile"
+        permissions = [
+            ("view_employees", "Can view employee records"),
+            ("manage_employees", "Can edit/deactivate employee accounts"),
+        ]
         constraints = [
             models.CheckConstraint(
                 condition=(Q(expected_salary_paise__isnull=True) | Q(expected_salary_paise__gt=0)),

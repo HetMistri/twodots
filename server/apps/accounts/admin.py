@@ -7,7 +7,14 @@ from .models import SubadminProfile, User
 @admin.register(User)
 class UserAdmin(DjangoUserAdmin):
     ordering = ("email",)
-    list_display = ("email", "full_name", "role", "is_active", "is_staff", "date_joined")
+    list_display = (
+        "email",
+        "full_name",
+        "role",
+        "is_active",
+        "is_staff",
+        "date_joined",
+    )
     list_filter = ("role", "is_active", "is_staff")
     search_fields = ("email", "full_name", "phone")
     fieldsets = (

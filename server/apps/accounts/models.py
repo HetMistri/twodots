@@ -1,4 +1,9 @@
-from django.contrib.auth.models import AbstractBaseUser, BaseUserManager, PermissionsMixin
+from django.conf import settings
+from django.contrib.auth.models import (
+    AbstractBaseUser,
+    BaseUserManager,
+    PermissionsMixin,
+)
 from django.db import models
 from django.utils import timezone
 
@@ -64,6 +69,10 @@ class User(AbstractBaseUser, PermissionsMixin):
             models.Index(fields=["email"], name="user_email_idx"),
             models.Index(fields=["role", "is_active"], name="user_role_active_idx"),
         ]
+        permissions = [
+            ("manage_subadmins", "Can create/edit Subadmin accounts and assignments"),
+            ("manage_permission_groups", "Can create/edit permission groups"),
+        ]
 
     def save(self, *args, **kwargs):
         if self.email:
@@ -106,3 +115,28 @@ class SubadminProfile(models.Model):
 
     def __str__(self):
         return f"SubadminProfile({self.user_id})"
+
+
+class PasswordResetToken(models.Model):
+    """Single-use, expiring token for password reset."""
+
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="reset_tokens",
+    )
+    token_hash = models.CharField(max_length=128, unique=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    expires_at = models.DateTimeField()
+    used_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        db_table = "accounts_password_reset_token"
+        indexes = [
+            models.Index(fields=["user", "expires_at"], name="reset_token_user_exp_idx"),
+        ]
+
+    def is_valid(self):
+        from django.utils import timezone
+
+        return self.used_at is None and timezone.now() <= self.expires_at

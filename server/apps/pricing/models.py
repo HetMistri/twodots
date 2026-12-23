@@ -39,6 +39,9 @@ class ProfilePrice(TimeStampedModel):
 
     class Meta:
         db_table = "pricing_profileprice"
+        permissions = [
+            ("manage_profile_prices", "Can create/update profile prices"),
+        ]
         constraints = [
             models.CheckConstraint(
                 condition=Q(scope_type__in=["category", "subcategory"]),

@@ -2,6 +2,7 @@ from django.conf import settings
 from django.db import connections
 from django.db.utils import InterfaceError, OperationalError
 from django.http import JsonResponse
+from rest_framework import exceptions, status
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -35,3 +36,17 @@ class ApiRootView(APIView):
 
     def get(self, request):
         return Response({"detail": "Twodots API v1"})
+
+
+
+class TwodotsAPIView(APIView):
+    """APIView that keeps 401 for unauthenticated requests (no coercion to 403)."""
+
+    def handle_exception(self, exc):
+        response = super().handle_exception(exc)
+        if (
+            isinstance(exc, (exceptions.NotAuthenticated, exceptions.AuthenticationFailed))
+            and response is not None
+        ):
+            response.status_code = status.HTTP_401_UNAUTHORIZED
+        return response

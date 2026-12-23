@@ -13,9 +13,7 @@ for _name in ["DATABASE_URL", "ALLOWED_HOSTS"]:
 # The local Compose stack sets ALLOW_CONSOLE_EMAIL=true explicitly; a real
 # deployment must set EMAIL_URL to an SMTP URL instead.
 _email_url = env("EMAIL_URL", default="")
-if not _email_url.startswith("smtp") and not env.bool(
-    "ALLOW_CONSOLE_EMAIL", default=False
-):
+if not _email_url.startswith("smtp") and not env.bool("ALLOW_CONSOLE_EMAIL", default=False):
     raise ValueError(
         "EMAIL_URL must be an SMTP URL in production "
         "(or set ALLOW_CONSOLE_EMAIL=true for local-only stacks)"
@@ -23,7 +21,7 @@ if not _email_url.startswith("smtp") and not env.bool(
 
 # Keep cross-origin off unless explicitly configured for a known deployment.
 CORS_ALLOWED_ORIGINS = env.list("CORS_ALLOWED_ORIGINS", default=[])
-CSRF_TRUSTED_ORIGINS = env.list("CSRF_TRUSTED_ORIGINS", default=[])
+CSRF_TRUSTED_ORIGINS = env.list("CSRF_TRUSTED_ORIGINS", default=[]) or CORS_ALLOWED_ORIGINS
 
 SECURE_SSL_REDIRECT = env.bool("SECURE_SSL_REDIRECT", default=True)
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")

@@ -3,6 +3,7 @@ import logging
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db import IntegrityError
 from rest_framework import status
+from rest_framework.exceptions import AuthenticationFailed, NotAuthenticated, PermissionDenied
 from rest_framework.response import Response
 from rest_framework.views import exception_handler
 
@@ -87,6 +88,12 @@ def custom_exception_handler(exc, context):
     """Wrap DRF/Django errors in the standard {"error": {...}} envelope."""
     response = exception_handler(exc, context)
     if response is not None:
+        # Map auth/permission failures to the public E-code taxonomy without
+        # leaking account/permission state.
+        if isinstance(exc, (AuthenticationFailed, NotAuthenticated)):
+            exc.default_code = "E201"
+        elif isinstance(exc, PermissionDenied):
+            exc.default_code = "E301"
         detail = response.data
         response.data = _error_body(exc, detail)
         return response
@@ -119,6 +126,11 @@ def custom_exception_handler(exc, context):
 
     logger.error("Unhandled exception: %s", exc, exc_info=True)
     return Response(
-        {"error": {"code": "internal_server_error", "message": "An unexpected error occurred."}},
+        {
+            "error": {
+                "code": "internal_server_error",
+                "message": "An unexpected error occurred.",
+            }
+        },
         status=status.HTTP_500_INTERNAL_SERVER_ERROR,
     )

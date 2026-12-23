@@ -26,9 +26,27 @@ class Command(BaseCommand):
                 "DevPass123!",
                 {"is_staff": True, "is_superuser": True},
             ),
-            ("subadmin@twodots.local", "Dev Subadmin", User.Role.SUBADMIN, "DevPass123!", {}),
-            ("demo.employee@twodots.local", "Demo Employee", User.Role.EMPLOYEE, "DevPass123!", {}),
-            ("demo.employer@twodots.local", "Demo Employer", User.Role.EMPLOYER, "DevPass123!", {}),
+            (
+                "subadmin@twodots.local",
+                "Dev Subadmin",
+                User.Role.SUBADMIN,
+                "DevPass123!",
+                {},
+            ),
+            (
+                "demo.employee@twodots.local",
+                "Demo Employee",
+                User.Role.EMPLOYEE,
+                "DevPass123!",
+                {},
+            ),
+            (
+                "demo.employer@twodots.local",
+                "Demo Employer",
+                User.Role.EMPLOYER,
+                "DevPass123!",
+                {},
+            ),
         ]
         users = {}
         for email, full_name, role, password, extra in user_specs:

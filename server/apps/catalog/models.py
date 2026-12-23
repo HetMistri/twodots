@@ -23,6 +23,9 @@ class Category(TimeStampedModel):
     class Meta:
         ordering = ["name"]
         db_table = "catalog_category"
+        permissions = [
+            ("manage_categories", "Can manage categories, subcategories, skills"),
+        ]
 
     def clean(self):
         _check_name(self.name)

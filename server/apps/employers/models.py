@@ -27,6 +27,10 @@ class EmployerProfile(TimeStampedModel):
 
     class Meta:
         db_table = "employers_employer_profile"
+        permissions = [
+            ("view_employers", "Can view employer records"),
+            ("manage_employers", "Can edit/deactivate employer accounts"),
+        ]
 
     def clean(self):
         if self.user_id and self.user.role != self.user.Role.EMPLOYER:

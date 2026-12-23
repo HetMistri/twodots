@@ -6,7 +6,6 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
         ("catalog", "0002_alter_subcategory_category"),
         ("pricing", "0001_initial"),
