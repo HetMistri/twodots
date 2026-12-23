@@ -1,10 +1,7 @@
 import hashlib
 
-from django.conf import settings
 from django.contrib.auth.password_validation import validate_password
 from django.db import transaction
-from django.utils.encoding import force_bytes
-from django.utils.http import urlsafe_base64_encode
 from rest_framework import status, viewsets
 from rest_framework.exceptions import AuthenticationFailed
 from rest_framework.permissions import AllowAny, IsAuthenticated
@@ -15,6 +12,7 @@ from apps.accounts import services
 from apps.accounts.models import SubadminProfile, User
 from apps.accounts.serializers import (
     ChangePasswordSerializer,
+    EmailOTPVerifySerializer,
     LoginSerializer,
     MeSerializer,
     PasswordResetConfirmSerializer,
@@ -57,18 +55,8 @@ class RegisterEmployeeView(TwodotsAPIView):
         ser.is_valid(raise_exception=True)
         data = ser.validated_data
         email = data["email"].lower().strip()
-        if User.objects.filter(email=email).exists():
-            return Response(
-                {
-                    "error": {
-                        "code": "E202",
-                        "message": (
-                            "If an account exists for this email, you will receive next steps."
-                        ),
-                    }
-                },
-                status=status.HTTP_200_OK,
-            )
+        # Enumeration-safe: identical response whether the email is new or already
+        # registered. Account creation is never confirmed in the body.
         user = services.register_employee(
             full_name=data["full_name"],
             email=email,
@@ -77,21 +65,21 @@ class RegisterEmployeeView(TwodotsAPIView):
             city=data.get("city", ""),
             phone=data.get("phone", ""),
         )
-        if user is None:
-            return Response(
-                {
-                    "error": {
-                        "code": "E202",
-                        "message": (
-                            "If an account exists for this email, you will receive next steps."
-                        ),
-                    }
-                },
-                status=status.HTTP_200_OK,
+        if user is not None:
+            raw_otp = services.create_email_otp(
+                email=email, purpose="registration", user=user
+            )
+            services.send_otp_email(email=email, otp=raw_otp, purpose="registration")
+            record_audit(
+                actor=user,
+                action="account.email_otp_sent",
+                target_type="user",
+                target_id=user.id,
+                metadata={"purpose": "registration"},
             )
         return Response(
-            {"user": MeSerializer(user).data, "permissions": services.get_user_permissions(user)},
-            status=status.HTTP_201_CREATED,
+            {"detail": "If an account exists for this email, you will receive next steps."},
+            status=status.HTTP_200_OK,
         )
 
 
@@ -105,18 +93,8 @@ class RegisterEmployerView(TwodotsAPIView):
         ser.is_valid(raise_exception=True)
         data = ser.validated_data
         email = data["email"].lower().strip()
-        if User.objects.filter(email=email).exists():
-            return Response(
-                {
-                    "error": {
-                        "code": "E202",
-                        "message": (
-                            "If an account exists for this email, you will receive next steps."
-                        ),
-                    }
-                },
-                status=status.HTTP_200_OK,
-            )
+        # Enumeration-safe: identical response whether the email is new or already
+        # registered. Account creation is never confirmed in the body.
         user = services.register_employer(
             full_name=data["full_name"],
             email=email,
@@ -127,21 +105,21 @@ class RegisterEmployerView(TwodotsAPIView):
             phone=data.get("phone", ""),
             contact_email=data.get("contact_email", ""),
         )
-        if user is None:
-            return Response(
-                {
-                    "error": {
-                        "code": "E202",
-                        "message": (
-                            "If an account exists for this email, you will receive next steps."
-                        ),
-                    }
-                },
-                status=status.HTTP_200_OK,
+        if user is not None:
+            raw_otp = services.create_email_otp(
+                email=email, purpose="registration", user=user
+            )
+            services.send_otp_email(email=email, otp=raw_otp, purpose="registration")
+            record_audit(
+                actor=user,
+                action="account.email_otp_sent",
+                target_type="user",
+                target_id=user.id,
+                metadata={"purpose": "registration"},
             )
         return Response(
-            {"user": MeSerializer(user).data, "permissions": services.get_user_permissions(user)},
-            status=status.HTTP_201_CREATED,
+            {"detail": "If an account exists for this email, you will receive next steps."},
+            status=status.HTTP_200_OK,
         )
 
 
@@ -161,6 +139,60 @@ class LoginView(TwodotsAPIView):
         services.login_user(request, user)
         return Response(
             {"user": MeSerializer(user).data, "permissions": services.get_user_permissions(user)},
+            status=status.HTTP_200_OK,
+        )
+
+
+class EmailOTPVerifyView(TwodotsAPIView):
+    """Verify a 6-digit email OTP.
+
+    Enumeration-safe: all failure outcomes return the same 400 response,
+    never revealing whether an OTP exists for the email.
+    """
+
+    permission_classes = [AllowAny]
+    authentication_classes = []
+    throttle_classes = [AnonRateThrottle]
+
+    def post(self, request):
+        ser = EmailOTPVerifySerializer(data=request.data)
+        ser.is_valid(raise_exception=True)
+        data = ser.validated_data
+        email = data["email"].lower().strip()
+        otp = data["otp"]
+        purpose = data["purpose"]
+
+        record = services.verify_email_otp(email=email, otp=otp, purpose=purpose)
+        if record is None:
+            return Response(
+                {
+                    "error": {
+                        "code": "validation_error",
+                        "message": "Invalid or expired verification code.",
+                    }
+                },
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        if purpose == "registration" and record.user_id:
+            user = User.objects.filter(id=record.user_id).first()
+            if user is not None and not user.is_active:
+                user.is_active = True
+                user.save(update_fields=["is_active"])
+                record_audit(
+                    actor=user,
+                    action="account.email_verified",
+                    target_type="user",
+                    target_id=user.id,
+                    metadata={"purpose": "registration"},
+                )
+            return Response(
+                {"detail": "Email verified. You can now sign in."},
+                status=status.HTTP_200_OK,
+            )
+
+        return Response(
+            {"detail": "Verification code confirmed."},
             status=status.HTTP_200_OK,
         )
 
@@ -211,22 +243,18 @@ class PasswordResetRequestView(TwodotsAPIView):
     def post(self, request):
         ser = PasswordResetRequestSerializer(data=request.data)
         ser.is_valid(raise_exception=True)
-        user, raw = services.create_password_reset_token(ser.validated_data["email"])
-        if user is not None and raw is not None:
-            from django.core.mail import send_mail
-
-            uid = urlsafe_base64_encode(force_bytes(user.id))
-            reset_url = f"{settings.FRONTEND_URL}/reset-password?uid={uid}&token={raw}"
-            send_mail(
-                subject="Reset your Twodots password",
-                message=(
-                    f"Use this link to reset your password: {reset_url}\n"
-                    "This link expires in 2 hours."
-                ),
-                from_email=settings.DEFAULT_FROM_EMAIL,
-                recipient_list=[user.email],
-                fail_silently=True,
-            )
+        email = ser.validated_data["email"].lower().strip()
+        # Enumeration-safe: create + send OTP regardless of whether a user exists.
+        user = User.objects.filter(email=email).first()
+        raw_otp = services.create_email_otp(email=email, purpose="password_reset", user=user)
+        services.send_otp_email(email=email, otp=raw_otp, purpose="password_reset")
+        record_audit(
+            actor=user,
+            action="password_reset.otp_sent",
+            target_type="user",
+            target_id=user.id if user else None,
+            metadata={"email": email, "purpose": "password_reset"},
+        )
         return Response(
             {"detail": "If an account exists for this email, you will receive next steps."},
             status=status.HTTP_200_OK,
@@ -242,9 +270,42 @@ class PasswordResetConfirmView(TwodotsAPIView):
         ser = PasswordResetConfirmSerializer(data=request.data)
         ser.is_valid(raise_exception=True)
         data = ser.validated_data
-        user = services.reset_password_with_token(data["uid"], data["token"], data["password"])
+        email = data["email"].lower().strip()
+        otp = data["otp"]
+
+        user = None
+        # Verify the OTP and change the password atomically: if the password
+        # write fails, the OTP single-use marking is rolled back so the OTP is
+        # not consumed without a successful reset.
+        with transaction.atomic():
+            record = services.verify_email_otp(
+                email=email, otp=otp, purpose="password_reset"
+            )
+            if record is not None and record.user_id is not None:
+                user = User.objects.select_for_update().filter(
+                    id=record.user_id
+                ).first()
+                if user is not None:
+                    user.set_password(data["password"])
+                    user.save(update_fields=["password"])
+
         if user is None:
-            raise AuthenticationFailed("Invalid or expired reset token.")
+            return Response(
+                {
+                    "error": {
+                        "code": "validation_error",
+                        "message": "Invalid or expired verification code.",
+                    }
+                },
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        record_audit(
+            actor=user,
+            action="password_reset.completed",
+            target_type="user",
+            target_id=user.id,
+        )
         return Response({"detail": "Password has been reset."}, status=status.HTTP_200_OK)
 
 

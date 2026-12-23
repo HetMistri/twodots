@@ -4,6 +4,7 @@ from rest_framework.routers import SimpleRouter
 from apps.accounts.views import (
     AuditLogListView,
     CsrfTokenView,
+    EmailOTPVerifyView,
     LoginView,
     LogoutView,
     MeView,
@@ -24,6 +25,7 @@ urlpatterns = [
     path("auth/register/employee", RegisterEmployeeView.as_view(), name="register-employee"),
     path("auth/register/employer", RegisterEmployerView.as_view(), name="register-employer"),
     path("auth/login", LoginView.as_view(), name="login"),
+    path("auth/otp/verify", EmailOTPVerifyView.as_view(), name="otp-verify"),
     path("auth/logout", LogoutView.as_view(), name="logout"),
     path(
         "auth/password-reset/request",

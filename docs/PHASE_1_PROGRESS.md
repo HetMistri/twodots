@@ -189,3 +189,66 @@ No commit/push/deploy performed (not authorized).
 - Verification (local, not browser): `npm run build` — passes (tsc + vite);
   `npm run lint` — exits 0, warnings only (pre-existing fast-refresh/refs/set-state-in-effect;
   no new warnings from this change). Independently verified by tester: logout → `/login?logged_out=1` with "You've been signed out." (no `expired=1`), reload keeps the notice, re-login → role home with no stale alert, genuine expiry → `/login?expired=1&next=...` with "Your session expired." — all confirmed in real Chromium. D-1 regression re-checked: logout 200 clears session; evil origin 403 retains session.
+
+
+## TD-AUTH-OTP-001 (2026-12-23) — 6-digit email OTP verification
+
+- Added `EmailOTP` model (`apps/accounts/models.py`): 6-digit numeric OTP, SHA-256
+  hashed, 10-minute expiry, max 5 attempts, single-use, purposes: registration /
+  password_reset.
+- Added OTP services (`apps/accounts/services.py`): `generate_otp()`,
+  `create_email_otp()` (invalidates prior unused OTPs for same email+purpose),
+  `send_otp_email()` (console backend, fail_silently=True), `verify_email_otp()`
+  (enumeration-safe, increments attempts, rejects after 5).
+- Registration now creates `is_active=False` users; sends registration OTP;
+  returns 201 `{"detail": "Account created. Verify your email before signing in."}`.
+- Added `POST /auth/otp/verify` (`EmailOTPVerifyView`): verifies OTP, activates
+  account for purpose=registration; enumeration-safe 400 on all failures.
+- Password reset request now creates + sends password_reset OTP; returns 200
+  generic regardless of email existence.
+- Password reset confirm now accepts `{email, otp, password, password2}`:
+  verifies OTP then resets password; returns 200.
+- Migration: `apps/accounts/migrations/0004_emailotp.py`.
+- Tests: 5 new OTP tests added to `tests/test_phase1.py`; existing registration
+  and password-reset tests updated for new response/flow. Total 71 tests pass,
+  ruff clean, `makemigrations --check` clean.
+- PasswordResetToken model retained (unused by new flow).
+- No client/, settings/, docker-compose.yml, or .env changes.
+
+## TD-AUTH-OTP-FIX-001 (2026-12-23) — Security review fixes (reviewer findings)
+
+Resolved TD-AUTH-OTP-001 reviewer findings without changing product behavior or scope:
+
+- [MAJOR] Registration enumeration via differing 200/201 responses: `RegisterEmployeeView` and `RegisterEmployerView` now return a single uniform HTTP 200 body
+  `{"detail": "If an account exists for this email, you will receive next steps."}` for both new and existing email. Account creation is never confirmed in the response (never 201, no "Account created" message). OTP is still created + sent server-side for new accounts.
+- [MINOR] Failed OTP verification audited: `verify_email_otp()` records `action="email_otp.failed"` (metadata: email + purpose only, never the raw OTP) on missing/wrong/expired/used OTP.
+- [MINOR] Delivery-failure logging: `send_otp_email()` now uses `fail_silently=False` and logs delivery failures (email + purpose only, never the OTP) via the `twodots.accounts` logger; email backend default unchanged (console local-only).
+- [MINOR] Password-reset confirm atomicity: `PasswordResetConfirmView` wraps OTP verify + password change in `transaction.atomic()` with `select_for_update()` on the user row, so the OTP single-use marking is rolled back if the password write fails.
+- [MINOR/theoretical] OTP creation concurrency: `create_email_otp()` wraps creation in `transaction.atomic()` with `select_for_update()` over all rows for the email+purpose, guaranteeing a single active unused OTP per email+purpose.
+- [NIT] Legacy `PasswordResetToken` / token-based reset code left unchanged (dead, unreachable).
+
+Verification: `pytest` 74 passed (71 baseline + 3 regression: registration uniformity, failed-OTP audit, delivery-failure logging without OTP); `ruff check apps server tests manage.py` clean; `makemigrations --check --dry-run` no changes detected. No client/, settings/, docker-compose.yml, or .env changes.
+
+## TD-DOCS-OTP-STATUS-001 (2026-12-23) — OTP email verification: final verified status
+
+### Feature summary
+- Registration OTP: new accounts are created `is_active=False`; a 6-digit email OTP is generated and sent; the account activates only on successful OTP verification via `POST /auth/otp/verify` (purpose=registration). Registration response is enumeration-safe (uniform HTTP 200; never confirms account creation or returns 201). OTP is still created and sent server-side for new accounts.
+- OTP-before-password-reset: password-reset request creates and sends a `password_reset` OTP; confirm verifies the OTP before resetting the password.
+- Endpoint: `POST /auth/otp/verify` (`EmailOTPVerifyView`); enumeration-safe HTTP 400 on all failures (missing/wrong/expired/used OTP).
+- Model: `EmailOTP` — 6-digit numeric OTP, SHA-256 hashed, 10-minute expiry, max 5 attempts, single-use, purposes: registration / password_reset.
+- Migration: `apps/accounts/migrations/0004_emailotp.py`.
+- No client/, settings/, docker-compose.yml, or .env changes.
+
+### Verification results
+- `pytest`: 74 passed (71 baseline + 3 new OTP regression tests: registration uniformity, failed-OTP audit, delivery-failure logging without OTP).
+- `ruff check apps server tests manage.py`: clean.
+- `makemigrations --check --dry-run`: no changes detected.
+- Reviewer final verdict: APPROVED — zero BLOCKER, zero MAJOR, zero unresolved MINOR; all original findings resolved.
+
+### Email backend
+- Console email backend, local-only by default (`ALLOW_CONSOLE_EMAIL=true` for the local stack). OTPs are delivered/logged via console; no SMTP is configured for the local stack, so OTPs do not reach real inboxes locally. Production SMTP must be configured before OTP emails reach real inboxes.
+
+### Residual risks
+- Real OTP delivery requires production SMTP configuration; the console backend is local-only, so without it OTPs never reach real inboxes. Access remains blocked until OTP verification succeeds regardless of delivery channel.
+- Registration enumeration protection means the response never confirms whether an email exists; a mistyped email surfaces only as a missing OTP (inherent UX tradeoff of enumeration safety).
+- `PasswordResetToken` model retained as dead/unreachable code (no behavior change; no security impact).

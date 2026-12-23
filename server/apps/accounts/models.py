@@ -140,3 +140,44 @@ class PasswordResetToken(models.Model):
         from django.utils import timezone
 
         return self.used_at is None and timezone.now() <= self.expires_at
+
+
+class EmailOTP(models.Model):
+    """6-digit email OTP for registration verification and password reset.
+
+    Single-use, SHA-256 hashed, 10-minute expiry, max 5 attempts.
+    """
+
+    class Purpose(models.TextChoices):
+        REGISTRATION = "registration", "Registration"
+        PASSWORD_RESET = "password_reset", "Password Reset"
+
+    email = models.CharField(max_length=254, db_index=True)
+    otp_hash = models.CharField(max_length=128)
+    purpose = models.CharField(max_length=20, choices=Purpose.choices)
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="email_otps",
+        null=True,
+        blank=True,
+    )
+    expires_at = models.DateTimeField()
+    used_at = models.DateTimeField(null=True, blank=True)
+    attempts = models.IntegerField(default=0)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = "accounts_email_otp"
+        indexes = [
+            models.Index(fields=["email", "purpose"], name="email_otp_email_purpose_idx"),
+        ]
+
+    def is_valid(self):
+        from django.utils import timezone
+
+        return (
+            self.used_at is None
+            and timezone.now() <= self.expires_at
+            and self.attempts < 5
+        )

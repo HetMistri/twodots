@@ -38,10 +38,14 @@ def test_employee_registration_success(api):
         },
         format="json",
     )
-    assert resp.status_code == 201, resp.data
-    assert resp.data["user"]["role"] == "employee"
+    assert resp.status_code == 200, resp.data
+    assert resp.data["detail"] == (
+        "If an account exists for this email, you will receive next steps."
+    )
     assert User.objects.filter(email="priya@test.com").exists()
-    assert User.objects.get(email="priya@test.com").employee_profile is not None
+    user = User.objects.get(email="priya@test.com")
+    assert user.is_active is False
+    assert user.employee_profile is not None
 
 
 @pytest.mark.django_db
@@ -58,7 +62,7 @@ def test_employer_registration_atomic(api):
         },
         format="json",
     )
-    assert resp.status_code == 201, resp.data
+    assert resp.status_code == 200, resp.data
     u = User.objects.get(email="alex@co.test")
     assert u.role == "employer"
     assert u.employer_profile.company_name == "Acme"
@@ -81,7 +85,44 @@ def test_duplicate_registration_enumeration_safe(api):
         format="json",
     )
     assert resp.status_code == 200
-    assert resp.data["error"]["code"] == "E202"
+    assert resp.data["detail"] == (
+        "If an account exists for this email, you will receive next steps."
+    )
+
+
+@pytest.mark.django_db
+def test_registration_uniform_response_new_vs_existing(api):
+    # New registration and existing-email registration must return identical
+    # status (200) and body (generic), so email membership cannot be enumerated.
+    existing_email = "uniform@test.com"
+    User.objects.create_user(
+        email=existing_email, password="StrongPass123!", full_name="Existing",
+    )
+
+    new_email = "uniform-new@test.com"
+    new_payload = {
+        "full_name": "New User",
+        "email": new_email,
+        "password": "StrongPass123!",
+        "password2": "StrongPass123!",
+        "accept_terms": True,
+    }
+    existing_payload = dict(new_payload, email=existing_email)
+
+    resp_new = api.post("/api/v1/auth/register/employee", new_payload, format="json")
+    resp_existing = api.post(
+        "/api/v1/auth/register/employee", existing_payload, format="json"
+    )
+
+    assert resp_new.status_code == 200
+    assert resp_existing.status_code == 200
+    assert resp_new.data == resp_existing.data
+    assert resp_new.data["detail"] == (
+        "If an account exists for this email, you will receive next steps."
+    )
+    # New account was still created (inactive) server-side.
+    assert User.objects.filter(email=new_email).exists()
+    assert User.objects.get(email=new_email).is_active is False
 
 
 @pytest.mark.django_db
@@ -137,62 +178,53 @@ def test_csrf_token_endpoint(api):
 
 
 @pytest.mark.django_db
-def test_password_reset_confirm_success(api):
-    import hashlib
-    import secrets
-
-    from django.utils import timezone
-    from django.utils.encoding import force_bytes
-    from django.utils.http import urlsafe_base64_encode
-
-    from apps.accounts.models import PasswordResetToken
-
+def test_password_reset_otp_flow(api):
     u = User.objects.create_user(
         email="r2@test.com", password="StrongPass123!", full_name="R2", role="employee"
     )
-    raw = secrets.token_urlsafe(32)
-    PasswordResetToken.objects.create(
-        user=u,
-        token_hash=hashlib.sha256(raw.encode()).hexdigest(),
-        expires_at=timezone.now() + __import__("datetime").timedelta(hours=2),
-    )
-    uid = urlsafe_base64_encode(force_bytes(u.id))
+    from apps.accounts.services import create_email_otp
+
+    # Request reset → enumeration-safe 200 regardless of email existence
     resp = api.post(
+        "/api/v1/auth/password-reset/request",
+        {"email": "r2@test.com"},
+        format="json",
+    )
+    assert resp.status_code == 200, resp.data
+
+    # Create OTP directly (simulating email receipt via console backend)
+    raw_otp = create_email_otp(email="r2@test.com", purpose="password_reset", user=u)
+
+    # Confirm with email + OTP + new password
+    confirm = api.post(
         "/api/v1/auth/password-reset/confirm",
         {
-            "uid": uid,
-            "token": raw,
+            "email": "r2@test.com",
+            "otp": raw_otp,
             "password": "NewStrongPass123!",
             "password2": "NewStrongPass123!",
         },
         format="json",
     )
-    assert resp.status_code == 200, resp.data
+    assert confirm.status_code == 200, confirm.data
     u.refresh_from_db()
     assert u.check_password("NewStrongPass123!")
 
 
 @pytest.mark.django_db
-def test_password_reset_invalid_token(api):
-    from django.utils.encoding import force_bytes
-    from django.utils.http import urlsafe_base64_encode
-
-    u = User.objects.create_user(
-        email="r3@test.com", password="StrongPass123!", full_name="R3", role="employee"
-    )
-    uid = urlsafe_base64_encode(force_bytes(u.id))
+def test_password_reset_invalid_otp(api):
     resp = api.post(
         "/api/v1/auth/password-reset/confirm",
         {
-            "uid": uid,
-            "token": "bogus",
+            "email": "r3@test.com",
+            "otp": "000000",
             "password": "NewStrongPass123!",
             "password2": "NewStrongPass123!",
         },
         format="json",
     )
-    assert resp.status_code == 401
-    assert resp.data["error"]["code"] == "E201"
+    assert resp.status_code == 400
+    assert resp.data["error"]["code"] == "validation_error"
 
 
 @pytest.mark.django_db
@@ -379,6 +411,177 @@ def test_invalid_registration_fields(api):
     assert resp.status_code == 400
     assert "error" in resp.data
     assert "fields" in resp.data["error"]
+
+
+# --- Phase 1: 6-digit email OTP verification ---------------------------------
+
+
+@pytest.mark.django_db
+def test_employee_registration_requires_email_verification(api):
+    resp = api.post(
+        "/api/v1/auth/register/employee",
+        {
+            "full_name": "Priya",
+            "email": "priya3@test.com",
+            "password": "StrongPass123!",
+            "password2": "StrongPass123!",
+            "accept_terms": True,
+        },
+        format="json",
+    )
+    assert resp.status_code == 200, resp.data
+    assert resp.data["detail"] == (
+        "If an account exists for this email, you will receive next steps."
+    )
+    user = User.objects.get(email="priya3@test.com")
+    assert user.is_active is False
+    assert user.employee_profile is not None
+
+
+@pytest.mark.django_db
+def test_email_otp_verification_activates_account(api):
+    # Register creates inactive user and triggers OTP send
+    resp = api.post(
+        "/api/v1/auth/register/employee",
+        {
+            "full_name": "Priya",
+            "email": "priya4@test.com",
+            "password": "StrongPass123!",
+            "password2": "StrongPass123!",
+            "accept_terms": True,
+        },
+        format="json",
+    )
+    assert resp.status_code == 200
+    user = User.objects.get(email="priya4@test.com")
+    assert user.is_active is False
+
+    from apps.accounts.services import create_email_otp
+
+    raw_otp = create_email_otp(email="priya4@test.com", purpose="registration", user=user)
+
+    verify = api.post(
+        "/api/v1/auth/otp/verify",
+        {"email": "priya4@test.com", "otp": raw_otp, "purpose": "registration"},
+        format="json",
+    )
+    assert verify.status_code == 200, verify.data
+    user.refresh_from_db()
+    assert user.is_active is True
+
+
+@pytest.mark.django_db
+def test_login_blocked_until_email_verified(api):
+    User.objects.create_user(
+        email="inactive@test.com",
+        password="StrongPass123!",
+        full_name="Inactive",
+        role="employee",
+        is_active=False,
+    )
+    resp = api.post(
+        "/api/v1/auth/login",
+        {"email": "inactive@test.com", "password": "StrongPass123!"},
+        format="json",
+    )
+    assert resp.status_code == 401
+    assert resp.data["error"]["code"] == "E201"
+
+
+@pytest.mark.django_db
+def test_password_reset_request_enumeration_safe(api):
+    # Non-existent email returns same 200 as existing email
+    resp = api.post(
+        "/api/v1/auth/password-reset/request",
+        {"email": "no-such-user@test.com"},
+        format="json",
+    )
+    assert resp.status_code == 200
+    assert resp.data["detail"] == (
+        "If an account exists for this email, you will receive next steps."
+    )
+
+
+@pytest.mark.django_db
+def test_email_otp_enumeration_safe(api):
+    from apps.accounts.services import create_email_otp
+
+    # Wrong OTP on nonexistent email → generic 400
+    resp = api.post(
+        "/api/v1/auth/otp/verify",
+        {"email": "nonexistent@test.com", "otp": "000000", "purpose": "registration"},
+        format="json",
+    )
+    assert resp.status_code == 400
+    assert resp.data["error"]["code"] == "validation_error"
+
+    # Wrong OTP on email with an existing OTP → same generic 400 body
+    u = User.objects.create_user(
+        email="otp@test.com",
+        password="StrongPass123!",
+        full_name="O",
+        role="employee",
+        is_active=False,
+    )
+    create_email_otp(email="otp@test.com", purpose="registration", user=u)
+
+    resp2 = api.post(
+        "/api/v1/auth/otp/verify",
+        {"email": "otp@test.com", "otp": "000000", "purpose": "registration"},
+        format="json",
+    )
+    assert resp2.status_code == 400
+    assert resp2.data == resp.data
+
+    # Failed OTP verification is audited (email_otp.failed), email + purpose only.
+    assert AuditLog.objects.filter(action_code="email_otp.failed").exists()
+
+
+@pytest.mark.django_db
+def test_failed_otp_is_audited_without_raw_otp(api):
+    u = User.objects.create_user(
+        email="audit-otp@test.com",
+        password="StrongPass123!",
+        full_name="AuditOtp",
+        role="employee",
+        is_active=False,
+    )
+    from apps.accounts.services import create_email_otp
+
+    create_email_otp(email="audit-otp@test.com", purpose="registration", user=u)
+
+    # Wrong OTP → generic 400 and an email_otp.failed audit record.
+    resp = api.post(
+        "/api/v1/auth/otp/verify",
+        {"email": "audit-otp@test.com", "otp": "000000", "purpose": "registration"},
+        format="json",
+    )
+    assert resp.status_code == 400
+    audit = AuditLog.objects.filter(action_code="email_otp.failed").latest("created_at")
+    assert audit.metadata.get("email") == "audit-otp@test.com"
+    assert audit.metadata.get("purpose") == "registration"
+    # No raw OTP and no full email address leak in the audit metadata.
+    assert "otp" not in audit.metadata
+    assert "000000" not in str(audit.metadata)
+
+
+@pytest.mark.django_db
+def test_send_otp_email_logs_delivery_failure_without_otp(api, monkeypatch, caplog):
+    from apps.accounts import services
+
+    def boom(*args, **kwargs):
+        raise RuntimeError("smtp unavailable")
+
+    monkeypatch.setattr(services, "send_mail", boom)
+    with caplog.at_level("WARNING", logger="twodots.accounts"):
+        services.send_otp_email(
+            email="fail@test.com", otp="123456", purpose="registration"
+        )
+    assert "otp.email_delivery_failed" in caplog.text
+    assert "fail@test.com" in caplog.text
+    assert "registration" in caplog.text
+    # The raw OTP must never appear in logs.
+    assert "123456" not in caplog.text
 
 
 # --- D-1 regression: browser logout 403 E301 (CSRF trusted origins) ---------
