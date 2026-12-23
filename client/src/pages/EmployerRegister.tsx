@@ -4,7 +4,7 @@ import { Alert, Badge, ErrorSummary, Lockbox, type SummaryItem } from "../compon
 import { Button, Checkbox, Field, Input } from "../components/ui/controls";
 import Icon from "../components/ui/Icon";
 import { ApiError, api, ensureCsrf } from "../api";
-import { Link } from "../router";
+import { Link, navigate } from "../router";
 
 const STEPS = [
   { label: "Account" },
@@ -70,7 +70,7 @@ export default function EmployerRegister() {
         setInfo("If an account exists for this email, you'll receive next steps.");
         return;
       }
-      setStep(1);
+      navigate(`/verify-email?email=${encodeURIComponent(form.email.trim())}`);
     } catch (err) {
       if (err instanceof ApiError && Object.keys(err.fields).length) {
         const e: Record<string, string> = {};

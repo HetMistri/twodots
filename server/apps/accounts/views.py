@@ -1,7 +1,12 @@
+import csv
 import hashlib
+import io
 
+from django.conf import settings
 from django.contrib.auth.password_validation import validate_password
 from django.db import transaction
+from django.db.models import Q
+from django.http import HttpResponse
 from rest_framework import status, viewsets
 from rest_framework.exceptions import AuthenticationFailed
 from rest_framework.permissions import AllowAny, IsAuthenticated
@@ -11,15 +16,25 @@ from rest_framework.throttling import AnonRateThrottle
 from apps.accounts import services
 from apps.accounts.models import SubadminProfile, User
 from apps.accounts.serializers import (
+    BanSerializer,
     ChangePasswordSerializer,
     EmailOTPVerifySerializer,
     LoginSerializer,
+    MeDeletionRequestSerializer,
+    MeProfileSerializer,
     MeSerializer,
     PasswordResetConfirmSerializer,
     PasswordResetRequestSerializer,
     PermissionGroupSerializer,
     RegisterEmployeeSerializer,
     RegisterEmployerSerializer,
+    SubadminInviteSerializer,
+    SubadminInviteVerifySerializer,
+    UserDeletionRequestSerializer,
+    UserDetailSerializer,
+    UserGroupsSerializer,
+    UserListSerializer,
+    UserPermissionsSerializer,
 )
 from apps.core.audit import record_audit
 from apps.core.exceptions import TwodotsError
@@ -27,6 +42,8 @@ from apps.core.permissions import (
     HasNamedPermission,
 )
 from apps.core.views import TwodotsAPIView
+from apps.employees.models import EmployeeProfile
+from apps.employers.models import EmployerProfile
 
 
 def _ip_hash(request):
@@ -226,6 +243,12 @@ class MeView(TwodotsAPIView):
         validate_password(ser.validated_data["password"], user)
         user.set_password(ser.validated_data["password"])
         user.save()
+        record_audit(
+            actor=user,
+            action="account.password_changed",
+            target_type="user",
+            target_id=user.id,
+        )
         from django.contrib.auth import update_session_auth_hash
 
         update_session_auth_hash(request, user)
@@ -285,9 +308,14 @@ class PasswordResetConfirmView(TwodotsAPIView):
                 user = User.objects.select_for_update().filter(
                     id=record.user_id
                 ).first()
-                if user is not None:
+                if user is not None and user.is_active:
                     user.set_password(data["password"])
                     user.save(update_fields=["password"])
+                elif user is not None:
+                    # Inactive user with a valid OTP must not reset their
+                    # password. Set user to None so the generic 400 path is
+                    # taken (enumeration-safe; no false success or audit).
+                    user = None
 
         if user is None:
             return Response(
@@ -505,6 +533,14 @@ class SubadminViewSet(viewsets.ViewSet):
         if "is_active" in data:
             user.is_active = bool(data["is_active"])
             user.save(update_fields=["is_active"])
+            record_audit(
+                actor=request.user,
+                action="user.banned" if not user.is_active else "user.reactivated",
+                target_type="user",
+                target_id=user.id,
+                metadata={"user_id": user.id},
+                ip_hash=_ip_hash(request),
+            )
         if "group_ids" in data:
             from django.contrib.auth.models import Group
 
@@ -529,6 +565,384 @@ class SubadminViewSet(viewsets.ViewSet):
         )
 
 
+# --- Subadmin invitation & admin user management ---
+
+
+class SubadminInviteView(TwodotsAPIView):
+    """Create a subadmin invitation, email a 6-digit OTP.
+
+    Enumeration-safe: returns the same response whether or not a user already
+    exists for the email. The raw OTP is never returned to the client — it is
+    delivered by email only.
+    """
+
+    permission_classes = [IsAuthenticated, HasNamedPermission]
+    required_permission = "manage_subadmins"
+
+    def post(self, request):
+        ser = SubadminInviteSerializer(data=request.data)
+        ser.is_valid(raise_exception=True)
+        data = ser.validated_data
+        email = data["email"].lower().strip()
+        full_name = data.get("full_name") or ""
+        # Raw OTP returned by the service is for internal email delivery only;
+        # it is deliberately NOT included in the response.
+        services.invite_subadmin(
+            email=email, full_name=full_name, invited_by=request.user
+        )
+        return Response(
+            {
+                "detail": (
+                    "Invitation sent. If an invitation exists for this email, "
+                    "the activation code has been delivered."
+                )
+            },
+            status=status.HTTP_201_CREATED,
+        )
+
+
+class SubadminInviteVerifyView(TwodotsAPIView):
+    """Verify an invitation OTP, set a password, and activate the subadmin."""
+
+    permission_classes = [IsAuthenticated, HasNamedPermission]
+    required_permission = "manage_subadmins"
+
+    def post(self, request):
+        ser = SubadminInviteVerifySerializer(data=request.data)
+        ser.is_valid(raise_exception=True)
+        data = ser.validated_data
+        user = services.verify_subadmin_invitation(
+            email=data["email"],
+            otp=data["otp"],
+            password=data["password"],
+            full_name=data.get("full_name") or "",
+            actor=request.user,
+        )
+        return Response(
+            {
+                "id": user.id,
+                "email": user.email,
+                "full_name": user.full_name,
+                "role": user.role,
+                "is_active": user.is_active,
+            },
+            status=status.HTTP_200_OK,
+        )
+
+
+class UserListView(TwodotsAPIView):
+    """List users, optionally filtered by role and searched by email/full_name."""
+
+    permission_classes = [IsAuthenticated, HasNamedPermission]
+    required_permission = "view_users"
+
+    def get(self, request):
+        qs = User.objects.all().order_by("email")
+        role = request.query_params.get("role")
+        if role:
+            qs = qs.filter(role=role)
+        search = request.query_params.get("search")
+        if search:
+            qs = qs.filter(
+                Q(email__icontains=search) | Q(full_name__icontains=search)
+            )
+        qs = qs.select_related("employee_profile", "employer_profile", "subadmin_profile")
+
+        results = []
+        for u in qs:
+            headline = None
+            company_name = None
+            if u.role == User.Role.EMPLOYEE:
+                try:
+                    headline = u.employee_profile.headline
+                except EmployeeProfile.DoesNotExist:
+                    pass
+            elif u.role == User.Role.EMPLOYER:
+                try:
+                    company_name = u.employer_profile.company_name
+                except EmployerProfile.DoesNotExist:
+                    pass
+            results.append(
+                {
+                    "id": u.id,
+                    "email": u.email,
+                    "full_name": u.full_name,
+                    "role": u.role,
+                    "is_active": u.is_active,
+                    "last_login": u.last_login,
+                    "date_joined": u.date_joined,
+                    "headline": headline,
+                    "company_name": company_name,
+                }
+            )
+        return Response(UserListSerializer(results, many=True).data)
+
+
+class UserDetailView(TwodotsAPIView):
+    """Retrieve a user's profile detail; DELETE is dev-only hard delete."""
+
+    permission_classes = [IsAuthenticated, HasNamedPermission]
+    required_permission = "view_users"
+
+    def check_permissions(self, request):
+        # DELETE (dev delete) requires manage_users; GET requires view_users.
+        if request.method == "DELETE":
+            self.required_permission = "manage_users"
+        return super().check_permissions(request)
+
+    def get(self, request, pk):
+        try:
+            u = User.objects.select_related(
+                "employee_profile", "employer_profile", "subadmin_profile"
+            ).get(pk=pk)
+        except User.DoesNotExist:
+            raise TwodotsError(
+                "User not found", code="not_found", status_code=status.HTTP_404_NOT_FOUND
+            )
+
+        data = {
+            "id": u.id,
+            "email": u.email,
+            "full_name": u.full_name,
+            "phone": u.phone,
+            "role": u.role,
+            "is_active": u.is_active,
+            "date_joined": u.date_joined,
+            "last_login": u.last_login,
+        }
+        if u.role == User.Role.EMPLOYEE:
+            try:
+                p = u.employee_profile
+                data.update(
+                    {
+                        "headline": p.headline,
+                        "summary": p.summary,
+                        "city": p.city,
+                        "country": p.country,
+                        "experience_months": p.experience_months,
+                        "expected_salary_paise": p.expected_salary_paise,
+                        "job_status": p.job_status,
+                    }
+                )
+            except EmployeeProfile.DoesNotExist:
+                pass
+        elif u.role == User.Role.EMPLOYER:
+            try:
+                p = u.employer_profile
+                data.update(
+                    {
+                        "company_name": p.company_name,
+                        "contact_person": p.contact_person,
+                        "contact_email": p.email,
+                        "phone_profile": p.phone,
+                        "address": p.address,
+                        "website": p.website,
+                        "industry": p.industry,
+                        "description": p.description,
+                    }
+                )
+            except EmployerProfile.DoesNotExist:
+                pass
+        return Response(UserDetailSerializer(data).data)
+
+    def delete(self, request, pk):
+        """Dev-only hard delete of a user and profile. Needs manage_users + DEBUG."""
+
+        if not settings.DEBUG:
+            raise TwodotsError(
+                "Dev delete is only available in development",
+                code="permission_denied",
+                status_code=status.HTTP_403_FORBIDDEN,
+            )
+        try:
+            u = User.objects.get(pk=pk)
+        except User.DoesNotExist:
+            raise TwodotsError(
+                "User not found", code="not_found", status_code=status.HTTP_404_NOT_FOUND
+            )
+        if u.id == request.user.id:
+            raise TwodotsError(
+                "You cannot delete yourself",
+                code="validation_error",
+                status_code=status.HTTP_400_BAD_REQUEST,
+            )
+        with transaction.atomic():
+            # Profiles use PROTECT on the user FK; delete them first.
+            EmployeeProfile.objects.filter(user=u).delete()
+            EmployerProfile.objects.filter(user=u).delete()
+            SubadminProfile.objects.filter(user=u).delete()
+            u.delete()
+        record_audit(
+            actor=request.user,
+            action="user.deleted",
+            target_type="user",
+            target_id=str(pk),
+            metadata={"deleted_user_id": pk},
+            ip_hash=_ip_hash(request),
+        )
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class UserBanView(TwodotsAPIView):
+    """Ban a user (is_active=False). Requires manage_users."""
+
+    permission_classes = [IsAuthenticated, HasNamedPermission]
+    required_permission = "manage_users"
+
+    def patch(self, request, pk):
+        try:
+            u = User.objects.get(pk=pk)
+        except User.DoesNotExist:
+            raise TwodotsError(
+                "User not found", code="not_found", status_code=status.HTTP_404_NOT_FOUND
+            )
+        if u.id == request.user.id:
+            raise TwodotsError(
+                "You cannot ban yourself",
+                code="validation_error",
+                status_code=status.HTTP_400_BAD_REQUEST,
+            )
+        ser = BanSerializer(data=request.data)
+        ser.is_valid(raise_exception=True)
+        reason = ser.validated_data.get("reason", "")
+        with transaction.atomic():
+            u.is_active = False
+            u.save(update_fields=["is_active"])
+        record_audit(
+            actor=request.user,
+            action="user.banned",
+            target_type="user",
+            target_id=u.id,
+            metadata={"user_id": u.id, "reason": reason},
+            ip_hash=_ip_hash(request),
+        )
+        return Response(
+            {"id": u.id, "email": u.email, "is_active": False},
+            status=status.HTTP_200_OK,
+        )
+
+
+class UserReactivateView(TwodotsAPIView):
+    """Reactivate a user (is_active=True). Requires manage_users."""
+
+    permission_classes = [IsAuthenticated, HasNamedPermission]
+    required_permission = "manage_users"
+
+    def patch(self, request, pk):
+        try:
+            u = User.objects.get(pk=pk)
+        except User.DoesNotExist:
+            raise TwodotsError(
+                "User not found", code="not_found", status_code=status.HTTP_404_NOT_FOUND
+            )
+        with transaction.atomic():
+            u.is_active = True
+            u.save(update_fields=["is_active"])
+        record_audit(
+            actor=request.user,
+            action="user.reactivated",
+            target_type="user",
+            target_id=u.id,
+            metadata={"user_id": u.id},
+            ip_hash=_ip_hash(request),
+        )
+        return Response(
+            {"id": u.id, "email": u.email, "is_active": True},
+            status=status.HTTP_200_OK,
+        )
+
+
+class UserExportCSVView(TwodotsAPIView):
+    """Export a user's profile data as a CSV download. Requires export_user_data."""
+
+    permission_classes = [IsAuthenticated, HasNamedPermission]
+    required_permission = "export_user_data"
+
+    def get(self, request, pk):
+        try:
+            u = User.objects.select_related(
+                "employee_profile", "employer_profile"
+            ).get(pk=pk)
+        except User.DoesNotExist:
+            raise TwodotsError(
+                "User not found", code="not_found", status_code=status.HTTP_404_NOT_FOUND
+            )
+
+        services.create_export_request(user=u, requested_by=request.user)
+
+        rows = [
+            ["field", "value"],
+            ["email", u.email],
+            ["full_name", u.full_name],
+            ["role", u.role],
+        ]
+        if u.role == User.Role.EMPLOYEE:
+            try:
+                p = u.employee_profile
+                rows += [
+                    ["headline", p.headline],
+                    ["summary", p.summary],
+                    ["city", p.city],
+                    ["country", p.country],
+                    ["experience_months", p.experience_months or ""],
+                    ["expected_salary_paise", p.expected_salary_paise or ""],
+                    ["job_status", p.job_status],
+                ]
+            except EmployeeProfile.DoesNotExist:
+                pass
+        elif u.role == User.Role.EMPLOYER:
+            try:
+                p = u.employer_profile
+                rows += [
+                    ["company_name", p.company_name],
+                    ["contact_person", p.contact_person],
+                    ["contact_email", p.email],
+                    ["phone", p.phone],
+                    ["address", p.address],
+                    ["website", p.website],
+                    ["industry", p.industry],
+                    ["description", p.description],
+                ]
+            except EmployerProfile.DoesNotExist:
+                pass
+
+        buf = io.StringIO()
+        writer = csv.writer(buf)
+        writer.writerows(rows)
+        response = HttpResponse(buf.getvalue(), content_type="text/csv")
+        response["Content-Disposition"] = f'attachment; filename="user_{u.id}_profile.csv"'
+        return response
+
+
+class UserDeletionRequestView(TwodotsAPIView):
+    """Create an audited user deletion request (status=pending). Requires request_user_deletion.
+
+    Does NOT delete the user; execution is a separate, future step.
+    """
+
+    permission_classes = [IsAuthenticated, HasNamedPermission]
+    required_permission = "request_user_deletion"
+
+    def post(self, request, pk):
+        try:
+            u = User.objects.get(pk=pk)
+        except User.DoesNotExist:
+            raise TwodotsError(
+                "User not found", code="not_found", status_code=status.HTTP_404_NOT_FOUND
+            )
+        ser = UserDeletionRequestSerializer(data=request.data)
+        ser.is_valid(raise_exception=True)
+        services.create_deletion_request(
+            user=u,
+            requested_by=request.user,
+            reason=ser.validated_data.get("reason", ""),
+        )
+        return Response(
+            {"detail": "Deletion request created", "status": "pending"},
+            status=status.HTTP_201_CREATED,
+        )
+
+
 class AuditLogListView(TwodotsAPIView):
     permission_classes = [IsAuthenticated, HasNamedPermission]
     required_permission = "view_audit_logs"
@@ -540,6 +954,258 @@ class AuditLogListView(TwodotsAPIView):
         action = request.query_params.get("action")
         if action:
             qs = qs.filter(action_code=action)
+        page = int(request.query_params.get("page", 1) or 1)
+        size = min(int(request.query_params.get("page_size", 20) or 20), 50)
+        offset = (page - 1) * size
+        total = qs.count()
+        items = qs[offset : offset + size]
+        return Response(
+            {
+                "count": total,
+                "results": [
+                    {
+                        "id": a.id,
+                        "action_code": a.action_code,
+                        "actor_id": a.actor_id,
+                        "target_type": a.target_type,
+                        "target_id": a.target_id,
+                        "metadata": a.metadata,
+                        "created_at": a.created_at.isoformat(),
+                    }
+                    for a in items
+                ],
+            }
+        )
+
+
+# --- TD-USER-MGMT-002: self-profile management ---
+
+
+class MeProfileView(TwodotsAPIView):
+    """Get/Patch the authenticated user's own profile. IsAuthenticated only."""
+
+    permission_classes = [IsAuthenticated]
+
+    def _profile_data(self, u):
+        data = {
+            "id": u.id,
+            "email": u.email,
+            "full_name": u.full_name,
+            "phone": u.phone,
+            "role": u.role,
+            "is_active": u.is_active,
+            "date_joined": u.date_joined,
+            "last_login": u.last_login,
+        }
+        if u.role == User.Role.EMPLOYEE:
+            try:
+                p = u.employee_profile
+                data.update(
+                    {
+                        "headline": p.headline,
+                        "summary": p.summary,
+                        "city": p.city,
+                        "country": p.country,
+                        "experience_months": p.experience_months,
+                        "expected_salary_paise": p.expected_salary_paise,
+                        "job_status": p.job_status,
+                    }
+                )
+            except EmployeeProfile.DoesNotExist:
+                pass
+        elif u.role == User.Role.EMPLOYER:
+            try:
+                p = u.employer_profile
+                data.update(
+                    {
+                        "company_name": p.company_name,
+                        "contact_person": p.contact_person,
+                        "contact_email": p.email,
+                        "phone_profile": p.phone,
+                        "address": p.address,
+                        "website": p.website,
+                        "industry": p.industry,
+                        "description": p.description,
+                    }
+                )
+            except EmployerProfile.DoesNotExist:
+                pass
+        return data
+
+    def get(self, request):
+        return Response(MeProfileSerializer(self._profile_data(request.user)).data)
+
+    def patch(self, request):
+        u = request.user
+        ser = MeProfileSerializer(data=request.data, partial=True)
+        ser.is_valid(raise_exception=True)
+        data = ser.validated_data
+
+        updated_fields = []
+        with transaction.atomic():
+            if "full_name" in data:
+                u.full_name = data["full_name"]
+                updated_fields.append("full_name")
+            if "phone" in data:
+                u.phone = data["phone"]
+                updated_fields.append("phone")
+            if updated_fields:
+                u.save(update_fields=updated_fields)
+
+            profile_updated = []
+            if u.role == User.Role.EMPLOYEE:
+                try:
+                    p = u.employee_profile
+                except EmployeeProfile.DoesNotExist:
+                    p = None
+                if p is not None:
+                    for field in (
+                        "headline",
+                        "summary",
+                        "city",
+                        "country",
+                        "experience_months",
+                        "expected_salary_paise",
+                        "job_status",
+                    ):
+                        if field in data:
+                            setattr(p, field, data[field])
+                            profile_updated.append(field)
+                    p.save()
+            elif u.role == User.Role.EMPLOYER:
+                try:
+                    p = u.employer_profile
+                except EmployerProfile.DoesNotExist:
+                    p = None
+                if p is not None:
+                    for field in (
+                        "company_name",
+                        "contact_person",
+                        "contact_email",
+                        "phone",
+                        "address",
+                        "website",
+                        "industry",
+                        "description",
+                    ):
+                        if field in data:
+                            setattr(p, field, data[field])
+                            profile_updated.append(field)
+                    p.save()
+
+        record_audit(
+            actor=request.user,
+            action="user.profile_updated",
+            target_type="user",
+            target_id=u.id,
+            metadata={"updated_fields": updated_fields + profile_updated},
+        )
+        return Response(MeProfileSerializer(self._profile_data(u)).data, status=status.HTTP_200_OK)
+
+
+class MeDeletionRequestView(TwodotsAPIView):
+    """Request deletion of the authenticated user's own account. IsAuthenticated only."""
+
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request):
+        ser = MeDeletionRequestSerializer(data=request.data)
+        ser.is_valid(raise_exception=True)
+        services.request_own_deletion(
+            user=request.user, reason=ser.validated_data.get("reason", "")
+        )
+        return Response(
+            {"detail": "Deletion request created", "status": "pending"},
+            status=status.HTTP_201_CREATED,
+        )
+
+
+class MeExportCSVView(TwodotsAPIView):
+    """Export the authenticated user's own profile as CSV. IsAuthenticated only."""
+
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        csv_content = services.export_user_csv(user=request.user, requested_by=request.user)
+        response = HttpResponse(csv_content, content_type="text/csv")
+        response[
+            "Content-Disposition"
+        ] = f'attachment; filename="user_{request.user.id}_profile.csv"'
+        return response
+
+
+# --- TD-USER-MGMT-002: admin user group / permission / activity management ---
+
+
+class UserGroupsView(TwodotsAPIView):
+    """Assign/replace Django groups for a user. Requires manage_users."""
+
+    permission_classes = [IsAuthenticated, HasNamedPermission]
+    required_permission = "manage_users"
+
+    def patch(self, request, pk):
+        try:
+            u = User.objects.get(pk=pk)
+        except User.DoesNotExist:
+            raise TwodotsError(
+                "User not found", code="not_found", status_code=status.HTTP_404_NOT_FOUND
+            )
+        ser = UserGroupsSerializer(data=request.data)
+        ser.is_valid(raise_exception=True)
+        services.assign_user_groups(
+            user=u, group_ids=ser.validated_data["group_ids"], actor=request.user
+        )
+        return Response(
+            {"id": u.id, "group_ids": list(u.groups.values_list("id", flat=True))},
+            status=status.HTTP_200_OK,
+        )
+
+
+class UserPermissionsView(TwodotsAPIView):
+    """Assign/replace direct user permissions. Requires manage_users."""
+
+    permission_classes = [IsAuthenticated, HasNamedPermission]
+    required_permission = "manage_users"
+
+    def patch(self, request, pk):
+        try:
+            u = User.objects.get(pk=pk)
+        except User.DoesNotExist:
+            raise TwodotsError(
+                "User not found", code="not_found", status_code=status.HTTP_404_NOT_FOUND
+            )
+        ser = UserPermissionsSerializer(data=request.data)
+        ser.is_valid(raise_exception=True)
+        services.assign_user_permissions(
+            user=u,
+            permission_ids=ser.validated_data["permission_ids"],
+            actor=request.user,
+        )
+        return Response(
+            {
+                "id": u.id,
+                "codenames": sorted(u.user_permissions.values_list("codename", flat=True)),
+            },
+            status=status.HTTP_200_OK,
+        )
+
+
+class UserActivityView(TwodotsAPIView):
+    """Audit log entries where the actor is the target user. Requires view_users."""
+
+    permission_classes = [IsAuthenticated, HasNamedPermission]
+    required_permission = "view_users"
+
+    def get(self, request, pk):
+        try:
+            u = User.objects.get(pk=pk)
+        except User.DoesNotExist:
+            raise TwodotsError(
+                "User not found", code="not_found", status_code=status.HTTP_404_NOT_FOUND
+            )
+        from apps.audit.models import AuditLog
+
+        qs = AuditLog.objects.filter(actor_id=u.id)
         page = int(request.query_params.get("page", 1) or 1)
         size = min(int(request.query_params.get("page_size", 20) or 20), 50)
         offset = (page - 1) * size

@@ -673,3 +673,792 @@ def test_prod_csrf_trusted_origins_explicit_value_wins_over_cors():
     )
     assert out["csrf"] == ["https://explicit.example"]
     assert "http://evil.example" not in out["csrf"]
+
+
+# --- TD-USER-MGMT-001: subadmin invitations + admin user management ---
+
+
+@pytest.mark.django_db
+def test_user_mgmt_catalogue_has_new_codenames():
+    from apps.core.permissions import PERMISSION_CATALOGUE
+
+    for codename in ("manage_users", "view_users", "export_user_data", "request_user_deletion"):
+        assert codename in PERMISSION_CATALOGUE
+        assert PERMISSION_CATALOGUE[codename][0] == "accounts"
+
+
+@pytest.mark.django_db
+def test_user_mgmt_new_permissions_exist_as_django_perms():
+    from django.contrib.auth.models import Permission
+
+    existing = set(Permission.objects.values_list("codename", flat=True))
+    for codename in ("manage_users", "view_users", "export_user_data", "request_user_deletion"):
+        assert codename in existing, f"{codename} not created as a Django permission"
+
+
+@pytest.mark.django_db
+def test_subadmin_invite_enumeration_safe(superadmin_client):
+    from apps.accounts.models import SubadminInvitation
+
+    # Existing email → 201 (generic)
+    User.objects.create_user(
+        email="exist@test.com", password="StrongPass123!", full_name="Existing", role="employee"
+    )
+    resp = superadmin_client.post(
+        "/api/v1/admin/subadmins/invite",
+        {"email": "exist@test.com", "full_name": "Existing User"},
+        format="json",
+    )
+    assert resp.status_code == 201, resp.data
+
+    # New email → 201 (generic, same body)
+    resp2 = superadmin_client.post(
+        "/api/v1/admin/subadmins/invite",
+        {"email": "new@test.com", "full_name": "New User"},
+        format="json",
+    )
+    assert resp2.status_code == 201, resp2.data
+    assert resp.data == resp2.data
+
+    # Invitation record created
+    assert SubadminInvitation.objects.filter(email="new@test.com").exists()
+    inv = SubadminInvitation.objects.get(email="new@test.com")
+    assert inv.is_active
+    assert inv.accepted_at is None
+
+
+@pytest.mark.django_db
+def test_subadmin_invite_verify_creates_and_activates(superadmin_client, superadmin):
+    from apps.accounts.models import SubadminInvitation
+    from apps.accounts.services import invite_subadmin
+
+    # Invite → get raw OTP internally
+    raw_otp = invite_subadmin(
+        email="verify@test.com", full_name="Verify User", invited_by=superadmin
+    )
+
+    # Verify via API
+    resp = superadmin_client.post(
+        "/api/v1/admin/subadmins/invite/verify",
+        {
+            "email": "verify@test.com",
+            "otp": raw_otp,
+            "password": "StrongPass123!",
+            "password2": "StrongPass123!",
+            "full_name": "Verify User",
+        },
+        format="json",
+    )
+    assert resp.status_code == 200, resp.data
+    assert resp.data["role"] == "subadmin"
+    assert resp.data["is_active"] is True
+
+    user = User.objects.get(email="verify@test.com")
+    assert user.check_password("StrongPass123!")
+    assert user.is_active is True
+    assert user.role == User.Role.SUBADMIN
+    assert hasattr(user, "subadmin_profile")
+
+    # Invitation marked accepted
+    inv = SubadminInvitation.objects.get(email="verify@test.com")
+    assert inv.accepted_at is not None
+    assert inv.is_active is False
+
+
+@pytest.mark.django_db
+def test_subadmin_invite_verify_wrong_otp(superadmin_client, superadmin):
+    from apps.accounts.services import invite_subadmin
+
+    invite_subadmin(
+        email="wrongotp@test.com", full_name="Wrong", invited_by=superadmin
+    )
+
+    resp = superadmin_client.post(
+        "/api/v1/admin/subadmins/invite/verify",
+        {
+            "email": "wrongotp@test.com",
+            "otp": "000000",
+            "password": "StrongPass123!",
+            "password2": "StrongPass123!",
+        },
+        format="json",
+    )
+    assert resp.status_code == 400
+    assert resp.data["error"]["code"] == "validation_error"
+
+
+@pytest.mark.django_db
+def test_subadmin_invite_requires_permission(api):
+    u = User.objects.create_user(
+        email="noperm@test.com", password="StrongPass123!", full_name="NoP", role="employee"
+    )
+    client = APIClient()
+    client.force_authenticate(user=u)
+    resp = client.post(
+        "/api/v1/admin/subadmins/invite",
+        {"email": "a@test.com", "full_name": "A"},
+        format="json",
+    )
+    assert resp.status_code == 403
+
+
+@pytest.mark.django_db
+def test_admin_user_list(superadmin_client):
+    # Create users of various roles
+    User.objects.create_user(
+        email="e1@test.com", password="StrongPass123!", full_name="Emp One", role="employee"
+    )
+    User.objects.create_user(
+        email="e2@test.com", password="StrongPass123!", full_name="Emp Two", role="employee"
+    )
+    User.objects.create_user(
+        email="er@test.com", password="StrongPass123!", full_name="Emp R", role="employer"
+    )
+    User.objects.create_user(
+        email="s@test.com", password="StrongPass123!", full_name="Sub", role="subadmin"
+    )
+
+    resp = superadmin_client.get("/api/v1/admin/users")
+    assert resp.status_code == 200, resp.data
+    ids = {u["id"] for u in resp.data}
+    assert len(ids) >= 4
+
+    # Role filter
+    resp_emp = superadmin_client.get("/api/v1/admin/users", {"role": "employee"})
+    assert resp_emp.status_code == 200
+    assert all(u["role"] == "employee" for u in resp_emp.data)
+
+    # Search
+    resp_search = superadmin_client.get("/api/v1/admin/users", {"search": "Emp One"})
+    assert resp_search.status_code == 200
+    assert len(resp_search.data) >= 1
+    assert resp_search.data[0]["full_name"] == "Emp One"
+
+
+@pytest.mark.django_db
+def test_admin_user_list_requires_permission(api):
+    u = User.objects.create_user(
+        email="noperm2@test.com", password="StrongPass123!", full_name="NoP2", role="employee"
+    )
+    client = APIClient()
+    client.force_authenticate(user=u)
+    resp = client.get("/api/v1/admin/users")
+    assert resp.status_code == 403
+
+
+@pytest.mark.django_db
+def test_admin_user_detail(superadmin_client):
+    u = User.objects.create_user(
+        email="detail@test.com", password="StrongPass123!", full_name="Detail User", role="employee"
+    )
+    resp = superadmin_client.get(f"/api/v1/admin/users/{u.id}")
+    assert resp.status_code == 200, resp.data
+    assert resp.data["email"] == "detail@test.com"
+    assert resp.data["full_name"] == "Detail User"
+    assert resp.data["role"] == "employee"
+
+
+@pytest.mark.django_db
+def test_admin_user_detail_not_found(superadmin_client):
+    resp = superadmin_client.get("/api/v1/admin/users/999999")
+    assert resp.status_code == 404
+
+
+@pytest.mark.django_db
+def test_admin_user_ban(superadmin_client):
+    u = User.objects.create_user(
+        email="ban@test.com", password="StrongPass123!", full_name="Ban Me", role="employee"
+    )
+    resp = superadmin_client.patch(
+        f"/api/v1/admin/users/{u.id}/ban", {"reason": "policy violation"}, format="json"
+    )
+    assert resp.status_code == 200, resp.data
+    assert resp.data["is_active"] is False
+    u.refresh_from_db()
+    assert u.is_active is False
+
+    # Audit logged
+    from apps.audit.models import AuditLog
+
+    assert AuditLog.objects.filter(action_code="user.banned", target_id=str(u.id)).exists()
+
+
+@pytest.mark.django_db
+def test_admin_user_ban_self(superadmin_client):
+    sa = User.objects.get(email="sa@twodots.test")
+    resp = superadmin_client.patch(
+        f"/api/v1/admin/users/{sa.id}/ban", {"reason": "self ban"}, format="json"
+    )
+    assert resp.status_code == 400
+
+
+@pytest.mark.django_db
+def test_admin_user_reactivate(superadmin_client):
+    u = User.objects.create_user(
+        email="react@test.com",
+        password="StrongPass123!",
+        full_name="React Me",
+        role="employee",
+        is_active=False,
+    )
+    resp = superadmin_client.patch(f"/api/v1/admin/users/{u.id}/reactivate", {}, format="json")
+    assert resp.status_code == 200, resp.data
+    assert resp.data["is_active"] is True
+    u.refresh_from_db()
+    assert u.is_active is True
+
+
+@pytest.mark.django_db
+def test_admin_user_dev_delete_403_in_non_debug(superadmin_client):
+    u = User.objects.create_user(
+        email="todelete@test.com", password="StrongPass123!", full_name="To Delete", role="employee"
+    )
+    resp = superadmin_client.delete(f"/api/v1/admin/users/{u.id}", format="json")
+    assert resp.status_code == 403, resp.data
+    assert User.objects.filter(email="todelete@test.com").exists()
+
+
+@pytest.mark.django_db
+def test_admin_user_dev_delete_204_in_debug(superadmin_client):
+    from django.test import override_settings
+
+    u = User.objects.create_user(
+        email="todelete2@test.com",
+        password="StrongPass123!",
+        full_name="To Delete 2",
+        role="employee",
+    )
+
+    with override_settings(DEBUG=True):
+        resp = superadmin_client.delete(f"/api/v1/admin/users/{u.id}", format="json")
+        assert resp.status_code == 204, resp.data
+        assert not User.objects.filter(email="todelete2@test.com").exists()
+
+    # Audit logged
+    from apps.audit.models import AuditLog
+
+    assert AuditLog.objects.filter(action_code="user.deleted").exists()
+
+
+@pytest.mark.django_db
+def test_admin_user_export_csv(superadmin_client):
+    u = User.objects.create_user(
+        email="export@test.com", password="StrongPass123!", full_name="Export Me", role="employee"
+    )
+    resp = superadmin_client.get(f"/api/v1/admin/users/{u.id}/export-csv")
+    assert resp.status_code == 200, resp.data
+    assert "text/csv" in (resp.get("Content-Type") or "")
+    assert "attachment" in (resp.get("Content-Disposition") or "")
+    content = resp.content.decode()
+    assert "export@test.com" in content
+    assert "Export Me" in content
+    assert "employee" in content
+
+    # Audit logged
+    from apps.audit.models import AuditLog
+
+    assert AuditLog.objects.filter(action_code="user.exported", target_id=str(u.id)).exists()
+
+
+@pytest.mark.django_db
+def test_admin_user_export_csv_requires_permission(api):
+    u = User.objects.create_user(
+        email="noperm3@test.com", password="StrongPass123!", full_name="NoP3", role="employee"
+    )
+    client = APIClient()
+    client.force_authenticate(user=u)
+    resp = client.get("/api/v1/admin/users/1/export-csv")
+    assert resp.status_code == 403
+
+
+@pytest.mark.django_db
+def test_admin_user_deletion_request(superadmin_client, superadmin):
+    u = User.objects.create_user(
+        email="deletion@test.com", password="StrongPass123!", full_name="Deletion", role="employee"
+    )
+    resp = superadmin_client.post(
+        f"/api/v1/admin/users/{u.id}/deletion-request",
+        {"reason": "GDPR request"},
+        format="json",
+    )
+    assert resp.status_code == 201, resp.data
+    assert resp.data["status"] == "pending"
+
+    from apps.accounts.models import UserDeletionRequest
+
+    dr = UserDeletionRequest.objects.get(user=u)
+    assert dr.status == UserDeletionRequest.Status.PENDING
+    assert dr.reason == "GDPR request"
+    assert dr.requested_by_id == superadmin.id
+
+    # User NOT deleted
+    assert User.objects.filter(email="deletion@test.com").exists()
+
+    # Audit logged
+    from apps.audit.models import AuditLog
+
+    assert AuditLog.objects.filter(
+        action_code="user.deletion_requested", target_id=str(u.id)
+    ).exists()
+
+
+@pytest.mark.django_db
+def test_admin_user_deletion_request_requires_permission(api):
+    u = User.objects.create_user(
+        email="noperm4@test.com", password="StrongPass123!", full_name="NoP4", role="employee"
+    )
+    target = User.objects.create_user(
+        email="target@test.com", password="StrongPass123!", full_name="Target", role="employee"
+    )
+    client = APIClient()
+    client.force_authenticate(user=u)
+    resp = client.post(
+        f"/api/v1/admin/users/{target.id}/deletion-request",
+        {"reason": "x"},
+        format="json",
+    )
+    assert resp.status_code == 403
+
+
+@pytest.mark.django_db
+def test_admin_user_ban_requires_permission(api):
+    admin_u = User.objects.create_user(
+        email="baner@test.com", password="StrongPass123!", full_name="Baner", role="employee"
+    )
+    target = User.objects.create_user(
+        email="bantarget@test.com", password="StrongPass123!", full_name="Target", role="employee"
+    )
+    client = APIClient()
+    client.force_authenticate(user=admin_u)
+    resp = client.patch(f"/api/v1/admin/users/{target.id}/ban", {}, format="json")
+    assert resp.status_code == 403
+
+
+@pytest.mark.django_db
+def test_audit_no_otp_or_password_in_metadata(superadmin_client, superadmin):
+    from apps.accounts.services import invite_subadmin
+    from apps.audit.models import AuditLog
+
+    raw_otp = invite_subadmin(
+        email="auditotp@test.com", full_name="Audit", invited_by=superadmin
+    )
+
+    superadmin_client.post(
+        "/api/v1/admin/subadmins/invite/verify",
+        {
+            "email": "auditotp@test.com",
+            "otp": raw_otp,
+            "password": "SecretPass123!",
+            "password2": "SecretPass123!",
+            "full_name": "Audit",
+        },
+        format="json",
+    )
+
+    audit = AuditLog.objects.filter(action_code="subadmin.activated").latest("created_at")
+    meta_str = str(audit.metadata)
+    assert raw_otp not in meta_str
+    assert "SecretPass123!" not in meta_str
+    assert "otp" not in audit.metadata
+    assert "password" not in audit.metadata
+
+
+# --- TD-USER-MGMT-002: permission-based user management ---
+
+
+@pytest.mark.django_db
+def test_user_groups_assign_and_replace(superadmin_client):
+    u = User.objects.create_user(
+        email="groups@test.com", password="StrongPass123!", full_name="Groups", role="employee"
+    )
+    g1 = superadmin_client.post(
+        "/api/v1/admin/groups", {"name": "G1", "codenames": ["view_users"]}, format="json"
+    )
+    assert g1.status_code == 201
+    gid1 = g1.data["id"]
+    g2 = superadmin_client.post(
+        "/api/v1/admin/groups", {"name": "G2", "codenames": ["view_employees"]}, format="json"
+    )
+    assert g2.status_code == 201
+    gid2 = g2.data["id"]
+
+    resp = superadmin_client.patch(
+        f"/api/v1/admin/users/{u.id}/groups",
+        {"group_ids": [gid1]},
+        format="json",
+    )
+    assert resp.status_code == 200, resp.data
+    assert resp.data["group_ids"] == [gid1]
+    u.refresh_from_db()
+    assert u.has_perm("accounts.view_users")
+
+    # Re-assigning replaces the full set (idempotent replace, not append).
+    resp2 = superadmin_client.patch(
+        f"/api/v1/admin/users/{u.id}/groups",
+        {"group_ids": [gid2]},
+        format="json",
+    )
+    assert resp2.status_code == 200
+    assert resp2.data["group_ids"] == [gid2]
+    u.refresh_from_db()
+    assert u.groups.filter(permissions__codename="view_employees").exists()
+    assert not u.groups.filter(permissions__codename="view_users").exists()
+
+
+@pytest.mark.django_db
+def test_user_groups_requires_permission(api):
+    caller = User.objects.create_user(
+        email="nogroup@test.com", password="StrongPass123!", full_name="NoGroup", role="employee"
+    )
+    target = User.objects.create_user(
+        email="grouptarget@test.com", password="StrongPass123!", full_name="Target", role="employee"
+    )
+    client = APIClient()
+    client.force_authenticate(user=caller)
+    resp = client.patch(
+        f"/api/v1/admin/users/{target.id}/groups",
+        {"group_ids": []},
+        format="json",
+    )
+    assert resp.status_code == 403
+    assert resp.data["error"]["code"] == "E301"
+
+
+@pytest.mark.django_db
+def test_user_groups_not_found(superadmin_client):
+    resp = superadmin_client.patch(
+        "/api/v1/admin/users/999999/groups", {"group_ids": []}, format="json"
+    )
+    assert resp.status_code == 404
+
+
+@pytest.mark.django_db
+def test_user_groups_invalid_group_id(superadmin_client):
+    u = User.objects.create_user(
+        email="gbad@test.com", password="StrongPass123!", full_name="GBad", role="employee"
+    )
+    resp = superadmin_client.patch(
+        f"/api/v1/admin/users/{u.id}/groups", {"group_ids": [999999]}, format="json"
+    )
+    assert resp.status_code == 400
+
+
+@pytest.mark.django_db
+def test_user_permissions_assign_and_replace(superadmin_client):
+    from django.contrib.auth.models import Permission
+
+    u = User.objects.create_user(
+        email="perms@test.com", password="StrongPass123!", full_name="Perms", role="employee"
+    )
+    pu = Permission.objects.get(codename="view_users")
+    pe = Permission.objects.get(codename="view_employees")
+
+    resp = superadmin_client.patch(
+        f"/api/v1/admin/users/{u.id}/permissions",
+        {"permission_ids": [pu.id]},
+        format="json",
+    )
+    assert resp.status_code == 200, resp.data
+    assert "view_users" in resp.data["codenames"]
+    assert "view_employees" not in resp.data["codenames"]
+    u.refresh_from_db()
+    assert u.user_permissions.filter(codename="view_users").exists()
+
+    # Re-assigning replaces the full set.
+    resp2 = superadmin_client.patch(
+        f"/api/v1/admin/users/{u.id}/permissions",
+        {"permission_ids": [pe.id]},
+        format="json",
+    )
+    assert resp2.status_code == 200
+    assert "view_employees" in resp2.data["codenames"]
+    assert "view_users" not in resp2.data["codenames"]
+    u.refresh_from_db()
+    assert u.user_permissions.filter(codename="view_employees").exists()
+    assert not u.user_permissions.filter(codename="view_users").exists()
+
+
+@pytest.mark.django_db
+def test_user_permissions_rejects_non_catalogue(superadmin_client):
+    from django.contrib.auth.models import Permission
+
+    u = User.objects.create_user(
+        email="pcat@test.com", password="StrongPass123!", full_name="PCat", role="employee"
+    )
+    # Django default model perms exist but are not in PERMISSION_CATALOGUE.
+    not_cat = Permission.objects.get(codename="view_user")
+    resp = superadmin_client.patch(
+        f"/api/v1/admin/users/{u.id}/permissions",
+        {"permission_ids": [not_cat.id]},
+        format="json",
+    )
+    assert resp.status_code == 400, resp.data
+    assert "not in catalogue" in resp.data["error"]["message"]
+
+
+@pytest.mark.django_db
+def test_user_permissions_requires_permission(api):
+    caller = User.objects.create_user(
+        email="noperms@test.com", password="StrongPass123!", full_name="NoPerms", role="employee"
+    )
+    target = User.objects.create_user(
+        email="pstarget@test.com", password="StrongPass123!", full_name="PSTarget", role="employee"
+    )
+    client = APIClient()
+    client.force_authenticate(user=caller)
+    resp = client.patch(
+        f"/api/v1/admin/users/{target.id}/permissions",
+        {"permission_ids": []},
+        format="json",
+    )
+    assert resp.status_code == 403
+    assert resp.data["error"]["code"] == "E301"
+
+
+@pytest.mark.django_db
+def test_user_permissions_not_found(superadmin_client):
+    resp = superadmin_client.patch(
+        "/api/v1/admin/users/999999/permissions", {"permission_ids": []}, format="json"
+    )
+    assert resp.status_code == 404
+
+
+@pytest.mark.django_db
+def test_user_activity(superadmin_client):
+    from apps.core.audit import record_audit
+
+    u = User.objects.create_user(
+        email="activity@test.com", password="StrongPass123!", full_name="Activity", role="employee"
+    )
+    other = User.objects.create_user(
+        email="other@test.com", password="StrongPass123!", full_name="Other", role="employee"
+    )
+
+    record_audit(actor=u, action="user.login", target_type="user", target_id=u.id)
+    record_audit(
+        actor=u, action="user.profile_updated", target_type="user", target_id=u.id
+    )
+    # An entry acted by a different user must NOT appear in u's activity.
+    record_audit(
+        actor=other, action="user.login", target_type="user", target_id=other.id
+    )
+
+    resp = superadmin_client.get(f"/api/v1/admin/users/{u.id}/activity")
+    assert resp.status_code == 200, resp.data
+    assert resp.data["count"] == 2
+    codes = {r["action_code"] for r in resp.data["results"]}
+    assert codes == {"user.login", "user.profile_updated"}
+    assert all(r["actor_id"] == u.id for r in resp.data["results"])
+    for r in resp.data["results"]:
+        assert set(r.keys()) >= {
+            "id",
+            "action_code",
+            "target_type",
+            "target_id",
+            "metadata",
+            "created_at",
+        }
+
+
+@pytest.mark.django_db
+def test_user_activity_requires_permission(api):
+    caller = User.objects.create_user(
+        email="noactivity@test.com", password="StrongPass123!", full_name="NoActivity", role="employee"
+    )
+    client = APIClient()
+    client.force_authenticate(user=caller)
+    resp = client.get("/api/v1/admin/users/1/activity")
+    assert resp.status_code == 403
+    assert resp.data["error"]["code"] == "E301"
+
+
+@pytest.mark.django_db
+def test_user_activity_not_found(superadmin_client):
+    resp = superadmin_client.get("/api/v1/admin/users/999999/activity")
+    assert resp.status_code == 404
+
+
+@pytest.mark.django_db
+def test_me_profile_get_employee(api):
+    from apps.employees.models import EmployeeProfile
+
+    u = User.objects.create_user(
+        email="meemp@test.com",
+        password="StrongPass123!",
+        full_name="Me Emp",
+        role="employee",
+        phone="111",
+    )
+    EmployeeProfile.objects.create(user=u, headline="Dev", summary="Hi", city="NYC", country="US")
+    api.force_authenticate(user=u)
+    resp = api.get("/api/v1/auth/me/profile")
+    assert resp.status_code == 200, resp.data
+    assert resp.data["email"] == "meemp@test.com"
+    assert resp.data["full_name"] == "Me Emp"
+    assert resp.data["role"] == "employee"
+    assert resp.data["phone"] == "111"
+    assert resp.data["headline"] == "Dev"
+    assert resp.data["city"] == "NYC"
+    assert resp.data["country"] == "US"
+
+
+@pytest.mark.django_db
+def test_me_profile_get_employer(api):
+    from apps.employers.models import EmployerProfile
+
+    u = User.objects.create_user(
+        email="meemp2@test.com",
+        password="StrongPass123!",
+        full_name="Me Emp 2",
+        role="employer",
+    )
+    EmployerProfile.objects.create(user=u, company_name="Acme", contact_person="Alex")
+    api.force_authenticate(user=u)
+    resp = api.get("/api/v1/auth/me/profile")
+    assert resp.status_code == 200, resp.data
+    assert resp.data["role"] == "employer"
+    assert resp.data["company_name"] == "Acme"
+    assert resp.data["contact_person"] == "Alex"
+
+
+@pytest.mark.django_db
+def test_me_profile_requires_auth(api):
+    resp = api.get("/api/v1/auth/me/profile")
+    assert resp.status_code == 401
+
+
+@pytest.mark.django_db
+def test_me_profile_patch_employee(api):
+    from apps.employees.models import EmployeeProfile
+
+    u = User.objects.create_user(
+        email="mepatch@test.com",
+        password="StrongPass123!",
+        full_name="Old",
+        role="employee",
+        phone="111",
+    )
+    EmployeeProfile.objects.create(user=u, headline="OldHead", city="OldCity")
+    api.force_authenticate(user=u)
+    resp = api.patch(
+        "/api/v1/auth/me/profile",
+        {
+            "full_name": "New Name",
+            "phone": "222",
+            "headline": "NewHeadline",
+            "city": "NewCity",
+        },
+        format="json",
+    )
+    assert resp.status_code == 200, resp.data
+    u.refresh_from_db()
+    assert u.full_name == "New Name"
+    assert u.phone == "222"
+    p = u.employee_profile
+    assert p.headline == "NewHeadline"
+    assert p.city == "NewCity"
+
+
+@pytest.mark.django_db
+def test_me_profile_patch_employer(api):
+    from apps.employers.models import EmployerProfile
+
+    u = User.objects.create_user(
+        email="mepatch2@test.com",
+        password="StrongPass123!",
+        full_name="Old",
+        role="employer",
+    )
+    EmployerProfile.objects.create(user=u, company_name="OldCo", address="OldAddr")
+    api.force_authenticate(user=u)
+    resp = api.patch(
+        "/api/v1/auth/me/profile",
+        {"company_name": "NewCo", "address": "NewAddr"},
+        format="json",
+    )
+    assert resp.status_code == 200, resp.data
+    u.refresh_from_db()
+    p = u.employer_profile
+    assert p.company_name == "NewCo"
+    assert p.address == "NewAddr"
+
+
+@pytest.mark.django_db
+def test_me_profile_patch_ignores_readonly_fields(api):
+    u = User.objects.create_user(
+        email="mer@test.com",
+        password="StrongPass123!",
+        full_name="Readonly",
+        role="employee",
+    )
+    api.force_authenticate(user=u)
+    resp = api.patch(
+        "/api/v1/auth/me/profile",
+        {"email": "hacked@test.com", "role": "superadmin"},
+        format="json",
+    )
+    assert resp.status_code == 200, resp.data
+    u.refresh_from_db()
+    assert u.email == "mer@test.com"
+    assert u.role == "employee"
+
+
+@pytest.mark.django_db
+def test_me_deletion_request(api):
+    u = User.objects.create_user(
+        email="medel@test.com", password="StrongPass123!", full_name="Del Me", role="employee"
+    )
+    api.force_authenticate(user=u)
+    resp = api.post(
+        "/api/v1/auth/me/deletion-request", {"reason": "GDPR request"}, format="json"
+    )
+    assert resp.status_code == 201, resp.data
+    assert resp.data["status"] == "pending"
+    from apps.accounts.models import UserDeletionRequest
+
+    dr = UserDeletionRequest.objects.get(user=u)
+    assert dr.status == UserDeletionRequest.Status.PENDING
+    assert dr.reason == "GDPR request"
+    assert dr.requested_by_id == u.id
+    # User NOT deleted by this request.
+    assert User.objects.filter(email="medel@test.com").exists()
+    from apps.audit.models import AuditLog
+
+    assert AuditLog.objects.filter(
+        action_code="user.deletion_requested", target_id=str(u.id)
+    ).exists()
+
+
+@pytest.mark.django_db
+def test_me_deletion_request_requires_auth(api):
+    resp = api.post("/api/v1/auth/me/deletion-request", {"reason": "x"}, format="json")
+    assert resp.status_code == 401
+
+
+@pytest.mark.django_db
+def test_me_export_csv(api):
+    from apps.employees.models import EmployeeProfile
+
+    u = User.objects.create_user(
+        email="mex@test.com", password="StrongPass123!", full_name="Mex User", role="employee"
+    )
+    EmployeeProfile.objects.create(user=u, city="NYC", country="US")
+    api.force_authenticate(user=u)
+    resp = api.get("/api/v1/auth/me/export-csv")
+    assert resp.status_code == 200, resp.data
+    assert "text/csv" in (resp.get("Content-Type") or "")
+    assert "attachment" in (resp.get("Content-Disposition") or "")
+    content = resp.content.decode()
+    assert "mex@test.com" in content
+    assert "Mex User" in content
+    assert "employee" in content
+    assert "NYC" in content
+    from apps.audit.models import AuditLog
+
+    assert AuditLog.objects.filter(action_code="user.exported", target_id=str(u.id)).exists()
+
+
+@pytest.mark.django_db
+def test_me_export_csv_requires_auth(api):
+    resp = api.get("/api/v1/auth/me/export-csv")
+    assert resp.status_code == 401

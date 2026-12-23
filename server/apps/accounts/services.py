@@ -1,4 +1,6 @@
+import csv
 import hashlib
+import io
 import logging
 import secrets
 from datetime import timedelta
@@ -8,9 +10,19 @@ from django.contrib.auth import authenticate, login, logout
 from django.core.mail import send_mail
 from django.db import transaction
 from django.utils import timezone
+from rest_framework import status
 
-from apps.accounts.models import EmailOTP, PasswordResetToken, User
+from apps.accounts.models import (
+    EmailOTP,
+    PasswordResetToken,
+    SubadminInvitation,
+    SubadminProfile,
+    User,
+    UserDeletionRequest,
+    UserExportRequest,
+)
 from apps.core.audit import record_audit
+from apps.core.exceptions import TwodotsError
 from apps.employees.models import EmployeeProfile
 from apps.employers.models import EmployerProfile
 
@@ -272,3 +284,308 @@ def get_user_permissions(user):
 
         return sorted(PERMISSION_CATALOGUE)
     return sorted(user.get_all_permissions())
+
+
+# ---------------------------------------------------------------------------
+# Subadmin invitation services
+# ---------------------------------------------------------------------------
+
+def invite_subadmin(*, email: str, full_name: str, invited_by) -> str:
+    """Create a subadmin invitation, send a 6-digit OTP by email, return raw OTP.
+
+    Enumeration-safe: the same invitation flow runs whether or not a user
+    already exists for the email. Prior unused invitations for the same email
+    are invalidated. The raw OTP is returned only for internal use (the caller
+    must not include it in any client-facing response).
+    """
+    from django.core.mail import send_mail
+
+    email = email.lower().strip()
+    full_name = (full_name or "").strip()
+
+    with transaction.atomic():
+        SubadminInvitation.objects.filter(
+            email=email, accepted_at__isnull=True
+        ).update(is_active=False)
+        otp = generate_otp()
+        invitation = SubadminInvitation.objects.create(
+            email=email,
+            token_hash=_hash_otp(otp),
+            expires_at=timezone.now() + timedelta(days=7),
+            invited_by=invited_by,
+            is_active=True,
+        )
+
+    try:
+        send_mail(
+            subject="Your Twodots subadmin invitation code",
+            message=(
+                f"Your invitation code is: {otp}\n"
+                "This code expires in 7 days.\n"
+                "Use it with the verification endpoint to activate your subadmin account "
+                "and set your password."
+            ),
+            from_email=settings.DEFAULT_FROM_EMAIL,
+            recipient_list=[email],
+            fail_silently=False,
+        )
+    except Exception:  # pragma: no cover - delivery failure; log without the OTP
+        logger.warning("invitation.email_delivery_failed email=%s", email)
+
+    record_audit(
+        actor=invited_by,
+        action="subadmin.invited",
+        target_type="subadmin_invitation",
+        target_id=invitation.id,
+        metadata={"email": email},
+    )
+    return otp
+
+
+def verify_subadmin_invitation(
+    *, email: str, otp: str, password: str, full_name: str, actor
+) -> User:
+    """Verify an invitation OTP, activate/set up the subadmin user.
+
+    - Verifies the OTP against the active invitation for the email.
+    - Creates the user (role=subadmin, is_active=True) if it does not exist,
+      otherwise activates and re-roles an existing user to subadmin.
+    - Sets the password, creates a SubadminProfile, marks the invitation accepted.
+    All failure outcomes return the same error (enumeration-safe).
+    """
+    email = email.lower().strip()
+    full_name = (full_name or "").strip()
+
+    invitation = (
+        SubadminInvitation.objects.filter(
+            email=email, accepted_at__isnull=True, is_active=True
+        )
+        .order_by("-created_at")
+        .first()
+    )
+
+    if invitation is None:
+        record_audit(
+            actor=actor,
+            action="subadmin.invite_verify_failed",
+            target_type="subadmin_invitation",
+            metadata={"email": email, "reason": "no_active_invitation"},
+        )
+        raise TwodotsError(
+            "Invalid or expired invitation code.",
+            code="validation_error",
+            status_code=status.HTTP_400_BAD_REQUEST,
+        )
+
+    if not invitation.is_valid():
+        invitation.is_active = False
+        invitation.save(update_fields=["is_active"])
+        record_audit(
+            actor=actor,
+            action="subadmin.invite_verify_failed",
+            target_type="subadmin_invitation",
+            target_id=invitation.id,
+            metadata={"email": email, "reason": "expired_or_accepted"},
+        )
+        raise TwodotsError(
+            "Invalid or expired invitation code.",
+            code="validation_error",
+            status_code=status.HTTP_400_BAD_REQUEST,
+        )
+
+    if invitation.token_hash != _hash_otp(otp):
+        record_audit(
+            actor=actor,
+            action="subadmin.invite_verify_failed",
+            target_type="subadmin_invitation",
+            target_id=invitation.id,
+            metadata={"email": email, "reason": "wrong_otp"},
+        )
+        raise TwodotsError(
+            "Invalid or expired invitation code.",
+            code="validation_error",
+            status_code=status.HTTP_400_BAD_REQUEST,
+        )
+
+    with transaction.atomic():
+        invitation.accepted_at = timezone.now()
+        invitation.is_active = False
+        invitation.save(update_fields=["accepted_at", "is_active"])
+
+        user = User.objects.filter(email=email).first()
+        if user is None:
+            user = User.objects.create_user(
+                email=email,
+                password=password,
+                full_name=full_name or email.split("@")[0],
+                role=User.Role.SUBADMIN,
+                is_active=True,
+            )
+        else:
+            user.role = User.Role.SUBADMIN
+            user.is_active = True
+            user.full_name = full_name or user.full_name
+            user.set_password(password)
+            user.save()
+
+        SubadminProfile.objects.get_or_create(
+            user=user,
+            defaults={"created_by": actor},
+        )
+
+    record_audit(
+        actor=actor,
+        action="subadmin.activated",
+        target_type="user",
+        target_id=user.id,
+        metadata={"email": email},
+    )
+    return user
+
+
+# ---------------------------------------------------------------------------
+# User export / deletion request services
+# ---------------------------------------------------------------------------
+
+def create_export_request(*, user, requested_by) -> UserExportRequest:
+    """Create an audited user data export request (status=pending)."""
+    export_request = UserExportRequest.objects.create(
+        user=user,
+        requested_by=requested_by,
+        status=UserExportRequest.Status.PENDING,
+    )
+    record_audit(
+        actor=requested_by,
+        action="user.exported",
+        target_type="user",
+        target_id=user.id,
+        metadata={"export_request_id": export_request.id},
+    )
+    return export_request
+
+
+def create_deletion_request(*, user, requested_by, reason: str = "") -> UserDeletionRequest:
+    """Create an audited user deletion request (status=pending).
+
+    Does NOT delete the user; execution is a separate, future step.
+    """
+    deletion_request = UserDeletionRequest.objects.create(
+        user=user,
+        requested_by=requested_by,
+        status=UserDeletionRequest.Status.PENDING,
+        reason=reason,
+    )
+    record_audit(
+        actor=requested_by,
+        action="user.deletion_requested",
+        target_type="user",
+        target_id=user.id,
+        metadata={"deletion_request_id": deletion_request.id},
+    )
+    return deletion_request
+
+
+# ---------------------------------------------------------------------------
+# Permission-based user management (TD-USER-MGMT-002)
+# ---------------------------------------------------------------------------
+
+
+def assign_user_groups(*, user, group_ids, actor):
+    """Replace a user's Django groups.
+
+    Idempotent: re-assigning replaces the full set. The caller enforces
+    manage_users via HasNamedPermission.
+    """
+    from django.contrib.auth.models import Group
+
+    with transaction.atomic():
+        groups = Group.objects.filter(id__in=(group_ids or []))
+        user.groups.set(groups)
+    record_audit(
+        actor=actor,
+        action="user.groups_assigned",
+        target_type="user",
+        target_id=user.id,
+        metadata={"group_ids": list(group_ids or [])},
+    )
+    return user
+
+
+def assign_user_permissions(*, user, permission_ids, actor):
+    """Replace a user's direct user_permissions.
+
+    Only catalogue-assignable codenames may be assigned (validated by the
+    serializer). Idempotent: re-assigning replaces the full set.
+    """
+    from django.contrib.auth.models import Permission
+
+    with transaction.atomic():
+        perms = Permission.objects.filter(id__in=(permission_ids or []))
+        user.user_permissions.set(perms)
+    record_audit(
+        actor=actor,
+        action="user.permissions_assigned",
+        target_type="user",
+        target_id=user.id,
+        metadata={"permission_ids": list(permission_ids or [])},
+    )
+    return user
+
+
+def request_own_deletion(*, user, reason: str = "") -> UserDeletionRequest:
+    """Create a self-initiated account deletion request (status=pending).
+
+    requested_by is the user themselves. Deletion is not executed here.
+    """
+    return create_deletion_request(user=user, requested_by=user, reason=reason)
+
+
+def export_user_csv(*, user, requested_by) -> str:
+    """Create an export request and return the user's profile as CSV content.
+
+    create_export_request persists the pending request and audits it.
+    """
+    create_export_request(user=user, requested_by=requested_by)
+    return _build_user_csv(user)
+
+
+def _build_user_csv(user) -> str:
+    rows = [
+        ["field", "value"],
+        ["email", user.email],
+        ["full_name", user.full_name],
+        ["role", user.role],
+    ]
+    if user.role == User.Role.EMPLOYEE:
+        try:
+            p = user.employee_profile
+            rows += [
+                ["headline", p.headline],
+                ["summary", p.summary],
+                ["city", p.city],
+                ["country", p.country],
+                ["experience_months", p.experience_months or ""],
+                ["expected_salary_paise", p.expected_salary_paise or ""],
+                ["job_status", p.job_status],
+            ]
+        except EmployeeProfile.DoesNotExist:
+            pass
+    elif user.role == User.Role.EMPLOYER:
+        try:
+            p = user.employer_profile
+            rows += [
+                ["company_name", p.company_name],
+                ["contact_person", p.contact_person],
+                ["contact_email", p.email],
+                ["phone", p.phone],
+                ["address", p.address],
+                ["website", p.website],
+                ["industry", p.industry],
+                ["description", p.description],
+            ]
+        except EmployerProfile.DoesNotExist:
+            pass
+
+    buf = io.StringIO()
+    csv.writer(buf).writerows(rows)
+    return buf.getvalue()

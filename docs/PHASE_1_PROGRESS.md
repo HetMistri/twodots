@@ -252,3 +252,38 @@ Verification: `pytest` 74 passed (71 baseline + 3 regression: registration unifo
 - Real OTP delivery requires production SMTP configuration; the console backend is local-only, so without it OTPs never reach real inboxes. Access remains blocked until OTP verification succeeds regardless of delivery channel.
 - Registration enumeration protection means the response never confirms whether an email exists; a mistyped email surfaces only as a missing OTP (inherent UX tradeoff of enumeration safety).
 - `PasswordResetToken` model retained as dead/unreachable code (no behavior change; no security impact).
+
+
+## TD-USER-MGMT-001 (2026-12-23) — subadmin email invitations + admin user management
+
+- New catalogue codenames (`apps/core/permissions.py`): `manage_users`, `view_users`,
+  `export_user_data`, `request_user_deletion` (app label `accounts`); also declared on
+  `User.Meta.permissions` via migration `0006_alter_user_options`.
+- New models (`apps/accounts/models.py`): `SubadminInvitation` (email, token_hash,
+  expires_at 7 days, accepted_at, invited_by SET_NULL, is_active, purpose),
+  `UserExportRequest`, `UserDeletionRequest` (status=pending, no auto-delete).
+- Migration: `apps/accounts/migrations/0005_subadmininvitation_userdeletionrequest_and_more.py`,
+  `apps/accounts/migrations/0006_alter_user_options.py`.
+- New services (`apps/accounts/services.py`): `invite_subadmin()` (6-digit OTP, invalidates
+  prior unused per email, console email delivery fail_silently, logs failures without OTP,
+  returns raw OTP internally only), `verify_subadmin_invitation()` (verify OTP, set password,
+  create/activate subadmin user + SubadminProfile, mark invitation accepted),
+  `create_export_request()`, `create_deletion_request()`.
+- New serializers (`apps/accounts/serializers.py`): `SubadminInviteSerializer`,
+  `SubadminInviteVerifySerializer`, `UserListSerializer`, `UserDetailSerializer`,
+  `BanSerializer`, `UserDeletionRequestSerializer`.
+- New views (`apps/accounts/views.py`, all `TwodotsAPIView`): `SubadminInviteView`
+  (`manage_subadmins`), `SubadminInviteVerifyView` (`manage_subadmins`), `UserListView`
+  (`view_users`, role filter + search), `UserDetailView` (`view_users` GET; `manage_users`
+  + DEBUG DELETE hard delete), `UserBanView` (`manage_users`, audit `user.banned`),
+  `UserReactivateView` (`manage_users`, audit `user.reactivated`), `UserExportCSVView`
+  (`export_user_data`, audit `user.exported`), `UserDeletionRequestView`
+  (`request_user_deletion`, audit `user.deletion_requested`). Superadmin cannot ban/delete
+  self. No OTP/password in audit metadata.
+- New routes under `/api/v1/admin/`: `subadmins/invite` (POST), `subadmins/invite/verify`
+  (POST), `users` (GET), `users/{id}` (GET/DELETE), `users/{id}/ban` (PATCH),
+  `users/{id}/reactivate` (PATCH), `users/{id}/export-csv` (GET),
+  `users/{id}/deletion-request` (POST).
+- Tests: 21 new tests in `tests/test_phase1.py`; total 95 tests pass; ruff clean;
+  `makemigrations --check --dry-run` clean.
+- No client/, settings/, docker-compose.yml, or .env changes.

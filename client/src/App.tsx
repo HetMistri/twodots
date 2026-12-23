@@ -13,6 +13,7 @@ import EmployeeRegister from "./pages/EmployeeRegister";
 import EmployerRegister from "./pages/EmployerRegister";
 import ForgotPassword from "./pages/ForgotPassword";
 import ResetPassword from "./pages/ResetPassword";
+import VerifyEmail from "./pages/VerifyEmail";
 import Terms from "./pages/Terms";
 import Privacy from "./pages/Privacy";
 import NotFound from "./pages/NotFound";
@@ -25,6 +26,7 @@ const TITLES: [string, string][] = [
   ["/register", "Create your account · Twodots"],
   ["/forgot-password", "Forgot password · Twodots"],
   ["/reset-password", "Reset password · Twodots"],
+  ["/verify-email", "Verify email · Twodots"],
   ["/terms", "Terms of Service · Twodots"],
   ["/privacy", "Privacy Policy · Twodots"],
   ["/app/employee", "Employee · Twodots"],
@@ -33,7 +35,7 @@ const TITLES: [string, string][] = [
   ["/", "Twodots — Hire proven talent"],
 ];
 
-const AUTH_ROUTES = ["/login", "/register", "/register/employee", "/register/employer", "/forgot-password", "/reset-password"];
+const AUTH_ROUTES = ["/login", "/register", "/register/employee", "/register/employer", "/forgot-password", "/reset-password", "/verify-email"];
 const PUBLIC_ROUTES = ["/", "/terms", "/privacy"];
 
 function LoadingSkeleton({ inApp }: { inApp: boolean }) {
@@ -138,6 +140,7 @@ export default function App() {
   else if (path === "/register/employer") { page = <EmployerRegister />; shell = "bare"; }
   else if (path === "/forgot-password") { page = <ForgotPassword />; shell = "bare"; }
   else if (path === "/reset-password") { page = <ResetPassword />; shell = "bare"; }
+  else if (path === "/verify-email") { page = <VerifyEmail />; shell = "bare"; }
   else if (path === "/terms") page = <Terms />;
   else if (path === "/privacy") page = <Privacy />;
   else page = <NotFound />;

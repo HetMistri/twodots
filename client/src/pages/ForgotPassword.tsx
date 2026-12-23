@@ -1,19 +1,19 @@
 import { useState, type FormEvent } from "react";
 import AuthSplit from "../layouts/AuthSplit";
-import { Alert, Card, ErrorSummary, type SummaryItem } from "../components/ui/feedback";
+import { Card, ErrorSummary, type SummaryItem } from "../components/ui/feedback";
 import { Button, Field, Input } from "../components/ui/controls";
+import { navigate } from "../router";
 import { ApiError, api, ensureCsrf } from "../api";
 
 export default function ForgotPassword() {
   const [email, setEmail] = useState("");
-  const [sent, setSent] = useState(false);
   const [errs, setErrs] = useState<Record<string, string>>({});
   const [summary, setSummary] = useState<SummaryItem[]>([]);
   const [loading, setLoading] = useState(false);
 
   async function submit(e: FormEvent) {
     e.preventDefault();
-    setSent(false); setErrs({}); setSummary([]);
+    setErrs({}); setSummary([]);
     if (!email.trim()) {
       setErrs({ email: "Enter your email address" });
       setSummary([{ label: "Enter your email address", fieldId: "fp-email" }]);
@@ -28,9 +28,9 @@ export default function ForgotPassword() {
     try {
       await ensureCsrf();
       await api("/auth/password-reset/request", { method: "POST", body: JSON.stringify({ email: email.trim() }) });
-      // Duration omitted deliberately: backend (2h) and prototype (60m) disagree;
-      // no unverified claim is shown.
-      setSent(true);
+      // The backend always returns 200 (anti-enumeration); the reset page
+      // handles a missing/unknown email gracefully. Navigate on success.
+      navigate(`/reset-password?email=${encodeURIComponent(email.trim())}`);
     } catch (err) {
       if (err instanceof ApiError && Object.keys(err.fields).length) {
         const fe: Record<string, string> = {};
@@ -69,11 +69,6 @@ export default function ForgotPassword() {
           </Field>
           <Button variant="sec" type="submit" disabled={loading} wide>{loading ? "Sending…" : "Send reset link"}</Button>
         </form>
-        {sent && (
-          <Alert variant="ok" icon="check" style={{ marginTop: 14 }}>
-            <b>Check your email.</b> If an account exists for that address, we have sent a reset link.
-          </Alert>
-        )}
       </Card>
     </AuthSplit>
   );

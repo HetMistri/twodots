@@ -72,6 +72,10 @@ class User(AbstractBaseUser, PermissionsMixin):
         permissions = [
             ("manage_subadmins", "Can create/edit Subadmin accounts and assignments"),
             ("manage_permission_groups", "Can create/edit permission groups"),
+            ("manage_users", "Ban/reactivate/delete user accounts"),
+            ("view_users", "View user records and profiles"),
+            ("export_user_data", "Export user profile data as CSV"),
+            ("request_user_deletion", "Request user account deletion"),
         ]
 
     def save(self, *args, **kwargs):
@@ -181,3 +185,116 @@ class EmailOTP(models.Model):
             and timezone.now() <= self.expires_at
             and self.attempts < 5
         )
+
+
+class SubadminInvitation(models.Model):
+    """Single-use, expiring email invitation for subadmin accounts.
+
+    A 6-digit OTP is emailed to the invitee; the invite is completed by
+    verifying the OTP and setting a password. Enumeration-safe: the invite
+    response is identical whether or not a user already exists for the email.
+    """
+
+    class Purpose(models.TextChoices):
+        SUBADMIN = "subadmin", "Subadmin invitation"
+
+    email = models.EmailField(max_length=254, db_index=True)
+    token_hash = models.CharField(max_length=128)
+    expires_at = models.DateTimeField()
+    accepted_at = models.DateTimeField(null=True, blank=True)
+    invited_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        related_name="sent_invitations",
+        null=True,
+        blank=True,
+    )
+    is_active = models.BooleanField(default=True)
+    purpose = models.CharField(max_length=20, choices=Purpose.choices, default=Purpose.SUBADMIN)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = "accounts_subadmin_invitation"
+        indexes = [
+            models.Index(fields=["email", "is_active"], name="invite_email_active_idx"),
+        ]
+
+    def is_valid(self):
+        from django.utils import timezone
+
+        return (
+            self.accepted_at is None
+            and self.is_active
+            and timezone.now() <= self.expires_at
+        )
+
+
+class UserExportRequest(models.Model):
+    """Audited request to export a user's profile data as CSV."""
+
+    class Status(models.TextChoices):
+        PENDING = "pending", "Pending"
+        COMPLETED = "completed", "Completed"
+        FAILED = "failed", "Failed"
+
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="export_requests",
+    )
+    requested_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="export_requests_made",
+    )
+    status = models.CharField(max_length=20, choices=Status.choices, default=Status.PENDING)
+    created_at = models.DateTimeField(auto_now_add=True)
+    completed_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        db_table = "accounts_user_export_request"
+        indexes = [
+            models.Index(fields=["user", "created_at"], name="user_export_user_time_idx"),
+        ]
+
+
+class UserDeletionRequest(models.Model):
+    """Audited request to delete a user account.
+
+    Creation records the request with status=pending; deletion is NOT
+    executed automatically and requires a separate approval/execution step.
+    """
+
+    class Status(models.TextChoices):
+        PENDING = "pending", "Pending"
+        APPROVED = "approved", "Approved"
+        REJECTED = "rejected", "Rejected"
+        COMPLETED = "completed", "Completed"
+
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="deletion_requests",
+    )
+    requested_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="deletion_requests_made",
+    )
+    status = models.CharField(max_length=20, choices=Status.choices, default=Status.PENDING)
+    reason = models.TextField(blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    processed_at = models.DateTimeField(null=True, blank=True)
+    processed_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        related_name="deletion_requests_processed",
+        null=True,
+        blank=True,
+    )
+
+    class Meta:
+        db_table = "accounts_user_deletion_request"
+        indexes = [
+            models.Index(fields=["user", "status"], name="delreq_user_status_idx"),
+        ]
