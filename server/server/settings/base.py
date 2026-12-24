@@ -142,6 +142,7 @@ REST_FRAMEWORK = {
         "rest_framework.parsers.FormParser",
     ],
     "EXCEPTION_HANDLER": "apps.core.exceptions.custom_exception_handler",
+    "DEFAULT_THROTTLE_RATES": {"anon": "5/min", "user": "100/min"},
 }
 
 # CORS/CSRF are same-origin by default (Vercel rewrites /api/*). Enable only when

@@ -55,7 +55,7 @@ A gate is cleared when every listed item is resolved or explicitly deferred with
 | **G5** | Phase 4 code | OQ-004 preview field set, OQ-016 candidate name in preview, price-display contract. |
 | **G6** | Phase 6 code | OBR-021 is resolved: one-time purchase, lifetime access, no repurchase. OBR-006/008/009 purchase-access and download rules are resolved; entitlement creation on verified payment is not gated. |
 | **G7** | Phase 7 code | OBR-014 ticket scope, OBR-024 refund approval/evidence rules, OBR-016 permission assignability, OQ-013 retention. |
-| **G8** | Phase 8 | OQ-015 email delivery, OQ-020 account deletion/export, OQ-027 Razorpay onboarding/KYC data collection, final commercial confirmation. |
+| **G8** | Phase 8 | OQ-015 email delivery, OQ-020 account deletion/export (resolved: 31-day grace + CSV export), OQ-027 Razorpay onboarding/KYC data collection, final commercial confirmation. |
 
 Superseded gates: previous G2/G3/G6/G8 decisions about packages, QR/screenshot proof, manual approval, token expiry/carry-forward, repurchase/renewal, and unlock pricing are retained only as history in `docs/OPEN_QUESTIONS.md`.
 
@@ -147,6 +147,8 @@ recorded in `docs/ENGINEERING_CONTEXT.md` §11-§14.
 - No public endpoints exist beyond the documented set.
 - No pending employer state or approval endpoint exists.
 - Auth/error responses match the `E201`/`E202`/`E301` shapes in `SAAS_UI_POLICY.md` §8 (no account/permission enumeration).
+
+**Frontend settings port (TD-frontend-settings-001):** re-implemented the authenticated settings experience as a single role-adaptive `client/src/pages/SettingsPage.tsx` rendered inside `RoleShell` (sidebar + topbar + pagehead + content), replacing the `AuthSplit` split-screen `SettingsPanel`. `RoleShell` sidebar is now role-adaptive per wireframe (items, icons, badges/counts, `aria-current="page"`). Verified locally: `npm run build` PASS, `npm run lint` exit 0 (pre-existing warnings only). Remaining: container/visual verification (Phase 8.5).
 
 ---
 
@@ -334,7 +336,7 @@ recorded in `docs/ENGINEERING_CONTEXT.md` §11-§14.
 | 8.7 | Backup/restore procedure with tested restore drill (RDS + S3) |
 | 8.8 | Retention implementation for orders, payments, webhook events, purchases, downloads, tickets, audit per OQ-013 |
 | 8.9 | Final documentation synchronization and UAT script |
-| 8.10 | Resolve or document deferral for OQ-015, OQ-020, OQ-027, and refund policy details; OBR-023 fee/GST treatment is resolved as platform-side cost only |
+| 8.10 | Resolve or document deferral for OQ-015, OQ-020 (resolved: 31-day grace + CSV export), OQ-027, and refund policy details; OBR-023 fee/GST treatment is resolved as platform-side cost only |
 
 ### Exit criteria
 

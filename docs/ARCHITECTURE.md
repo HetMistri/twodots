@@ -286,6 +286,30 @@ Invariants:
 
 **`accounts.SubadminProfile`** — optional metadata (`created_by`, notes); `user` is `OneToOne(User)` with `on_delete=PROTECT`.
 
+**`accounts.EmailOTP`** — single-use, time-limited email verification token.
+
+| Field | Type | Rules |
+|---|---|---|
+| `email` | EmailField | indexed; lookup key |
+| `purpose` | CharField choices | `registration`, `password_reset` |
+| `otp_hash` | CharField | SHA-256 of the 6-digit code; plaintext OTP never stored |
+| `attempts` | PositiveSmallInteger | incremented on each verification attempt |
+| `max_attempts` | PositiveSmallInteger | 5 |
+| `expires_at` | DateTime | 10-minute TTL from creation |
+| `used_at` | DateTime, null | single-use marker; set on successful verification |
+| `created_at` | | |
+
+Rules:
+
+- A 6-digit numeric code is generated server-side; only its SHA-256 hash is stored.
+- `create_email_otp()` invalidates all prior unused OTPs for the same `email`+`purpose` (single active unused OTP per email+purpose, guaranteed via `select_for_update()` inside `transaction.atomic()`).
+- `verify_email_otp()` is enumeration-safe: every failure returns the same generic error; attempts are incremented; after `max_attempts` the OTP is rejected.
+- OTP is single-use: once used, it cannot verify again.
+- Password reset confirm wraps OTP verification + password change in `transaction.atomic()` with `select_for_update()` on the user row, so the single-use marking rolls back if the password write fails.
+- Audit records `email_otp.failed` (email + purpose only, never the raw OTP) on missing/wrong/expired/used OTP.
+- Delivery failures are logged (email + purpose only, never the OTP).
+- Purposes: `registration` (activates `is_active=False` account on success) and `password_reset` (precedes password change).
+
 ### 6.2 Employees
 
 **`employees.EmployeeProfile`**
@@ -496,7 +520,7 @@ Objects land in `quarantine/`; Celery validates and copies valid objects to fina
 
 ### 7.2 Permission catalogue
 
-Permissions are declared in model `Meta.permissions` and registered centrally in `apps/core/permissions.py`. *(Status: this table is the approved catalogue/target. The codenames are not yet declared in any `Meta.permissions`, and `core/permissions.py` currently contains only role/helper permission classes — declaring and registering the catalogue is Phase 1 Gate G1 work, see `docs/IMPLEMENTATION_PLAN.md` §3.)*
+Permissions are declared in model `Meta.permissions` and registered centrally in `apps/core/permissions.py`. The catalogue below (23 codenames) is declared and enforced; group/permission assignment requires the requested codenames to be a subset of the actor's effective permissions and to be members of this catalogue (BR-ADM-010).
 
 | Codename | Grants | Owning module |
 |---|---|---|
@@ -514,6 +538,10 @@ Permissions are declared in model `Meta.permissions` and registered centrally in
 | `view_downloads` | View download history | discovery |
 | `manage_permission_groups` | Create/edit permission groups | accounts |
 | `manage_subadmins` | Create/edit Subadmin accounts and assignments | accounts |
+| `manage_users` | Manage user accounts (ban/reactivate/update) | accounts |
+| `view_users` | View user records | accounts |
+| `export_user_data` | Export a user's data as CSV | accounts |
+| `request_user_deletion` | Request deletion of a user account | accounts |
 | `view_audit_logs` | View audit history | audit |
 | `view_tickets` | View all tickets (staff) | tickets |
 | `manage_tickets` | Reply/update/assign/resolve tickets | tickets |
@@ -555,6 +583,24 @@ Object-level checks:
 - Cart/order/payment/entitlement: owner must be the authenticated employer.
 - Protected candidate data: active entitlement for `(employer, employee)` required.
 - Subadmins have no implicit access to configuration or audit data.
+
+### 7.4 Permission-based user management model
+
+User management (list, detail, ban, reactivate, export, deletion request, group/permission assignment, self-profile) is governed by deny-by-default named permissions.
+
+| Actor | Permission basis | Scope |
+|---|---|---|
+| Superadmin | All catalogue codenames (role-based bypass) | All users; cannot ban/reactivate/export/delete itself |
+| Subadmin | Union of permissions from assigned groups | Only its granted permission set; deny by default |
+| Employee / Employer | Own-account subset (`view_own_profile`, etc.) | Self only: GET/PATCH `/auth/me/profile`, own export, own deletion request |
+
+Invariants:
+
+- Deny by default: no role gains user-management access without an explicitly granted codename.
+- Superadmin bypasses group checks but cannot ban/reactivate/export/delete itself.
+- Subadmin cannot escalate its own permissions or assign permissions it does not hold.
+- Object ownership is derived from `request.user`; client-supplied user IDs are ignored.
+- Every mutation is checked at both API and service boundaries; audit records actor, action, and target.
 
 ---
 
@@ -682,6 +728,83 @@ POST /employee/cv/{id}/confirm → write confirmed profile fields and category, 
 
 ML failure, low-confidence results, or unavailable model service leave the CV stored and the employee able to fill fields and select a category manually. Model outputs are never auto-applied.
 
+### 8.7 OTP Email Verification
+
+Registration:
+
+```
+POST /auth/register/{employee|employer}
+  atomic:
+    create User(role=..., is_active=False, Django password hash)
+    create profile shell
+    create_email_otp(email, purpose=registration)  # invalidates prior unused
+    send_otp_email()  # console backend locally; SMTP in production
+  return 200 { detail: enumeration-safe generic message }
+```
+
+OTP verification:
+
+```
+POST /auth/otp/verify { email, otp, purpose }
+  verify_email_otp()  # enumeration-safe 400 on all failures
+  if purpose=registration: activate account (is_active=True), audit account.activated
+  if purpose=password_reset: mark OTP used, proceed to password change
+  return 200
+```
+
+OTP-before-password-reset:
+
+```
+POST /auth/password-reset/request { email }
+  create_email_otp(email, purpose=password_reset); send OTP
+  return 200 generic regardless of email existence
+
+POST /auth/password-reset/confirm { email, otp, password, password2 }
+  transaction.atomic():
+    select_for_update() on user row
+    verify_email_otp()  # single-use, max 5 attempts
+    set_password(password)
+  return 200
+```
+
+- Registration creates `is_active=False`; the account activates only on successful OTP verification via `POST /auth/otp/verify` (purpose=registration).
+- Password reset request creates and sends a `password_reset` OTP; confirm verifies the OTP before resetting the password.
+- `PasswordResetToken` model retained as dead/unreachable code (no behavior change).
+
+### 8.8 Admin User Management
+
+User management endpoints are permission-gated (deny by default).
+
+```
+GET    /api/v1/admin/users              view_users        role filter + search; enumeration-safe
+GET    /api/v1/admin/users/{id}         view_users        own-detail read
+PATCH  /api/v1/admin/users/{id}         manage_users      update user fields
+PATCH  /api/v1/admin/users/{id}/ban     manage_users      audit user.banned; Superadmin cannot ban self
+PATCH  /api/v1/admin/users/{id}/reactivate  manage_users  audit user.reactivated
+GET    /api/v1/admin/users/{id}/export-csv  export_user_data  audit user.exported
+POST   /api/v1/admin/users/{id}/deletion-request  request_user_deletion  status=pending; audit user.deletion_requested
+POST   /api/v1/admin/subadmins/invite   manage_subadmins  6-digit OTP; console email delivery
+POST   /api/v1/admin/subadmins/invite/verify  manage_subadmins  verify OTP, set password, create/activate subadmin user + SubadminProfile
+DELETE /api/v1/admin/users/{id}         manage_users      settings.DEBUG-gated hard delete (dev only)
+```
+
+Self-profile (own account only, `IsAuthenticated`):
+
+```
+GET/PATCH  /auth/me/profile            own profile fields
+GET        /auth/me/export-csv         own data export
+POST       /auth/me/deletion-request    request own deletion (sends account_deletion OTP)
+POST       /auth/otp/verify             verify OTP (purpose=account_deletion) -> schedules deletion 31 days out
+GET        /auth/me/deletion-status     deletion status (none/pending/scheduled, can_cancel)
+POST       /auth/me/deletion-request/cancel  cancel pending/scheduled deletion
+```
+
+- Ban/reactivate are audited (`user.banned` / `user.reactivated`).
+- Superadmin cannot ban/deactivate/delete itself; superadmin cannot request self-service deletion (BR-ADM-009).
+- Self-service deletion uses a 31-day grace period; account stays active during grace; hard delete by daily Celery task `apps.accounts.tasks.process_scheduled_deletions` (beat, daily) for users with `deletion_scheduled_at <= now`.
+- Admin-initiated deletion requests remain pending-only (`POST /admin/users/{id}/deletion-request`).
+- Dev-mode hard delete is gated by `settings.DEBUG`.
+
 ---
 
 ## 9. Data integrity and concurrency
@@ -749,7 +872,11 @@ Base path `/api/v1`. JSON payloads only; file bytes never travel through the API
 | POST | `/auth/logout` | authenticated |
 | POST | `/auth/password-reset/request` | public, throttled |
 | POST | `/auth/password-reset/confirm` | public, token-based |
+| POST | `/auth/otp/verify` | public; enumeration-safe (registration activation / password-reset precondition) |
 | GET/PATCH | `/auth/me` | authenticated |
+| GET/PATCH | `/auth/me/profile` | authenticated; own profile only |
+| GET | `/auth/me/export-csv` | authenticated; own data export |
+| POST | `/auth/me/deletion-request` | authenticated; own deletion request, status=pending |
 
 **Employee**
 
@@ -820,6 +947,15 @@ Base path `/api/v1`. JSON payloads only; file bytes never travel through the API
 | POST | `/admin/refunds` | `manage_refunds` |
 | GET | `/admin/employers`, `/admin/employees` | `view_employers` / `view_employees` |
 | CRUD | `/admin/groups`, `/admin/subadmins` | group/Subadmin permissions |
+| GET | `/admin/users` | `view_users`; role filter + search; enumeration-safe |
+| GET/PATCH | `/admin/users/{id}` | `view_users` GET; `manage_users` PATCH |
+| PATCH | `/admin/users/{id}/ban` | `manage_users`; audited; Superadmin cannot ban self |
+| PATCH | `/admin/users/{id}/reactivate` | `manage_users`; audited |
+| GET | `/admin/users/{id}/export-csv` | `export_user_data`; audited |
+| POST | `/admin/users/{id}/deletion-request` | `request_user_deletion`; pending-only; audited |
+| GET | `/auth/me/deletion-status` | `IsAuthenticated`; deletion status (none/pending/scheduled, can_cancel) |
+| POST | `/auth/me/deletion-request/cancel` | `IsAuthenticated`; cancel pending/scheduled deletion |
+| DELETE | `/admin/users/{id}` | `manage_users`; `settings.DEBUG`-gated hard delete (dev only) |
 | GET | `/admin/audit-logs` | `view_audit_logs` |
 | GET | `/healthz` | public, infrastructure only |
 

@@ -1,10 +1,10 @@
-import { useEffect } from "react";
+import { useEffect, useRef, useState } from "react";
 import { usePath, navigate } from "./router";
 import { useAuth, roleHome, isAdminRole, type Role } from "./auth";
 import PublicNav from "./layouts/PublicNav";
 import RoleShell from "./layouts/RoleShell";
 import AuthSplit from "./layouts/AuthSplit";
-import { Alert, Card, EmptyState, Skeleton } from "./components/ui/feedback";
+import { Card, EmptyState, Skeleton } from "./components/ui/feedback";
 import { Button } from "./components/ui/controls";
 import Home from "./pages/Home";
 import Login from "./pages/Login";
@@ -18,6 +18,10 @@ import Terms from "./pages/Terms";
 import Privacy from "./pages/Privacy";
 import NotFound from "./pages/NotFound";
 import PlaceholderHome from "./pages/PlaceholderHome";
+import AdminUsers from "./pages/AdminUsers";
+import AdminUserDetail from "./pages/AdminUserDetail";
+import AdminActivityLogs from "./pages/AdminActivityLogs";
+import MyProfile from "./pages/MyProfile";
 
 const TITLES: [string, string][] = [
   ["/login", "Log in · Twodots"],
@@ -32,11 +36,73 @@ const TITLES: [string, string][] = [
   ["/app/employee", "Employee · Twodots"],
   ["/app/employer", "Employer · Twodots"],
   ["/app/admin", "Admin · Twodots"],
+  ["/app/admin/users", "Users · Twodots"],
+  ["/app/admin/audit-logs", "Audit log · Twodots"],
+  ["/auth/me/profile", "Settings · Twodots"],
   ["/", "Twodots — Hire proven talent"],
 ];
 
 const AUTH_ROUTES = ["/login", "/register", "/register/employee", "/register/employer", "/forgot-password", "/reset-password", "/verify-email"];
 const PUBLIC_ROUTES = ["/", "/terms", "/privacy"];
+
+function sessionUnavailableCopy(status: number | null): { heading: string; body: string } {
+  if (status === 0) return { heading: "We couldn't check your session.", body: "Check your connection and try again." };
+  if (status !== null && status >= 500) return { heading: "Server unavailable — we couldn't check your session.", body: "Our service is temporarily unavailable. Please try again in a moment. Your session has not expired." };
+  return { heading: "We couldn't check your session.", body: "Please try again." };
+}
+
+function SessionRetryButton() {
+  const { refresh, retrying } = useAuth();
+  const [busy, setBusy] = useState(false);
+  const pending = busy || retrying;
+  return (
+    <Button
+      variant="pri"
+      disabled={pending}
+      aria-disabled={pending || undefined}
+      onClick={async () => {
+        setBusy(true);
+        try { await refresh(); } finally { setBusy(false); }
+      }}
+    >
+      {pending ? "Retrying…" : "Retry"}
+    </Button>
+  );
+}
+
+function SessionErrorBanner() {
+  const { authErrorStatus } = useAuth();
+  const copy = sessionUnavailableCopy(authErrorStatus);
+  return (
+    <div style={{ maxWidth: 1180, margin: "16px auto 0", padding: "0 24px" }}>
+      <div className="alert a-warn" role="status">
+        <div style={{ flex: 1 }}>
+          <p className="small"><b>{copy.heading}</b> {copy.body}</p>
+        </div>
+        <SessionRetryButton />
+      </div>
+    </div>
+  );
+}
+
+function SessionErrorScreen() {
+  const { authErrorStatus } = useAuth();
+  const copy = sessionUnavailableCopy(authErrorStatus);
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  useEffect(() => { headingRef.current?.focus(); }, []);
+  return (
+    <main className="authwrap" style={{ paddingTop: 56 }}>
+      <Card className="empty">
+        <h1 ref={headingRef} tabIndex={-1} style={{ fontSize: 24, outline: "none" }}>{copy.heading}</h1>
+        <p className="small mut" style={{ margin: "10px auto 20px", maxWidth: "44ch" }}>{copy.body}</p>
+        <div className="row" style={{ justifyContent: "center" }}>
+          <SessionRetryButton />
+          <Button variant="sec" href="/">Go home</Button>
+        </div>
+      </Card>
+    </main>
+  );
+}
 
 function LoadingSkeleton({ inApp }: { inApp: boolean }) {
   if (inApp) {
@@ -55,17 +121,30 @@ function LoadingSkeleton({ inApp }: { inApp: boolean }) {
 
 export default function App() {
   const path = usePath();
-  const { user, status, refresh, signedOut } = useAuth();
-  const inApp = path === "/app/employee" || path === "/app/employer" || path === "/app/admin";
+  const { user, status, signedOut } = useAuth();
+  const inApp = path === "/app/employee" || path === "/app/employer" || path === "/app/admin" || path.startsWith("/app/admin/");
   const isAuthRoute = AUTH_ROUTES.some((r) => path === r || path.startsWith(r + "?"));
+  const isProfileRoute = path === "/auth/me/profile";
   const isPublic = PUBLIC_ROUTES.includes(path);
   // Survives a reload of the signed-out URL so the notice is not misread as expiry.
   const loggedOutParam = new URLSearchParams(window.location.search).get("logged_out") === "1";
 
   useEffect(() => {
-    const found = TITLES.find(([p]) => path === p || (p !== "/" && path.startsWith(p)));
-    document.title = path.startsWith("/app") ? (found?.[1] ?? "Twodots") : (found?.[1] ?? "Page not found · Twodots");
-  }, [path]);
+    if (status === "error" && (isAuthRoute || inApp || isProfileRoute)) {
+      document.title = "We couldn't check your session · Twodots";
+      return;
+    }
+    let title: string | undefined;
+    if (/^\/app\/admin\/users\/\d+\/activity$/.test(path)) {
+      title = "User activity · Twodots";
+    } else if (/^\/app\/admin\/users\/\d+$/.test(path)) {
+      title = "User profile · Twodots";
+    } else {
+      const found = TITLES.find(([p]) => path === p || (p !== "/" && path.startsWith(p)));
+      title = found?.[1];
+    }
+    document.title = path.startsWith("/app") ? (title ?? "Twodots") : (title ?? "Page not found · Twodots");
+  }, [path, status, isAuthRoute, inApp, isProfileRoute]);
 
   // Authenticated users never see auth pages; anon/expired never see app pages.
   useEffect(() => {
@@ -75,33 +154,24 @@ export default function App() {
       // Explicit logout must not be reported as an expiry.
       const target = signedOut || loggedOutParam ? "/login?logged_out=1" : `/login?expired=1&next=${encodeURIComponent(path)}`;
       navigate(target, true);
+    } else if ((status === "anon" || status === "expired") && isProfileRoute) {
+      navigate(`/login?expired=1&next=${encodeURIComponent(path)}`, true);
     }
-  }, [status, user, path, isAuthRoute, inApp, signedOut, loggedOutParam]);
-
-  // Auth-error (network) with nothing to show: retry screen in the target layout.
-  if (status === "error") {
-    return (
-      <>
-        <PublicNav />
-        <div className="authwrap" style={{ paddingTop: 40 }}>
-          <Card>
-            <Alert variant="err" icon="alert" title="We couldn't check your session.">
-              Check your connection and try again.
-            </Alert>
-            <div className="row" style={{ marginTop: 16 }}>
-              <Button variant="pri" onClick={() => void refresh()}>Retry</Button>
-              <Button variant="sec" href="/">Go to home</Button>
-            </div>
-          </Card>
-        </div>
-      </>
-    );
-  }
+  }, [status, user, path, isAuthRoute, inApp, isProfileRoute, signedOut, loggedOutParam]);
 
   if (status === "loading") return <LoadingSkeleton inApp={inApp} />;
 
+  // Session check failed (network/5xx — never anon/expired): gate auth and
+  // protected routes in place (URL unchanged, no form, no redirect);
+  // public routes and NotFound render normally under a persistent banner.
+  if (status === "error" && (isAuthRoute || inApp || isProfileRoute)) {
+    return <SessionErrorScreen />;
+  }
+  const sessionBanner = status === "error" ? <SessionErrorBanner /> : null;
+
   if (status === "authed" && user && isAuthRoute) return <LoadingSkeleton inApp={false} />;
   if ((status === "anon" || status === "expired") && inApp) return <LoadingSkeleton inApp />;
+  if ((status === "anon" || status === "expired") && isProfileRoute) return <LoadingSkeleton inApp={false} />;
 
   // Protected role areas.
   if (inApp && user) {
@@ -128,6 +198,14 @@ export default function App() {
         </RoleShell>
       );
     }
+    // Admin sub-routes: render the dedicated admin pages instead of the placeholder.
+    if (area === "admin") {
+      if (path === "/app/admin/users") return <AdminUsers />;
+      if (/^\/app\/admin\/users\/\d+$/.test(path) || /^\/app\/admin\/users\/\d+\/activity$/.test(path)) {
+        return <AdminUserDetail />;
+      }
+      if (path === "/app/admin/audit-logs") return <AdminActivityLogs />;
+    }
     return <PlaceholderHome area={area} />;
   }
 
@@ -143,13 +221,18 @@ export default function App() {
   else if (path === "/verify-email") { page = <VerifyEmail />; shell = "bare"; }
   else if (path === "/terms") page = <Terms />;
   else if (path === "/privacy") page = <Privacy />;
+  else if (path === "/auth/me/profile") {
+    if (!user) return <LoadingSkeleton inApp={false} />;
+    page = <MyProfile />;
+  }
   else page = <NotFound />;
 
-  if (shell === "bare") return <>{page}</>;
+  if (shell === "bare") return <>{sessionBanner}{page}</>;
   void isPublic;
   return (
     <>
       <PublicNav />
+      {sessionBanner}
       {page}
     </>
   );

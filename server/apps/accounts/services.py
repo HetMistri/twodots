@@ -2,6 +2,7 @@ import csv
 import hashlib
 import io
 import logging
+import math
 import secrets
 from datetime import timedelta
 
@@ -27,6 +28,9 @@ from apps.employees.models import EmployeeProfile
 from apps.employers.models import EmployerProfile
 
 logger = logging.getLogger("twodots.accounts")
+
+# Self-service account deletion grace period before hard delete executes.
+DELETION_GRACE_DAYS = 31
 
 
 def generate_otp() -> str:
@@ -76,6 +80,7 @@ def send_otp_email(*, email: str, otp: str, purpose: str) -> None:
     subject_map = {
         EmailOTP.Purpose.REGISTRATION: "Verify your Twodots email",
         EmailOTP.Purpose.PASSWORD_RESET: "Your Twodots password reset code",
+        EmailOTP.Purpose.ACCOUNT_DELETION: "Your Twodots account deletion code",
     }
     body_map = {
         EmailOTP.Purpose.REGISTRATION: (
@@ -87,6 +92,13 @@ def send_otp_email(*, email: str, otp: str, purpose: str) -> None:
             f"Your password reset code is: {otp}\n"
             "This code expires in 10 minutes.\n"
             "Enter this code in the app to reset your password."
+        ),
+        EmailOTP.Purpose.ACCOUNT_DELETION: (
+            f"Your account deletion code is: {otp}\n"
+            "This code expires in 10 minutes.\n"
+            "Once confirmed, your account will be scheduled for deletion after "
+            "a 31-day grace period. You can cancel the deletion at any time "
+            "before the scheduled date."
         ),
     }
     try:
@@ -111,49 +123,51 @@ def verify_email_otp(*, email: str, otp: str, purpose: str):
     email = email.lower().strip()
     otp_hash = _hash_otp(otp)
 
-    record = (
-        EmailOTP.objects.filter(email=email, purpose=purpose, used_at__isnull=True)
-        .order_by("-created_at")
-        .first()
-    )
-
-    if record is None:
-        record_audit(
-            action="email_otp.failed",
-            target_type="email_otp",
-            metadata={"email": email, "purpose": purpose},
+    with transaction.atomic():
+        record = (
+            EmailOTP.objects.select_for_update()
+            .filter(email=email, purpose=purpose, used_at__isnull=True)
+            .order_by("-created_at")
+            .first()
         )
-        return None
 
-    # Wrong OTP: increment attempts and reject without revealing anything.
-    if record.otp_hash != otp_hash:
-        record.attempts = (record.attempts or 0) + 1
-        record.save(update_fields=["attempts"])
-        record_audit(
-            action="email_otp.failed",
-            target_type="email_otp",
-            target_id=record.id,
-            metadata={"email": email, "purpose": purpose},
-        )
-        return None
+        if record is None:
+            record_audit(
+                action="email_otp.failed",
+                target_type="email_otp",
+                metadata={"email": email, "purpose": purpose},
+            )
+            return None
 
-    # Correct hash — check validity (not used, not expired, attempts < 5).
-    if not record.is_valid():
-        if record.used_at is None:
-            record.used_at = timezone.now()
-            record.save(update_fields=["used_at"])
-        record_audit(
-            action="email_otp.failed",
-            target_type="email_otp",
-            target_id=record.id,
-            metadata={"email": email, "purpose": purpose},
-        )
-        return None
+        # Wrong OTP: increment attempts and reject without revealing anything.
+        if record.otp_hash != otp_hash:
+            record.attempts = (record.attempts or 0) + 1
+            record.save(update_fields=["attempts"])
+            record_audit(
+                action="email_otp.failed",
+                target_type="email_otp",
+                target_id=record.id,
+                metadata={"email": email, "purpose": purpose},
+            )
+            return None
 
-    # Valid — mark as used and return the record.
-    record.used_at = timezone.now()
-    record.save(update_fields=["used_at"])
-    return record
+        # Correct hash — check validity (not used, not expired, attempts < 5).
+        if not record.is_valid():
+            if record.used_at is None:
+                record.used_at = timezone.now()
+                record.save(update_fields=["used_at"])
+            record_audit(
+                action="email_otp.failed",
+                target_type="email_otp",
+                target_id=record.id,
+                metadata={"email": email, "purpose": purpose},
+            )
+            return None
+
+        # Valid — mark as used and return the record.
+        record.used_at = timezone.now()
+        record.save(update_fields=["used_at"])
+        return record
 
 
 def register_employee(*, full_name, email, password, headline="", city="", phone=""):
@@ -425,6 +439,10 @@ def verify_subadmin_invitation(
             user.role = User.Role.SUBADMIN
             user.is_active = True
             user.full_name = full_name or user.full_name
+            # Downgrading to subadmin must clear Django admin flags so a
+            # demoted superadmin/staff user does not retain admin access.
+            user.is_staff = False
+            user.is_superuser = False
             user.set_password(password)
             user.save()
 
@@ -490,13 +508,65 @@ def create_deletion_request(*, user, requested_by, reason: str = "") -> UserDele
 # ---------------------------------------------------------------------------
 
 
-def assign_user_groups(*, user, group_ids, actor):
-    """Replace a user's Django groups.
+def _is_superadmin_actor(actor) -> bool:
+    if actor is None:
+        return False
+    return bool(getattr(actor, "is_superadmin", False) or getattr(actor, "is_superuser", False))
 
-    Idempotent: re-assigning replaces the full set. The caller enforces
-    manage_users via HasNamedPermission.
-    """
+
+def _effective_permission_codenames(user) -> set:
+    if user is None:
+        return set()
+    if getattr(user, "is_superadmin", False) or getattr(user, "is_superuser", False):
+        from apps.core.permissions import PERMISSION_CATALOGUE
+
+        return set(PERMISSION_CATALOGUE)
+    codenames = set(user.user_permissions.values_list("codename", flat=True))
+    for g in user.groups.all():
+        codenames |= set(g.permissions.values_list("codename", flat=True))
+    return {c for c in codenames if c is not None}
+
+
+def assign_user_groups(*, user, group_ids, actor):
+    """Replace a user's Django groups with authorization checks."""
     from django.contrib.auth.models import Group
+
+    from apps.core.permissions import PERMISSION_CATALOGUE
+
+    is_super = _is_superadmin_actor(actor)
+
+    # Authorization checks (defense in depth) before any write.
+    if not is_super:
+        if actor is not None and getattr(actor, "id", None) is not None and actor.id == user.id:
+            raise TwodotsError(
+                "You cannot modify your own permission groups.",
+                code="permission_denied",
+                status_code=status.HTTP_403_FORBIDDEN,
+            )
+        if getattr(user, "role", None) == User.Role.SUPERADMIN or getattr(
+            user, "is_superadmin", False
+        ):
+            raise TwodotsError(
+                "You cannot modify a superadmin's permission groups.",
+                code="permission_denied",
+                status_code=status.HTTP_403_FORBIDDEN,
+            )
+        actor_codenames = _effective_permission_codenames(actor) & set(PERMISSION_CATALOGUE)
+        groups = list(Group.objects.filter(id__in=(group_ids or [])))
+        for g in groups:
+            group_codenames = set(g.permissions.values_list("codename", flat=True))
+            if not group_codenames.issubset(set(PERMISSION_CATALOGUE)):
+                raise TwodotsError(
+                    "You cannot assign permissions you do not hold.",
+                    code="permission_denied",
+                    status_code=status.HTTP_403_FORBIDDEN,
+                )
+            if not group_codenames.issubset(actor_codenames):
+                raise TwodotsError(
+                    "You cannot assign permissions you do not hold.",
+                    code="permission_denied",
+                    status_code=status.HTTP_403_FORBIDDEN,
+                )
 
     with transaction.atomic():
         groups = Group.objects.filter(id__in=(group_ids or []))
@@ -512,12 +582,43 @@ def assign_user_groups(*, user, group_ids, actor):
 
 
 def assign_user_permissions(*, user, permission_ids, actor):
-    """Replace a user's direct user_permissions.
-
-    Only catalogue-assignable codenames may be assigned (validated by the
-    serializer). Idempotent: re-assigning replaces the full set.
-    """
+    """Replace a user's direct user_permissions with authorization checks."""
     from django.contrib.auth.models import Permission
+
+    from apps.core.permissions import PERMISSION_CATALOGUE
+
+    is_super = _is_superadmin_actor(actor)
+
+    if not is_super:
+        if actor is not None and getattr(actor, "id", None) is not None and actor.id == user.id:
+            raise TwodotsError(
+                "You cannot modify your own permissions.",
+                code="permission_denied",
+                status_code=status.HTTP_403_FORBIDDEN,
+            )
+        if getattr(user, "role", None) == User.Role.SUPERADMIN or getattr(
+            user, "is_superadmin", False
+        ):
+            raise TwodotsError(
+                "You cannot modify a superadmin's permissions.",
+                code="permission_denied",
+                status_code=status.HTTP_403_FORBIDDEN,
+            )
+        actor_codenames = _effective_permission_codenames(actor) & set(PERMISSION_CATALOGUE)
+        perms = list(Permission.objects.filter(id__in=(permission_ids or [])))
+        requested_codenames = {p.codename for p in perms}
+        if not requested_codenames.issubset(set(PERMISSION_CATALOGUE)):
+            raise TwodotsError(
+                "You cannot assign permissions you do not hold.",
+                code="permission_denied",
+                status_code=status.HTTP_403_FORBIDDEN,
+            )
+        if not requested_codenames.issubset(actor_codenames):
+            raise TwodotsError(
+                "You cannot assign permissions you do not hold.",
+                code="permission_denied",
+                status_code=status.HTTP_403_FORBIDDEN,
+            )
 
     with transaction.atomic():
         perms = Permission.objects.filter(id__in=(permission_ids or []))
@@ -533,11 +634,260 @@ def assign_user_permissions(*, user, permission_ids, actor):
 
 
 def request_own_deletion(*, user, reason: str = "") -> UserDeletionRequest:
-    """Create a self-initiated account deletion request (status=pending).
+    """Create a self-initiated account deletion request (status=pending) + OTP.
 
-    requested_by is the user themselves. Deletion is not executed here.
+    requested_by is the user themselves. Supersedes any prior pending request
+    for the user (marks it cancelled). Sends an "account_deletion" email OTP
+    bound to the user; deletion is scheduled only after OTP verification.
+    Raises TwodotsError if deletion is already scheduled.
     """
-    return create_deletion_request(user=user, requested_by=user, reason=reason)
+    if (
+        getattr(user, "is_superadmin", False)
+        or getattr(user, "is_superuser", False)
+        or getattr(user, "role", None) == User.Role.SUPERADMIN
+    ):
+        raise TwodotsError(
+            "Superadmin accounts cannot request self-service deletion.",
+            code="permission_denied",
+            status_code=status.HTTP_403_FORBIDDEN,
+        )
+    with transaction.atomic():
+        locked_user = User.objects.select_for_update().filter(pk=user.pk).first()
+        if locked_user is None:
+            raise TwodotsError(
+                "Account not found.",
+                code="validation_error",
+                status_code=status.HTTP_400_BAD_REQUEST,
+            )
+        if locked_user.deletion_scheduled_at is not None:
+            raise TwodotsError(
+                "Account deletion is already scheduled. Cancel it before requesting again.",
+                code="validation_error",
+                status_code=status.HTTP_400_BAD_REQUEST,
+            )
+        now = timezone.now()
+        UserDeletionRequest.objects.filter(
+            user=locked_user, status=UserDeletionRequest.Status.PENDING
+        ).update(
+            status=UserDeletionRequest.Status.CANCELLED,
+            processed_at=now,
+            processed_by=locked_user,
+        )
+        deletion_request = UserDeletionRequest.objects.create(
+            user=locked_user,
+            requested_by=locked_user,
+            status=UserDeletionRequest.Status.PENDING,
+            reason=reason,
+        )
+        raw_otp = create_email_otp(
+            email=locked_user.email,
+            purpose=EmailOTP.Purpose.ACCOUNT_DELETION,
+            user=locked_user,
+        )
+    record_audit(
+        actor=locked_user,
+        action="user.deletion_requested",
+        target_type="user",
+        target_id=locked_user.id,
+        metadata={"deletion_request_id": deletion_request.id},
+    )
+    # Raw OTP is delivered by email only and never returned/audited.
+    send_otp_email(
+        email=locked_user.email,
+        otp=raw_otp,
+        purpose=EmailOTP.Purpose.ACCOUNT_DELETION,
+    )
+    return deletion_request
+
+
+def schedule_deletion_from_otp(record) -> bool:
+    """Schedule account deletion for the user bound to a verified deletion OTP.
+
+    Requires record.user_id, an active user, and (unless already scheduled) a
+    pending deletion request for that user. Returns True when the deletion is
+    scheduled (or was already scheduled — idempotent, date not moved); returns
+    False when the state is invalid so the view can return the generic OTP
+    failure response.
+    """
+    if record is None or not record.user_id:
+        return False
+    with transaction.atomic():
+        user = (
+            User.objects.select_for_update()
+            .filter(id=record.user_id, is_active=True)
+            .first()
+        )
+        if user is None:
+            return False
+        if user.deletion_scheduled_at is not None:
+            # Idempotent: already scheduled; do not move the date.
+            return True
+        pending = (
+            UserDeletionRequest.objects.filter(
+                user=user, status=UserDeletionRequest.Status.PENDING
+            )
+            .order_by("-created_at", "-id")
+            .first()
+        )
+        if pending is None:
+            return False
+        now = timezone.now()
+        user.deletion_scheduled_at = now + timedelta(days=DELETION_GRACE_DAYS)
+        user.deletion_reason = pending.reason
+        user.save(update_fields=["deletion_scheduled_at", "deletion_reason"])
+        pending.status = UserDeletionRequest.Status.SCHEDULED
+        pending.processed_at = now
+        pending.processed_by = user
+        pending.save(update_fields=["status", "processed_at", "processed_by"])
+        record_audit(
+            actor=user,
+            action="user.deletion_scheduled",
+            target_type="user",
+            target_id=user.id,
+            metadata={
+                "deletion_request_id": pending.id,
+                "deletion_scheduled_at": user.deletion_scheduled_at.isoformat(),
+            },
+        )
+    return True
+
+
+def get_deletion_status(user, *, now=None) -> dict:
+    """Return the self-service deletion status payload for a user."""
+    now = now or timezone.now()
+    if user.deletion_scheduled_at is not None:
+        remaining_seconds = (user.deletion_scheduled_at - now).total_seconds()
+        return {
+            "status": "scheduled",
+            "scheduled": True,
+            "deletion_scheduled_at": user.deletion_scheduled_at,
+            "deletion_reason": user.deletion_reason,
+            "days_remaining": max(0, math.ceil(remaining_seconds / 86400)),
+            "can_cancel": True,
+        }
+    pending = (
+        UserDeletionRequest.objects.filter(
+            user=user, status=UserDeletionRequest.Status.PENDING
+        )
+        .order_by("-created_at", "-id")
+        .first()
+    )
+    if pending is not None:
+        return {
+            "status": "pending",
+            "scheduled": False,
+            "deletion_scheduled_at": None,
+            "deletion_reason": pending.reason,
+            "days_remaining": None,
+            "can_cancel": True,
+        }
+    return {
+        "status": "none",
+        "scheduled": False,
+        "deletion_scheduled_at": None,
+        "deletion_reason": "",
+        "days_remaining": None,
+        "can_cancel": False,
+    }
+
+
+def cancel_deletion(*, user, actor, reason: str = "") -> dict:
+    """Cancel a scheduled or pending account deletion and return status payload.
+
+    Locks the user row; clears deletion_scheduled_at/deletion_reason and marks
+    the user's pending/scheduled deletion requests cancelled.
+    """
+    with transaction.atomic():
+        locked_user = User.objects.select_for_update().filter(pk=user.pk).first()
+        if locked_user is None:
+            raise TwodotsError(
+                "No account deletion is scheduled.",
+                code="validation_error",
+                status_code=status.HTTP_400_BAD_REQUEST,
+            )
+        active_requests = UserDeletionRequest.objects.filter(
+            user=locked_user,
+            status__in=[
+                UserDeletionRequest.Status.PENDING,
+                UserDeletionRequest.Status.SCHEDULED,
+            ],
+        )
+        request_ids = list(active_requests.values_list("id", flat=True))
+        if locked_user.deletion_scheduled_at is None and not request_ids:
+            raise TwodotsError(
+                "No account deletion is scheduled.",
+                code="validation_error",
+                status_code=status.HTTP_400_BAD_REQUEST,
+            )
+        now = timezone.now()
+        locked_user.deletion_scheduled_at = None
+        locked_user.deletion_reason = ""
+        locked_user.save(update_fields=["deletion_scheduled_at", "deletion_reason"])
+        active_requests.update(
+            status=UserDeletionRequest.Status.CANCELLED,
+            processed_at=now,
+            processed_by=actor,
+        )
+        record_audit(
+            actor=actor,
+            action="user.deletion_cancelled",
+            target_type="user",
+            target_id=locked_user.id,
+            metadata={"deletion_request_ids": request_ids, "reason": reason},
+        )
+        return get_deletion_status(locked_user, now=now)
+
+
+def execute_due_deletions(now=None) -> int:
+    """Hard-delete users whose deletion_scheduled_at <= now. Returns count.
+
+    Per user: transaction.atomic() + select_for_update on the User row, re-check
+    due state, set deleted_at=now, delete profiles then user, and audit
+    user.deletion_completed. Users with a future/absent schedule (including
+    cancelled deletions) are untouched.
+    """
+    now = now or timezone.now()
+    due_user_ids = list(
+        User.objects.filter(
+            deletion_scheduled_at__isnull=False,
+            deletion_scheduled_at__lte=now,
+            deleted_at__isnull=True,
+        ).values_list("id", flat=True)
+    )
+    deleted_count = 0
+    for user_id in due_user_ids:
+        try:
+            with transaction.atomic():
+                user = User.objects.select_for_update().filter(id=user_id).first()
+                if user is None or user.deleted_at is not None:
+                    continue
+                if user.deletion_scheduled_at is None or user.deletion_scheduled_at > now:
+                    continue
+                scheduled_at = user.deletion_scheduled_at
+                user.deleted_at = now
+                user.save(update_fields=["deleted_at"])
+                # Null inbound created_by refs before hard delete.
+                SubadminProfile.objects.filter(created_by=user).update(created_by=None)
+                # Profiles use PROTECT on the user FK; delete them first.
+                EmployeeProfile.objects.filter(user=user).delete()
+                EmployerProfile.objects.filter(user=user).delete()
+                SubadminProfile.objects.filter(user=user).delete()
+                user.delete()
+            record_audit(
+                actor=None,
+                action="user.deletion_completed",
+                target_type="user",
+                target_id=str(user_id),
+                metadata={
+                    "deletion_scheduled_at": scheduled_at.isoformat(),
+                    "deleted_at": now.isoformat(),
+                },
+            )
+            deleted_count += 1
+        except Exception:
+            logger.exception("Scheduled account deletion failed for user_id=%s", user_id)
+            continue
+    return deleted_count
 
 
 def export_user_csv(*, user, requested_by) -> str:

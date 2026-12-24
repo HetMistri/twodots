@@ -89,7 +89,9 @@ class PasswordResetConfirmSerializer(serializers.Serializer):
 class EmailOTPVerifySerializer(serializers.Serializer):
     email = serializers.EmailField()
     otp = serializers.CharField(write_only=True, min_length=6, max_length=6)
-    purpose = serializers.ChoiceField(choices=["registration", "password_reset"])
+    purpose = serializers.ChoiceField(
+        choices=["registration", "password_reset", "account_deletion"]
+    )
 
     def validate_otp(self, value):
         if not value.isdigit() or len(value) != 6:
@@ -175,6 +177,12 @@ class UserListSerializer(serializers.Serializer):
     company_name = serializers.CharField(allow_null=True, required=False)
 
 
+class UserDetailPermissionSerializer(serializers.Serializer):
+    id = serializers.IntegerField()
+    codename = serializers.CharField()
+    description = serializers.CharField()
+
+
 class UserDetailSerializer(serializers.Serializer):
     id = serializers.IntegerField()
     email = serializers.EmailField()
@@ -199,6 +207,14 @@ class UserDetailSerializer(serializers.Serializer):
     website = serializers.CharField(allow_null=True, required=False)
     industry = serializers.CharField(allow_null=True, required=False)
     description = serializers.CharField(allow_null=True, required=False)
+    # Additive fields for the Admin Groups & Permissions tab.
+    deletion_scheduled_at = serializers.DateTimeField(allow_null=True, required=False)
+    deletion_reason = serializers.CharField(allow_blank=True, required=False)
+    group_ids = serializers.ListField(child=serializers.IntegerField(), required=False)
+    direct_permission_ids = serializers.ListField(
+        child=serializers.IntegerField(), required=False
+    )
+    available_permissions = UserDetailPermissionSerializer(many=True, required=False)
 
 
 class BanSerializer(serializers.Serializer):
@@ -294,5 +310,22 @@ class MeProfileSerializer(serializers.Serializer):
 
 class MeDeletionRequestSerializer(serializers.Serializer):
     """Request deletion of the authenticated user's own account."""
+
+    reason = serializers.CharField(max_length=1000, required=False, allow_blank=True)
+
+
+class DeletionStatusSerializer(serializers.Serializer):
+    """Self-service account deletion status for the authenticated user."""
+
+    status = serializers.CharField()
+    scheduled = serializers.BooleanField()
+    deletion_scheduled_at = serializers.DateTimeField(allow_null=True)
+    deletion_reason = serializers.CharField(allow_blank=True)
+    days_remaining = serializers.IntegerField(allow_null=True)
+    can_cancel = serializers.BooleanField()
+
+
+class DeletionCancelSerializer(serializers.Serializer):
+    """Optional body when cancelling a scheduled/pending account deletion."""
 
     reason = serializers.CharField(max_length=1000, required=False, allow_blank=True)

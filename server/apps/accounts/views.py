@@ -14,10 +14,12 @@ from rest_framework.response import Response
 from rest_framework.throttling import AnonRateThrottle
 
 from apps.accounts import services
-from apps.accounts.models import SubadminProfile, User
+from apps.accounts.models import EmailOTP, SubadminProfile, User
 from apps.accounts.serializers import (
     BanSerializer,
     ChangePasswordSerializer,
+    DeletionCancelSerializer,
+    DeletionStatusSerializer,
     EmailOTPVerifySerializer,
     LoginSerializer,
     MeDeletionRequestSerializer,
@@ -39,6 +41,7 @@ from apps.accounts.serializers import (
 from apps.core.audit import record_audit
 from apps.core.exceptions import TwodotsError
 from apps.core.permissions import (
+    PERMISSION_CATALOGUE,
     HasNamedPermission,
 )
 from apps.core.views import TwodotsAPIView
@@ -49,6 +52,46 @@ from apps.employers.models import EmployerProfile
 def _ip_hash(request):
     # lightweight, non-reversible-ish hash of remote address for audit
     return hashlib.sha256((request.META.get("REMOTE_ADDR") or "").encode()).hexdigest()[:64]
+
+
+def _parse_pagination(request, default_size=20, max_size=50):
+    page_raw = request.query_params.get("page", "")
+    size_raw = request.query_params.get("page_size", "")
+    page_raw = "" if page_raw is None else str(page_raw).strip()
+    size_raw = "" if size_raw is None else str(size_raw).strip()
+
+    if page_raw == "":
+        page = 1
+    else:
+        try:
+            page = int(page_raw)
+        except (ValueError, TypeError):
+            raise TwodotsError(
+                "Invalid pagination parameters.",
+                code="validation_error",
+                status_code=status.HTTP_400_BAD_REQUEST,
+            )
+    if size_raw == "":
+        size = default_size
+    else:
+        try:
+            size = int(size_raw)
+        except (ValueError, TypeError):
+            raise TwodotsError(
+                "Invalid pagination parameters.",
+                code="validation_error",
+                status_code=status.HTTP_400_BAD_REQUEST,
+            )
+
+    if page < 1 or size < 1:
+        raise TwodotsError(
+            "Invalid pagination parameters.",
+            code="validation_error",
+            status_code=status.HTTP_400_BAD_REQUEST,
+        )
+    if size > max_size:
+        size = max_size
+    return page, size
 
 
 class CsrfTokenView(TwodotsAPIView):
@@ -205,6 +248,27 @@ class EmailOTPVerifyView(TwodotsAPIView):
                 )
             return Response(
                 {"detail": "Email verified. You can now sign in."},
+                status=status.HTTP_200_OK,
+            )
+
+        if purpose == EmailOTP.Purpose.ACCOUNT_DELETION:
+            if not services.schedule_deletion_from_otp(record):
+                return Response(
+                    {
+                        "error": {
+                            "code": "validation_error",
+                            "message": "Invalid or expired verification code.",
+                        }
+                    },
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+            return Response(
+                {
+                    "detail": (
+                        "Account deletion scheduled. "
+                        "You can cancel before the scheduled date."
+                    )
+                },
                 status=status.HTTP_200_OK,
             )
 
@@ -491,8 +555,6 @@ class SubadminViewSet(viewsets.ViewSet):
                 code="E202",
                 status_code=status.HTTP_400_BAD_REQUEST,
             )
-        from django.contrib.auth.models import Group
-
         with transaction.atomic():
             user = User.objects.create_user(
                 email=email, password=password or None, full_name=full_name, role=User.Role.SUBADMIN
@@ -502,8 +564,9 @@ class SubadminViewSet(viewsets.ViewSet):
                 user.save(update_fields=["password"])
             SubadminProfile.objects.create(user=user, created_by=request.user)
             if group_ids:
-                groups = Group.objects.filter(id__in=group_ids)
-                user.groups.set(groups)
+                services.assign_user_groups(
+                    user=user, group_ids=group_ids, actor=request.user
+                )
         record_audit(
             actor=request.user,
             action="subadmin.assigned",
@@ -542,10 +605,9 @@ class SubadminViewSet(viewsets.ViewSet):
                 ip_hash=_ip_hash(request),
             )
         if "group_ids" in data:
-            from django.contrib.auth.models import Group
-
-            groups = Group.objects.filter(id__in=(data.get("group_ids") or []))
-            user.groups.set(groups)
+            services.assign_user_groups(
+                user=user, group_ids=data.get("group_ids") or [], actor=request.user
+            )
             record_audit(
                 actor=request.user,
                 action="subadmin.assigned",
@@ -602,10 +664,14 @@ class SubadminInviteView(TwodotsAPIView):
 
 
 class SubadminInviteVerifyView(TwodotsAPIView):
-    """Verify an invitation OTP, set a password, and activate the subadmin."""
+    """Verify an invitation OTP, set a password, and activate the subadmin.
 
-    permission_classes = [IsAuthenticated, HasNamedPermission]
-    required_permission = "manage_subadmins"
+    The invitee is not yet a subadmin and may be unauthenticated, so the OTP
+    itself authorizes the action (invitation existence + OTP match are validated
+    by the serializer/service). No manage_subadmins permission is required.
+    """
+
+    permission_classes = [AllowAny]
 
     def post(self, request):
         ser = SubadminInviteVerifySerializer(data=request.data)
@@ -700,6 +766,18 @@ class UserDetailView(TwodotsAPIView):
                 "User not found", code="not_found", status_code=status.HTTP_404_NOT_FOUND
             )
 
+        from django.contrib.auth.models import Permission
+
+        available_permissions = [
+            {
+                "id": p.id,
+                "codename": p.codename,
+                "description": PERMISSION_CATALOGUE[p.codename][1],
+            }
+            for p in Permission.objects.filter(
+                codename__in=PERMISSION_CATALOGUE.keys()
+            ).order_by("codename")
+        ]
         data = {
             "id": u.id,
             "email": u.email,
@@ -709,6 +787,13 @@ class UserDetailView(TwodotsAPIView):
             "is_active": u.is_active,
             "date_joined": u.date_joined,
             "last_login": u.last_login,
+            "deletion_scheduled_at": u.deletion_scheduled_at,
+            "deletion_reason": u.deletion_reason,
+            "group_ids": list(u.groups.values_list("id", flat=True)),
+            "direct_permission_ids": list(
+                u.user_permissions.values_list("id", flat=True)
+            ),
+            "available_permissions": available_permissions,
         }
         if u.role == User.Role.EMPLOYEE:
             try:
@@ -807,7 +892,8 @@ class UserBanView(TwodotsAPIView):
         reason = ser.validated_data.get("reason", "")
         with transaction.atomic():
             u.is_active = False
-            u.save(update_fields=["is_active"])
+            u.session_version = (u.session_version or 0) + 1
+            u.save(update_fields=["is_active", "session_version"])
         record_audit(
             actor=request.user,
             action="user.banned",
@@ -954,8 +1040,7 @@ class AuditLogListView(TwodotsAPIView):
         action = request.query_params.get("action")
         if action:
             qs = qs.filter(action_code=action)
-        page = int(request.query_params.get("page", 1) or 1)
-        size = min(int(request.query_params.get("page_size", 20) or 20), 50)
+        page, size = _parse_pagination(request)
         offset = (page - 1) * size
         total = qs.count()
         items = qs[offset : offset + size]
@@ -1078,19 +1163,20 @@ class MeProfileView(TwodotsAPIView):
                 except EmployerProfile.DoesNotExist:
                     p = None
                 if p is not None:
-                    for field in (
-                        "company_name",
-                        "contact_person",
-                        "contact_email",
-                        "phone",
-                        "address",
-                        "website",
-                        "industry",
-                        "description",
-                    ):
-                        if field in data:
-                            setattr(p, field, data[field])
-                            profile_updated.append(field)
+                    field_map = {
+                        "company_name": "company_name",
+                        "contact_person": "contact_person",
+                        "contact_email": "email",
+                        "phone_profile": "phone",
+                        "address": "address",
+                        "website": "website",
+                        "industry": "industry",
+                        "description": "description",
+                    }
+                    for api_field, model_field in field_map.items():
+                        if api_field in data:
+                            setattr(p, model_field, data[api_field])
+                            profile_updated.append(api_field)
                     p.save()
 
         record_audit(
@@ -1115,8 +1201,46 @@ class MeDeletionRequestView(TwodotsAPIView):
             user=request.user, reason=ser.validated_data.get("reason", "")
         )
         return Response(
-            {"detail": "Deletion request created", "status": "pending"},
+            {
+                "detail": (
+                    "Deletion request created. "
+                    "A verification code has been sent to your email."
+                ),
+                "status": "pending",
+            },
             status=status.HTTP_201_CREATED,
+        )
+
+
+class DeletionStatusView(TwodotsAPIView):
+    """Get the authenticated user's own account deletion status. IsAuthenticated only."""
+
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        payload = services.get_deletion_status(request.user)
+        return Response(
+            DeletionStatusSerializer(payload).data,
+            status=status.HTTP_200_OK,
+        )
+
+
+class DeletionCancelView(TwodotsAPIView):
+    """Cancel the authenticated user's scheduled/pending account deletion."""
+
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request):
+        ser = DeletionCancelSerializer(data=request.data or {})
+        ser.is_valid(raise_exception=True)
+        payload = services.cancel_deletion(
+            user=request.user,
+            actor=request.user,
+            reason=ser.validated_data.get("reason", ""),
+        )
+        return Response(
+            DeletionStatusSerializer(payload).data,
+            status=status.HTTP_200_OK,
         )
 
 
@@ -1191,10 +1315,10 @@ class UserPermissionsView(TwodotsAPIView):
 
 
 class UserActivityView(TwodotsAPIView):
-    """Audit log entries where the actor is the target user. Requires view_users."""
+    """Audit log entries where the actor is the target user. Requires view_audit_logs."""
 
     permission_classes = [IsAuthenticated, HasNamedPermission]
-    required_permission = "view_users"
+    required_permission = "view_audit_logs"
 
     def get(self, request, pk):
         try:
@@ -1206,8 +1330,7 @@ class UserActivityView(TwodotsAPIView):
         from apps.audit.models import AuditLog
 
         qs = AuditLog.objects.filter(actor_id=u.id)
-        page = int(request.query_params.get("page", 1) or 1)
-        size = min(int(request.query_params.get("page_size", 20) or 20), 50)
+        page, size = _parse_pagination(request)
         offset = (page - 1) * size
         total = qs.count()
         items = qs[offset : offset + size]

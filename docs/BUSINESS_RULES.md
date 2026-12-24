@@ -828,7 +828,95 @@ Tickets must not expose other users' protected data. Ticket access is limited to
 
 ---
 
-## 19. Rule Governance
+## 19. OTP Email Verification Rules
+
+### BR-OTP-001: OTP Generation and Format
+
+Email OTPs are 6-digit numeric codes generated server-side.
+
+### BR-OTP-002: OTP Hashing
+
+Only the SHA-256 hash of the OTP is stored. The plaintext OTP is never stored, logged, or returned in any API response.
+
+### BR-OTP-003: OTP Expiry
+
+An OTP expires 10 minutes after creation. Expired OTPs cannot be used for verification.
+
+### BR-OTP-004: Single Use
+
+An OTP is single-use. Once used for a successful verification, it cannot be used again.
+
+### BR-OTP-005: Max Attempts
+
+An OTP allows a maximum of 5 verification attempts. After 5 failed attempts, the OTP is rejected.
+
+### BR-OTP-006: Registration Flow
+
+Registration creates an account with `is_active=False`. The account activates only on successful OTP verification via `POST /auth/otp/verify` (purpose=registration). Until verification succeeds, the account cannot sign in.
+
+### BR-OTP-007: Enumeration-Safe Responses
+
+OTP verification failures (missing, wrong, expired, or used OTP) return the same generic error. Registration responses never confirm whether an account exists for a given email.
+
+### BR-OTP-008: Password-Reset Precondition
+
+Password reset requires OTP verification before the password is changed. The password-reset request creates and sends a `password_reset` OTP; the confirm endpoint verifies the OTP (single-use, max 5 attempts) inside a transaction with row locking, then resets the password. If the password write fails, the OTP single-use marking rolls back.
+
+### BR-OTP-009: Audit and Logging
+
+Failed OTP verification is audited (`email_otp.failed`, email + purpose only, never the raw OTP). Email delivery failures are logged (email + purpose only, never the OTP).
+
+### BR-OTP-010: Single Active OTP
+
+Only one unused OTP is active per email+purpose at a time. Creating a new OTP invalidates prior unused OTPs for the same email+purpose.
+
+---
+
+## 20. Admin User Management Rules
+
+### BR-ADM-008: Permission-Based Management
+
+User management (list, detail, ban, reactivate, export, deletion request, group/permission assignment, self-profile) is governed by deny-by-default named permissions. No role gains user-management access without an explicitly granted codename.
+
+### BR-ADM-009: Superadmin Scope
+
+Superadmin holds all permissions by role-based bypass and can manage all users. Superadmin cannot ban, reactivate, export, or delete itself, and cannot request self-service deletion (BR-ADM-009). Superadmin access does not depend on Subadmin permission-group assignments.
+
+### BR-ADM-010: Subadmin Scope
+
+A Subadmin can manage users only within the permissions granted through its assigned permission groups. A Subadmin cannot escalate its own permissions, assign permissions it does not hold, or modify a superadmin's groups/permissions. Group/permission assignment requires the requested permissions to be a subset of the actor's effective permissions and to be members of the permission catalogue. Non-superadmin cannot self-modify. AuditLog read access requires `view_audit_logs`.
+
+### BR-ADM-011: Employee and Employer Scope
+
+Employees and employers can manage only their own account: `GET/PATCH /auth/me/profile`, `GET /auth/me/export-csv`, `POST /auth/me/deletion-request`, `POST /auth/otp/verify` (purpose `account_deletion`), `GET /auth/me/deletion-status`, and `POST /auth/me/deletion-request/cancel`.
+
+### BR-ADM-012: Ban and Reactivate
+
+Ban (`PATCH /api/v1/admin/users/{id}/ban`) and reactivate (`PATCH /api/v1/admin/users/{id}/reactivate`) require `manage_users`. Both actions are audited (`user.banned` / `user.reactivated`).
+
+### BR-ADM-013: CSV Export
+
+CSV export (`GET /api/v1/admin/users/{id}/export-csv`) requires `export_user_data` and is audited (`user.exported`).
+
+### BR-ADM-014: Deletion Request
+
+Self-service deletion uses a 31-day grace period: `POST /auth/me/deletion-request` creates a pending request and sends an `account_deletion` OTP; verifying the OTP schedules hard deletion 31 days out (`deletion_scheduled_at`); the account stays active during grace; `GET /auth/me/deletion-status` reports `none`/`pending`/`scheduled` with `can_cancel`; `POST /auth/me/deletion-request/cancel` cancels. Hard delete is performed by the daily Celery task `apps.accounts.tasks.process_scheduled_deletions` (beat, daily) for users with `deletion_scheduled_at <= now`. Admin-initiated deletion requests remain pending-only. Audit actions: `user.deletion_requested`, `user.deletion_scheduled`, `user.deletion_cancelled`, `user.deletion_completed` (actor=None for completed).
+
+### BR-ADM-015: Dev-Mode Hard Delete
+
+Hard deletion of a user account (`DELETE /api/v1/admin/users/{id}`) is gated by `settings.DEBUG` and available only in development.
+
+### BR-ADM-016: Invitation
+
+Subadmin invitations use a 6-digit email OTP with console email delivery. Invitation verification sets the password and creates/activates the subadmin user and `SubadminProfile`.
+
+### BR-ADM-017: Deny by Default
+
+Permission checks are enforced by backend APIs and services. Deny by default when permissions are missing or ambiguous.
+
+---
+
+## 21. Rule Governance
 
 These business rules define the expected behavior of Twodots.
 

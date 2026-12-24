@@ -346,9 +346,26 @@ The primary agent remains responsible for validating the impact analysis.
 
 The project uses installed OpenCode skills, including skills from the Farmage OpenCode skills collection.
 
+### 7.0 Skill Discovery (mandatory)
+
+Before any STANDARD+ task, the orchestrator and each specialist must inspect
+`.opencode/skills` (project-local) and the available skill catalog for skills
+matching the task domain (e.g., `react-expert`, `django-expert`,
+`security-audit`, `root-cause-analysis`, `rfc-spec`, `ui-styling`,
+`test-master`, `code-reviewer`).
+
+- Applicable skill IDs must be listed in the task contract under `inputs`
+  (e.g., `skills: [django-expert, security-audit]`).
+- Specialists must load the skill with `skill(id)` and follow its documented
+  workflow before implementing/reviewing/testing.
+- Skills supplement but do not override project rules, security requirements,
+  or approved decisions.
+- If no skill applies, state `no applicable skill` in the task report.
+
 Rules:
 
 - Inspect available skills when relevant.
+- Discover and apply relevant skills from `.opencode/skills` and the skill catalog before starting work; record which skills were used.
 - Read skill instructions before using a skill.
 - Follow documented skill workflows.
 - Prefer specialized tools when they materially improve results.
@@ -358,6 +375,50 @@ Rules:
 - Never assume a tool or skill exists based on memory or previous sessions.
 
 Tools and skills supplement engineering judgment. They do not override project requirements, security rules, or approved decisions.
+
+### 7.1 Available MCPs, Tools, and Skills — Usage Instructions
+
+**Model Context Protocol (MCPS) servers:**
+
+| MCP | Purpose | When to use |
+|---|---|---|
+| `context7` | Current documentation for libraries, frameworks, SDKs, APIs, CLI tools, cloud services | Before writing code that uses a library, before stating any fact about a library (API, options, defaults, limits, versions, supported features). Skip for concepts, pasted docs, or reviews needing no new library API. |
+| `opencode_console` | OpenCode workspace context as the signed-in member/service account | Call `get_context` first to learn the workspace and account. |
+
+**OpenCode built-in tools:**
+
+| Tool | Purpose | Usage rule |
+|---|---|---|
+| `search` | Discover tool signatures and paths | Call `search({ namespace })` before invoking any namespaced tool; use the exact returned `path` and `signature`. Never guess names or arguments. |
+| `execute` | Run JavaScript in Code Mode runtime | Only tools listed in the Code Mode catalog or returned by `search` may be called inside `execute`. No direct filesystem access or timers. |
+| `generate_image` / `generate_video` | Media generation | Only when the user explicitly asks to create/edit an image or video. |
+| `question` | Ask the user for clarification | Only when an essential requirement cannot reasonably be determined independently. |
+| `read` / `glob` / `grep` | File inspection | Read-only; inspect before editing. |
+| `write` / `edit` | File modification | Allowed only on files in the assigned task contract's `allowed_files`. |
+| `shell` | Command execution | No git writes/commits/pushes/deploys; no `migrate` without `--plan`; no destructive operations. |
+| `skill` | Load specialized skill instructions | Read the skill's instructions before using it; prefer specialized tools when they materially improve results. |
+
+**Loaded skills (Twodots project):**
+
+`ui-ux-pro-max`, `react-expert`, `django-expert`, `database-optimizer`, `design-system`, `code-reviewer`, `security-audit`, `security-reviewer`, `debugging-wizard`, `ui-styling`, `api-designer`, `architecture-designer`, `code-documenter`, `django-storages-s3`, `fullstack-guardian`
+
+**Skill usage rules:**
+
+- Inspect available skills when relevant; read skill instructions before using a skill.
+- Follow documented skill workflows.
+- Prefer specialized tools when they materially improve results.
+- Avoid loading unrelated skills.
+- Avoid using multiple overlapping skills without a clear reason.
+- Verify tool availability and capabilities before invocation.
+- Never assume a tool or skill exists based on memory or previous sessions.
+
+**MCPS / tool / skill invocation protocol:**
+
+1. Determine whether the task needs a library/framework fact → use `context7` via `search({ namespace: "context7" })` first.
+2. Determine whether a namespaced tool is needed → call `search({ namespace })` to discover the exact `path`/`signature`, then invoke via `execute`.
+3. Determine whether a skill applies → load it with `skill(id)` and follow its workflow.
+4. Record what was checked; if Context7 is unavailable or has no match, state what was not checked.
+5. Never treat a skill or tool as authorization to bypass project rules, security requirements, or approved decisions.
 
 ---
 
@@ -373,7 +434,7 @@ execute bounded roles and report back; they do not delegate to each other.
 `@reviewer` judges security properties, not implementation patterns.
 
 Delegate selectively when independent work provides a clear benefit. Every
-STANDARD+ delegation uses a task contract: `id, objective, inputs, allowed_files,
+STANDARD+ delegation uses a task contract: `id, objective, inputs, skills, allowed_files,
 forbidden scope, dependencies, invariants, acceptance criteria, verification
 commands, required output`. One writer per file at a time; parallel implementation
 only with approved specs and disjoint write sets. Repository-specific claims

@@ -21,14 +21,16 @@ type AuthCtx = {
   permissions: string[];
   status: AuthStatus;
   authError: boolean;
+  authErrorStatus: number | null;
   signedOut: boolean;
+  retrying: boolean;
   refresh: () => Promise<void>;
   login: (email: string, password: string) => Promise<NonNullable<User>>;
   logout: () => Promise<void>;
 };
 
 const AuthContext = createContext<AuthCtx>({
-  user: null, permissions: [], status: "loading", authError: false, signedOut: false,
+  user: null, permissions: [], status: "loading", authError: false, authErrorStatus: null, signedOut: false, retrying: false,
   refresh: async () => {}, login: async () => { throw new Error('unavailable'); }, logout: async () => {},
 });
 
@@ -39,6 +41,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [permissions, setPermissions] = useState<string[]>([]);
   const [status, setStatus] = useState<AuthStatus>("loading");
   const [authError, setAuthError] = useState(false);
+  const [authErrorStatus, setAuthErrorStatus] = useState<number | null>(null);
+  const [retrying, setRetrying] = useState(false);
+  const refreshInFlightRef = useRef(false);
   // True only when the session ended because the user explicitly signed out.
   // Drives the /login?logged_out=1 notice; genuine expiry uses expired=1.
   const [signedOut, setSignedOut] = useState(false);
@@ -46,6 +51,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   userRef.current = user;
 
   const refresh = useCallback(async () => {
+    if (refreshInFlightRef.current) return;
+    refreshInFlightRef.current = true;
+    setRetrying(true);
     try {
       await ensureCsrf();
       const data = await api<MeResponse>("/auth/me");
@@ -53,19 +61,25 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setPermissions(data.permissions || data.user.permissions || []);
       setStatus("authed");
       setAuthError(false);
+      setAuthErrorStatus(null);
     } catch (e) {
       if (e instanceof ApiError && e.status === 401) {
         const hadUser = !!userRef.current;
         setUser(null);
         setPermissions([]);
         setAuthError(false);
+        setAuthErrorStatus(null);
         if (hadUser) setSignedOut(false);
         setStatus(hadUser ? "expired" : "anon");
       } else {
         // Network/unexpected error: preserve any stale identity, flag retry.
         setAuthError(true);
+        setAuthErrorStatus(e instanceof ApiError ? e.status : null);
         setStatus(userRef.current ? "authed" : "error");
       }
+    } finally {
+      refreshInFlightRef.current = false;
+      setRetrying(false);
     }
   }, []);
 
@@ -79,6 +93,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setStatus("authed");
     setSignedOut(false);
     setAuthError(false);
+    setAuthErrorStatus(null);
     return data.user;
   }, []);
 
@@ -94,12 +109,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setStatus("anon");
         setSignedOut(true);
         setAuthError(false);
+        setAuthErrorStatus(null);
         return;
       }
       // Any other failure (403/network/5xx): server session may
       // still be valid, so stay signed in and surface the error. Do not throw:
       // callers (RoleShell/PublicNav) do not catch.
       setAuthError(true);
+      setAuthErrorStatus(e instanceof ApiError ? e.status : null);
       return;
     }
     setUser(null);
@@ -107,10 +124,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setStatus("anon");
     setSignedOut(true);
     setAuthError(false);
+    setAuthErrorStatus(null);
   }, []);
 
   return (
-    <AuthContext.Provider value={{ user, permissions, status, authError, signedOut, refresh, login, logout }}>
+    <AuthContext.Provider value={{ user, permissions, status, authError, authErrorStatus, signedOut, retrying, refresh, login, logout }}>
       {children}
     </AuthContext.Provider>
   );

@@ -53,7 +53,7 @@ Overflow rules demonstrated: global `box-sizing`, `min-width:0` on flex/grid chi
 - Preview field set (OQ-004/OQ-016): anonymous candidate label (`Candidate IT-104`) — replace dev-side if product decides otherwise.
 - Refund rules (OBR-024): manual, ticket-linked, audited decision pattern only; no auto money movement.
 - Upload limits: labelled "admin-configured" (value shown is illustrative).
-- Account deletion/export (OQ-020): confirmation pattern only, flagged as policy-pending.
+- Account deletion/export (OQ-020): resolved — 31-day grace flow (request + OTP verify schedules deletion; cancel during grace; daily Celery hard delete).
 
 ## Known gaps in this prototype (not redesigned here)
 

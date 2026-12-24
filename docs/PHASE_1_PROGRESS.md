@@ -18,7 +18,7 @@ Status: **Implemented (backend + Phase 1 frontend design port, TD-FRONTEND-PORT-
 | `accounts.User` roles (`employee`/`employer`/`subadmin`/`superadmin`) | `server/apps/accounts/models.py:43-86` | Reuse; employer registered active immediately |
 | `EmployerProfile` / `EmployeeProfile` shells | `apps/employers/models.py:8-38`, `apps/employees/models.py:11-40` | Reuse; atomic `User`+`Profile` creation |
 | Permission classes (`IsRole`, `HasNamedPermission`) | `apps/core/permissions.py:1-45` | Reuse; needs Django `Meta.permissions` (none exist) |
-| Permission catalogue (19 codenames) | Documented only: `docs/ARCHITECTURE.md:497-533` | Declare in `Meta.permissions` + register centrally |
+| Permission catalogue (23 codenames) | Documented only: `docs/ARCHITECTURE.md:497-533` | Declare in `Meta.permissions` + register centrally |
 | Permission groups / Subadmin assignment | `SubadminProfile` only (`accounts/models.py:89-116`) | Add `PermissionGroup` + assignment + CRUD APIs |
 | Audit | Logger-only no-op (`core/audit.py:8-24`) | Persisted `AuditLog` **before** any Phase 1 write path |
 | `/auth/*` endpoints | None (`server/server/urls.py:1-10`) | Add registration, login/logout, password reset, `/auth/me` |
@@ -30,7 +30,7 @@ Status: **Implemented (backend + Phase 1 frontend design port, TD-FRONTEND-PORT-
 
 1. `accounts/serializers.py` + `services.py`: atomic registration (`transaction.atomic`) creating `User` + profile; E202 on duplicate email.
 2. `accounts/views.py` + `api_urls.py`: `/auth/register/{employee|employer}`, `/auth/login`, `/auth/logout`, `/auth/password-reset/{request,confirm}`, `GET/PATCH /auth/me`; AXES throttling already configured (`settings/base.py:278-281`).
-3. `accounts/migrations`: `Meta.permissions` for the 19 codenames; `PermissionGroup` + assignment models; `AuditLog` in `core`.
+3. `accounts/migrations`: `Meta.permissions` for the 23 codenames; `PermissionGroup` + assignment models; `AuditLog` in `core`.
 4. `core/permissions.py`: wire catalogue + group grants; object ownership in querysets (client-supplied employer IDs ignored).
 5. Frontend: shared components from `docs/design/pages/` (never copy page HTML); add reset-confirm/email-sent, Terms/Privacy, 404; `/auth/me` drives routing.
 6. Tests: parametrized role×permission matrix, Superadmin bypass, deny-by-default, IDOR, enumeration-safe E-codes; then Vercel/CSRF verification (1.11) and E-code mapping (1.12).
@@ -38,7 +38,7 @@ Status: **Implemented (backend + Phase 1 frontend design port, TD-FRONTEND-PORT-
 ## Owner decisions (locked 2026-12-23)
 
 - **OQ-031:** 7-day sliding session expiry + 24h idle timeout; redirect to login with safe `next`.
-- **Permission storage:** Django `Group`/`Permission` per D3; declare the 19 codenames in `Meta.permissions`.
+- **Permission storage:** Django `Group`/`Permission` per D3; declare the 23 codenames in `Meta.permissions`.
 - **OQ-029:** ship Terms/Privacy routes with owner-approved skeleton only; final legal wording before public launch.
 - **OQ-023:** verify session/CSRF through the Vercel rewrite, with API-subdomain fallback.
 
@@ -143,6 +143,14 @@ Notes:
   when errors arrive, and corrected Employee Done wording (no CV-upload
   claim). Independently verified by tester (build/lint pass; live-browser
   correct paths + logout-failure honesty; reviewer re-approved).
+- TD-frontend-settings-001 (2026-12-24): re-implemented settings as a single
+  role-adaptive `client/src/pages/SettingsPage.tsx` inside `RoleShell`
+  (sidebar + topbar + pagehead + content cards), replacing the `AuthSplit`
+  split-screen `SettingsPanel`. `RoleShell` sidebar is now role-adaptive per
+  wireframe (items, icons, badges/counts, `aria-current="page"`). Added the
+  missing `bell` icon to `client/src/components/ui/Icon.tsx`. Verified locally:
+  `npm run build` PASS, `npm run lint` exit 0 (pre-existing warnings only).
+  Container/visual verification pending (Phase 8.5).
 
 ## TD-LOGOUT-CSRF-FIX-001 (2026-12-23)
 
@@ -261,7 +269,7 @@ Verification: `pytest` 74 passed (71 baseline + 3 regression: registration unifo
   `User.Meta.permissions` via migration `0006_alter_user_options`.
 - New models (`apps/accounts/models.py`): `SubadminInvitation` (email, token_hash,
   expires_at 7 days, accepted_at, invited_by SET_NULL, is_active, purpose),
-  `UserExportRequest`, `UserDeletionRequest` (status=pending, no auto-delete).
+  `UserExportRequest`, `UserDeletionRequest` (pending + 31-day scheduled deletion via Celery task).
 - Migration: `apps/accounts/migrations/0005_subadmininvitation_userdeletionrequest_and_more.py`,
   `apps/accounts/migrations/0006_alter_user_options.py`.
 - New services (`apps/accounts/services.py`): `invite_subadmin()` (6-digit OTP, invalidates
@@ -287,3 +295,15 @@ Verification: `pytest` 74 passed (71 baseline + 3 regression: registration unifo
 - Tests: 21 new tests in `tests/test_phase1.py`; total 95 tests pass; ruff clean;
   `makemigrations --check --dry-run` clean.
 - No client/, settings/, docker-compose.yml, or .env changes.
+
+## TD-SELF-PROFILE-001 (2026-12-23) — self-profile management (backend complete)
+
+- Self-profile endpoints under `/auth/me/`: `GET/PATCH /auth/me/profile` (own profile fields, `IsAuthenticated`), `GET /auth/me/export-csv` (own data export), `POST /auth/me/deletion-request` (own deletion request, status=pending).
+- Permission enforcement: deny-by-default; `IsAuthenticated` scopes all self-profile operations to `request.user`; no cross-user access.
+- Deletion requests: self-service 31-day grace (pending -> scheduled -> hard delete via daily Celery task `process_scheduled_deletions`); admin-initiated remain pending-only.
+- No client/, settings/, docker-compose.yml, or .env changes.
+
+## TD-DOCS-OTP-FRONTEND-STATUS-001 (2026-12-23) — OTP Frontend: Complete
+
+- OTP Frontend (VerifyEmail.tsx, ResetPassword.tsx OTP conversion, ForgotPassword.tsx navigate, register→verify wiring, App.tsx route) is complete.
+- Frontend Admin UI remains In Progress: user listing/detail, ban/reactivate, export, deletion request, group/permission assignment, activity logs. Do NOT mark as complete.

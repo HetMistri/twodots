@@ -21,6 +21,10 @@ app.conf.beat_schedule = {
         "task": "apps.core.tasks.health_check_task",
         "schedule": 60 * 60,  # hourly
     },
+    "accounts-process-scheduled-deletions": {
+        "task": "apps.accounts.tasks.process_scheduled_deletions",
+        "schedule": 24 * 60 * 60,  # daily
+    },
 }
 
 logger = logging.getLogger("twodots.celery")

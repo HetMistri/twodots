@@ -4,6 +4,8 @@ from rest_framework.routers import SimpleRouter
 from apps.accounts.views import (
     AuditLogListView,
     CsrfTokenView,
+    DeletionCancelView,
+    DeletionStatusView,
     EmailOTPVerifyView,
     LoginView,
     LogoutView,
@@ -58,6 +60,16 @@ urlpatterns = [
         "auth/me/deletion-request",
         MeDeletionRequestView.as_view(),
         name="auth-me-deletion-request",
+    ),
+    path(
+        "auth/me/deletion-request/cancel",
+        DeletionCancelView.as_view(),
+        name="auth-me-deletion-cancel",
+    ),
+    path(
+        "auth/me/deletion-status",
+        DeletionStatusView.as_view(),
+        name="auth-me-deletion-status",
     ),
     path("auth/me/export-csv", MeExportCSVView.as_view(), name="auth-me-export-csv"),
     path("admin/audit-logs", AuditLogListView.as_view(), name="audit-logs"),

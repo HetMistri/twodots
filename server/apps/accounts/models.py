@@ -6,6 +6,7 @@ from django.contrib.auth.models import (
 )
 from django.db import models
 from django.utils import timezone
+from django.utils.crypto import salted_hmac
 
 
 class UserManager(BaseUserManager):
@@ -54,9 +55,16 @@ class User(AbstractBaseUser, PermissionsMixin):
     role = models.CharField(max_length=20, choices=Role.choices)
     is_active = models.BooleanField(default=True)
     is_staff = models.BooleanField(default=False)
+    # Incremented to invalidate all existing sessions (e.g. on ban). The session
+    # auth hash is derived from it so changing it forces re-authentication.
+    session_version = models.PositiveIntegerField(default=0)
     date_joined = models.DateTimeField(default=timezone.now)
     last_login = models.DateTimeField(null=True, blank=True)
     updated_at = models.DateTimeField(auto_now=True)
+    # Self-service account deletion (31-day grace period, OTP-confirmed).
+    deletion_scheduled_at = models.DateTimeField(null=True, blank=True, db_index=True)
+    deletion_reason = models.TextField(blank=True, default="")
+    deleted_at = models.DateTimeField(null=True, blank=True)
 
     objects = UserManager()
 
@@ -81,11 +89,29 @@ class User(AbstractBaseUser, PermissionsMixin):
     def save(self, *args, **kwargs):
         if self.email:
             self.email = self.email.lower().strip()
-        # Superadmin role implies Django admin access.
+        # Superadmin role implies Django admin access; any other role clears it
+        # so demoting a superadmin removes Django admin/staff access.
         if self.role == self.Role.SUPERADMIN:
             self.is_staff = True
             self.is_superuser = True
+        else:
+            self.is_staff = False
+            self.is_superuser = False
         super().save(*args, **kwargs)
+
+    def _get_session_auth_hash(self, secret=None):
+        """Session auth hash mixed with session_version.
+
+        Banning (or any session_version change) invalidates all existing
+        sessions because the stored hash no longer matches.
+        """
+        key_salt = "twodots.accounts.models.User.get_session_auth_hash"
+        return salted_hmac(
+            key_salt,
+            f"{self.password}:{self.session_version}",
+            secret=secret,
+            algorithm="sha256",
+        ).hexdigest()
 
     @property
     def is_superadmin(self):
@@ -147,7 +173,7 @@ class PasswordResetToken(models.Model):
 
 
 class EmailOTP(models.Model):
-    """6-digit email OTP for registration verification and password reset.
+    """6-digit email OTP for registration, password reset, and account deletion.
 
     Single-use, SHA-256 hashed, 10-minute expiry, max 5 attempts.
     """
@@ -155,6 +181,7 @@ class EmailOTP(models.Model):
     class Purpose(models.TextChoices):
         REGISTRATION = "registration", "Registration"
         PASSWORD_RESET = "password_reset", "Password Reset"
+        ACCOUNT_DELETION = "account_deletion", "Account Deletion"
 
     email = models.CharField(max_length=254, db_index=True)
     otp_hash = models.CharField(max_length=128)
@@ -261,12 +288,19 @@ class UserExportRequest(models.Model):
 class UserDeletionRequest(models.Model):
     """Audited request to delete a user account.
 
-    Creation records the request with status=pending; deletion is NOT
-    executed automatically and requires a separate approval/execution step.
+    Admin-initiated requests are recorded with status=pending and are not
+    executed automatically; execution requires a separate approval step.
+
+    Self-service requests also start as pending (awaiting OTP confirmation),
+    then move to scheduled (31-day cancellable grace period) once the emailed
+    OTP is verified. Cancellation marks pending/scheduled requests cancelled;
+    the hard-delete job marks completed requests.
     """
 
     class Status(models.TextChoices):
         PENDING = "pending", "Pending"
+        SCHEDULED = "scheduled", "Scheduled"
+        CANCELLED = "cancelled", "Cancelled"
         APPROVED = "approved", "Approved"
         REJECTED = "rejected", "Rejected"
         COMPLETED = "completed", "Completed"

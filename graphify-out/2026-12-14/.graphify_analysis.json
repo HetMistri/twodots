@@ -1,0 +1,303 @@
+{
+  "communities": {
+    "0": [
+      "client_package",
+      "client_package_devdependencies",
+      "client_package_devdependencies_oxlint",
+      "client_package_devdependencies_types_node",
+      "client_package_devdependencies_types_react",
+      "client_package_devdependencies_types_react_dom",
+      "client_package_devdependencies_typescript",
+      "client_package_devdependencies_vitejs_devtools",
+      "client_package_devdependencies_vitejs_devtools_rolldown",
+      "client_package_devdependencies_vitejs_devtools_vite",
+      "client_package_name",
+      "client_package_private",
+      "client_package_type",
+      "client_package_version",
+      "ref_oxlint",
+      "ref_types_node",
+      "ref_types_react",
+      "ref_types_react_dom",
+      "ref_typescript",
+      "ref_vitejs_devtools",
+      "ref_vitejs_devtools_rolldown",
+      "ref_vitejs_devtools_vite"
+    ],
+    "1": [
+      "client_tsconfig_app",
+      "client_tsconfig_app_compileroptions",
+      "client_tsconfig_app_compileroptions_allowarbitraryextensions",
+      "client_tsconfig_app_compileroptions_allowimportingtsextensions",
+      "client_tsconfig_app_compileroptions_erasablesyntaxonly",
+      "client_tsconfig_app_compileroptions_jsx",
+      "client_tsconfig_app_compileroptions_lib",
+      "client_tsconfig_app_compileroptions_module",
+      "client_tsconfig_app_compileroptions_moduledetection",
+      "client_tsconfig_app_compileroptions_moduleresolution",
+      "client_tsconfig_app_compileroptions_noemit",
+      "client_tsconfig_app_compileroptions_nofallthroughcasesinswitch",
+      "client_tsconfig_app_compileroptions_nounusedlocals",
+      "client_tsconfig_app_compileroptions_nounusedparameters",
+      "client_tsconfig_app_compileroptions_skiplibcheck",
+      "client_tsconfig_app_compileroptions_target",
+      "client_tsconfig_app_compileroptions_tsbuildinfofile",
+      "client_tsconfig_app_compileroptions_types",
+      "client_tsconfig_app_compileroptions_verbatimmodulesyntax",
+      "client_tsconfig_app_include"
+    ],
+    "2": [
+      "client_tsconfig_node",
+      "client_tsconfig_node_compileroptions",
+      "client_tsconfig_node_compileroptions_allowimportingtsextensions",
+      "client_tsconfig_node_compileroptions_erasablesyntaxonly",
+      "client_tsconfig_node_compileroptions_lib",
+      "client_tsconfig_node_compileroptions_module",
+      "client_tsconfig_node_compileroptions_moduledetection",
+      "client_tsconfig_node_compileroptions_noemit",
+      "client_tsconfig_node_compileroptions_nofallthroughcasesinswitch",
+      "client_tsconfig_node_compileroptions_nounusedlocals",
+      "client_tsconfig_node_compileroptions_nounusedparameters",
+      "client_tsconfig_node_compileroptions_skiplibcheck",
+      "client_tsconfig_node_compileroptions_target",
+      "client_tsconfig_node_compileroptions_tsbuildinfofile",
+      "client_tsconfig_node_compileroptions_types",
+      "client_tsconfig_node_compileroptions_verbatimmodulesyntax",
+      "client_tsconfig_node_include"
+    ],
+    "3": [
+      "client_package_dependencies",
+      "client_package_dependencies_react",
+      "client_package_dependencies_react_dom",
+      "client_src_app",
+      "client_src_app_app",
+      "client_src_assets_hero",
+      "client_src_assets_react",
+      "client_src_assets_vite",
+      "client_src_main",
+      "ref:stylesheet:client/src/App.css",
+      "ref:stylesheet:client/src/index.css",
+      "ref_react",
+      "ref_react_dom"
+    ],
+    "4": [
+      "client_package_devdependencies_vite",
+      "client_package_devdependencies_vitejs_plugin_react",
+      "client_readme_oxc",
+      "client_readme_oxlint_configuration",
+      "client_readme_react_compiler",
+      "client_readme_react_typescript_vite_template",
+      "client_readme_swc",
+      "client_readme_type_aware_lint_rules",
+      "client_readme_vite_plugin_react",
+      "client_readme_vite_plugin_react_swc",
+      "client_vite_config",
+      "ref_vite"
+    ],
+    "5": [
+      "django_core_asgi",
+      "django_core_wsgi",
+      "os",
+      "server_manage",
+      "server_manage_main",
+      "server_manage_rationale_2",
+      "server_manage_rationale_8",
+      "server_server_asgi",
+      "server_server_asgi_rationale_1",
+      "server_server_wsgi",
+      "server_server_wsgi_rationale_1",
+      "sys"
+    ],
+    "6": [
+      "client_oxlintrc",
+      "client_oxlintrc_plugins",
+      "client_oxlintrc_rules",
+      "client_oxlintrc_rules_react_only_export_components",
+      "client_oxlintrc_rules_react_rules_of_hooks",
+      "client_oxlintrc_schema"
+    ],
+    "7": [
+      "client_package_scripts",
+      "client_package_scripts_build",
+      "client_package_scripts_dev",
+      "client_package_scripts_lint",
+      "client_package_scripts_preview"
+    ],
+    "8": [
+      "client_public_favicon_favicon_lightning_mark",
+      "client_src_assets_hero_hero_image",
+      "client_src_assets_react_react_logo",
+      "client_src_assets_vite_vite_logo"
+    ],
+    "9": [
+      "django_contrib",
+      "django_urls",
+      "server_server_urls",
+      "server_server_urls_rationale_1"
+    ],
+    "10": [
+      "client_index_html_entry_point",
+      "client_index_main_module_entry",
+      "client_index_root_mount_point"
+    ],
+    "11": [
+      "client_tsconfig",
+      "client_tsconfig_files",
+      "client_tsconfig_references"
+    ],
+    "12": [
+      "pathlib",
+      "server_server_settings",
+      "server_server_settings_rationale_1"
+    ],
+    "13": [
+      "client_public_icons_bluesky_icon"
+    ],
+    "14": [
+      "client_public_icons_discord_icon"
+    ],
+    "15": [
+      "client_public_icons_documentation_icon"
+    ],
+    "16": [
+      "client_public_icons_github_icon"
+    ],
+    "17": [
+      "client_public_icons_icon_sprite_sheet"
+    ],
+    "18": [
+      "client_public_icons_social_icon"
+    ],
+    "19": [
+      "client_public_icons_x_icon"
+    ],
+    "20": [
+      "server_server_init"
+    ]
+  },
+  "cohesion": {
+    "0": 0.12554112554112554,
+    "1": 0.1,
+    "2": 0.11764705882352941,
+    "3": 0.19230769230769232,
+    "4": 0.16666666666666666,
+    "5": 0.16666666666666666,
+    "6": 0.3333333333333333,
+    "7": 0.4,
+    "8": 0.5,
+    "9": 0.5,
+    "10": 0.6666666666666666,
+    "11": 0.6666666666666666,
+    "12": 0.6666666666666666,
+    "13": 1.0,
+    "14": 1.0,
+    "15": 1.0,
+    "16": 1.0,
+    "17": 1.0,
+    "18": 1.0,
+    "19": 1.0,
+    "20": 1.0
+  },
+  "gods": [
+    {
+      "id": "client_tsconfig_app_compileroptions",
+      "label": "compilerOptions",
+      "degree": 18
+    },
+    {
+      "id": "client_tsconfig_node_compileroptions",
+      "label": "compilerOptions",
+      "degree": 15
+    },
+    {
+      "id": "client_readme_vite_plugin_react",
+      "label": "@vitejs/plugin-react",
+      "degree": 5
+    },
+    {
+      "id": "client_package_scripts",
+      "label": "scripts",
+      "degree": 5
+    },
+    {
+      "id": "client_readme_react_typescript_vite_template",
+      "label": "React + TypeScript + Vite Template",
+      "degree": 4
+    },
+    {
+      "id": "ref_react",
+      "label": "react",
+      "degree": 4
+    },
+    {
+      "id": "client_src_assets_vite_vite_logo",
+      "label": "Vite Logo",
+      "degree": 3
+    },
+    {
+      "id": "client_oxlintrc_rules",
+      "label": "rules",
+      "degree": 3
+    },
+    {
+      "id": "ref_react_dom",
+      "label": "react-dom",
+      "degree": 3
+    },
+    {
+      "id": "ref_vite",
+      "label": "vite",
+      "degree": 3
+    }
+  ],
+  "surprises": [
+    {
+      "source": "@vitejs/plugin-react@^6.3.0",
+      "target": "@vitejs/plugin-react",
+      "source_files": [
+        "client/package.json",
+        "client/README.md"
+      ],
+      "confidence": "EXTRACTED",
+      "relation": "declares",
+      "why": "crosses file types (doc \u2194 code); peripheral node `@vitejs/plugin-react@^6.3.0` unexpectedly reaches hub `@vitejs/plugin-react`"
+    },
+    {
+      "source": "Favicon Lightning Mark",
+      "target": "Vite Logo",
+      "source_files": [
+        "client/public/favicon.svg",
+        "client/src/assets/vite.svg"
+      ],
+      "confidence": "INFERRED",
+      "relation": "semantically_similar_to",
+      "why": "inferred connection - not explicitly stated in source; semantically similar concepts with no structural link"
+    },
+    {
+      "source": "Hero Image Asset",
+      "target": "Vite Logo",
+      "source_files": [
+        "client/src/assets/hero.png",
+        "client/src/assets/vite.svg"
+      ],
+      "confidence": "AMBIGUOUS",
+      "relation": "conceptually_related_to",
+      "why": "ambiguous connection - not explicitly stated in source"
+    },
+    {
+      "source": "React Logo",
+      "target": "Vite Logo",
+      "source_files": [
+        "client/src/assets/react.svg",
+        "client/src/assets/vite.svg"
+      ],
+      "confidence": "INFERRED",
+      "relation": "conceptually_related_to",
+      "why": "inferred connection - not explicitly stated in source"
+    }
+  ],
+  "tokens": {
+    "input": 0,
+    "output": 0
+  }
+}

@@ -18,6 +18,9 @@ export default function Home() {
           </select>
           <button className="btn pri" type="submit" disabled>Search candidates</button>
         </form>
+        <p style={{ marginTop: 8 }}>
+          <span className="proto-tag">Coming soon</span>
+        </p>
         <p className="small" style={{ color: "var(--frost)", marginTop: 12 }}>
           Candidate search opens in a later phase. No account needed to browse previews once it launches — contact details &amp; CVs unlock only after payment.
         </p>

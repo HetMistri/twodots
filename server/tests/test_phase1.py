@@ -1263,7 +1263,10 @@ def test_user_activity(superadmin_client):
 @pytest.mark.django_db
 def test_user_activity_requires_permission(api):
     caller = User.objects.create_user(
-        email="noactivity@test.com", password="StrongPass123!", full_name="NoActivity", role="employee"
+        email="noactivity@test.com",
+        password="StrongPass123!",
+        full_name="NoActivity",
+        role="employee",
     )
     client = APIClient()
     client.force_authenticate(user=caller)

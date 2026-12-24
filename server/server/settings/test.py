@@ -1,5 +1,5 @@
 from .base import *  # noqa
-from .base import BASE_DIR
+from .base import BASE_DIR, REST_FRAMEWORK
 
 DEBUG = False
 SECRET_KEY = "test-secret-key-not-for-production"
@@ -23,3 +23,11 @@ STORAGES = {
     "staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"},
 }
 AXES_ENABLED = False
+
+# Test-only throttle override: the production anon rate (5/min, set in base.py)
+# is exceeded under cumulative full-suite load, causing 429s on login/OTP/register.
+# Keep every other REST_FRAMEWORK key from base; only DEFAULT_THROTTLE_RATES changes.
+REST_FRAMEWORK = {
+    **REST_FRAMEWORK,
+    "DEFAULT_THROTTLE_RATES": {"anon": "1000/min", "user": "100/min"},
+}

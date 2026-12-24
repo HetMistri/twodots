@@ -70,19 +70,23 @@ export default function Login() {
     >
       <Card>
         <div className="spread">
-          <div><h2 style={{ fontSize: 24 }}>Welcome back</h2></div>
+          <div><h2 className="fs-24">Welcome back</h2></div>
           <Icon name="key" size="lg" style={{ color: "var(--brand-600)" }} />
         </div>
         {(loggedOut || signedOut) ? (
-          <Alert variant="info" icon="check" title="You've been signed out." style={{ margin: "14px 0 16px" }}>
-            You can sign in again whenever you're ready.
-          </Alert>
+          <div className="mt-14 mb-16">
+            <Alert variant="info" icon="check" title="You've been signed out.">
+              You can sign in again whenever you're ready.
+            </Alert>
+          </div>
         ) : expired && (
-          <Alert variant="info" icon="lock" title="Your session expired." style={{ margin: "14px 0 16px" }}>
-            Log in again to continue — you will return to where you were. Only work saved on the server is kept.
-          </Alert>
+          <div className="mt-14 mb-16">
+            <Alert variant="info" icon="lock" title="Your session expired.">
+              Log in again to continue — you will return to where you were. Only work saved on the server is kept.
+            </Alert>
+          </div>
         )}
-        <div style={{ marginTop: 16 }}>
+        <div className="mt-16">
           <ErrorSummary items={summary} />
         </div>
         <form onSubmit={submit} noValidate>
@@ -92,13 +96,13 @@ export default function Login() {
           <Field id="login-pass" label="Password" required error={fieldErrs.password}>
             <Input id="login-pass" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} invalid={!!fieldErrs.password} aria-describedby={fieldErrs.password ? "err-login-pass" : undefined} />
           </Field>
-          <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: 16 }}>
-            <Link to="/forgot-password" className="small" style={{ fontWeight: 600 }}>Forgot password?</Link>
+          <div className="flex-end mb-16">
+            <Link to="/forgot-password" className="small fw-600">Forgot password?</Link>
           </div>
           <Button variant="pri" wide type="submit" disabled={loading}>{loading ? "Signing in…" : "Log in securely"}</Button>
         </form>
         <div className="div" />
-        <p className="small" style={{ textAlign: "center" }}>New to Twodots? <Link to="/register" style={{ fontWeight: 700 }}>Create an account</Link></p>
+        <p className="small tc">New to Twodots? <Link to="/register" className="fw-700">Create an account</Link></p>
       </Card>
     </AuthSplit>
   );

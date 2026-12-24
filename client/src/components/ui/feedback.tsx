@@ -23,11 +23,18 @@ export type SummaryItem = { id?: string; label: string; fieldId?: string };
 
 export function ErrorSummary({ items, title = "There is a problem" }: { items: SummaryItem[]; title?: string }) {
   const ref = useRef<HTMLDivElement>(null);
+  const prevSig = useRef<string | null>(null);
   useEffect(() => {
-    if (!items.length) return;
-    // Focus when errors arrive; don't steal focus if user is already inside.
-    if (ref.current && !ref.current.contains(document.activeElement)) ref.current.focus();
-  }, [items, items.length]);
+    if (!items.length) {
+      prevSig.current = null;
+      return;
+    }
+    const sig = JSON.stringify(items.map((it) => ({ label: it.label, fieldId: it.fieldId })));
+    if (sig !== prevSig.current && ref.current && !ref.current.contains(document.activeElement)) {
+      ref.current.focus();
+    }
+    prevSig.current = sig;
+  }, [items]);
   if (!items.length) return null;
   return (
     <div className="errsum" role="alert" tabIndex={-1} ref={ref}>
@@ -91,10 +98,47 @@ export function Skeleton({ lines = 3, blockHeight }: { lines?: number; blockHeig
   );
 }
 
-export function Toast({ message, onClose }: { message: string | null; onClose?: () => void }) {
+export function Toast({
+  message,
+  onClose,
+  variant = "info",
+  title,
+}: {
+  message: string | null;
+  onClose?: () => void;
+  variant?: "info" | "warn" | "ok" | "err";
+  title?: ReactNode;
+}) {
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // Error toasts persist until explicitly dismissed; success/info auto-dismiss.
+  const persist = variant === "err";
+
+  useEffect(() => {
+    if (!message || persist) return;
+    timerRef.current = setTimeout(() => {
+      onClose?.();
+    }, 4600);
+    return () => {
+      if (timerRef.current !== null) {
+        clearTimeout(timerRef.current);
+        timerRef.current = null;
+      }
+    };
+  }, [message, persist, onClose]);
+
   if (!message) return null;
+
+  // Clear the auto-dismiss timer on user interaction (hover/focus).
+  const clearTimer = () => {
+    if (timerRef.current !== null) {
+      clearTimeout(timerRef.current);
+      timerRef.current = null;
+    }
+  };
+
   return (
-    <div className="toast" role="status" aria-live="polite">
+    <div className="toast" role="status" aria-live="polite" onMouseEnter={clearTimer} onFocus={clearTimer}>
+      {title && <p className="small" style={{ margin: 0 }}>{title}</p>}
       <Icon name="check" style={{ color: "var(--frost)" }} />
       <span>{message}</span>
       {onClose && (

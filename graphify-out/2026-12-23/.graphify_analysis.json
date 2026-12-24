@@ -1,0 +1,784 @@
+{
+  "communities": {
+    "0": [
+      "client_package",
+      "client_package_dependencies",
+      "client_package_dependencies_react",
+      "client_package_dependencies_react_dom",
+      "client_package_devdependencies",
+      "client_package_devdependencies_oxlint",
+      "client_package_devdependencies_types_node",
+      "client_package_devdependencies_types_react",
+      "client_package_devdependencies_types_react_dom",
+      "client_package_devdependencies_typescript",
+      "client_package_devdependencies_vite",
+      "client_package_devdependencies_vitejs_devtools",
+      "client_package_devdependencies_vitejs_devtools_rolldown",
+      "client_package_devdependencies_vitejs_devtools_vite",
+      "client_package_devdependencies_vitejs_plugin_react",
+      "client_package_name",
+      "client_package_private",
+      "client_package_scripts",
+      "client_package_scripts_build",
+      "client_package_scripts_dev",
+      "client_package_scripts_lint",
+      "client_package_scripts_preview",
+      "client_package_type",
+      "client_package_version",
+      "client_readme_oxc",
+      "client_readme_oxlint_configuration",
+      "client_readme_react_compiler",
+      "client_readme_react_typescript_vite_template",
+      "client_readme_swc",
+      "client_readme_type_aware_lint_rules",
+      "client_readme_vite_plugin_react",
+      "client_readme_vite_plugin_react_swc",
+      "client_src_app",
+      "client_src_app_app",
+      "client_src_assets_react",
+      "client_src_assets_vite",
+      "client_src_main",
+      "client_vite_config",
+      "ref:stylesheet:client/src/App.css",
+      "ref:stylesheet:client/src/index.css",
+      "ref_oxlint",
+      "ref_react",
+      "ref_react_dom",
+      "ref_types_node",
+      "ref_types_react",
+      "ref_types_react_dom",
+      "ref_typescript",
+      "ref_vite",
+      "ref_vitejs_devtools",
+      "ref_vitejs_devtools_rolldown",
+      "ref_vitejs_devtools_vite"
+    ],
+    "1": [
+      "datetime",
+      "django_conf",
+      "django_contrib_auth",
+      "django_core_management",
+      "django_db",
+      "django_db_models_deletion",
+      "django_utils_timezone",
+      "environ",
+      "pathlib",
+      "rest_framework_exceptions",
+      "rest_framework_test",
+      "server_apps_accounts_migrations_0001_initial",
+      "server_apps_accounts_migrations_0001_initial_migration",
+      "server_apps_catalog_migrations_0001_initial",
+      "server_apps_catalog_migrations_0001_initial_migration",
+      "server_apps_core_tasks",
+      "server_apps_core_tasks_cleanup_expired_uploads",
+      "server_apps_core_tasks_health_check_task",
+      "server_apps_core_tasks_rationale_10",
+      "server_apps_core_tasks_send_notification_email",
+      "server_apps_pricing_migrations_0001_initial",
+      "server_apps_pricing_migrations_0001_initial_migration",
+      "server_server_settings_base",
+      "server_server_settings_base_rationale_1",
+      "server_server_settings_dev",
+      "server_server_settings_prod",
+      "server_server_settings_test",
+      "server_tests_test_phase0",
+      "server_tests_test_phase0_errorview",
+      "server_tests_test_phase0_errorview_get",
+      "server_tests_test_phase0_py_apiview",
+      "server_tests_test_phase0_test_api_healthz",
+      "server_tests_test_phase0_test_api_root",
+      "server_tests_test_phase0_test_beat_schedule_tasks_exist",
+      "server_tests_test_phase0_test_cors_disabled_by_default",
+      "server_tests_test_phase0_test_create_superuser_role",
+      "server_tests_test_phase0_test_create_user_normalizes_email",
+      "server_tests_test_phase0_test_error_envelope",
+      "server_tests_test_phase0_test_healthz",
+      "server_tests_test_phase0_test_noop_tasks_complete",
+      "server_tests_test_phase0_test_prod_settings_fail_fast",
+      "server_tests_test_phase0_test_superuser_can_log_into_admin",
+      "shared_task",
+      "subprocess"
+    ],
+    "2": [
+      "basecommand",
+      "django_contrib_auth_admin",
+      "django_contrib_auth_models",
+      "django_core_management_base",
+      "django_utils",
+      "djangouseradmin",
+      "register",
+      "server_apps_accounts_admin",
+      "server_apps_accounts_admin_subadminprofileadmin",
+      "server_apps_accounts_admin_useradmin",
+      "server_apps_accounts_management_commands_seed",
+      "server_apps_accounts_management_commands_seed_command",
+      "server_apps_accounts_management_commands_seed_command_ensure_price",
+      "server_apps_accounts_management_commands_seed_command_handle",
+      "server_apps_accounts_models",
+      "server_apps_accounts_models_subadminprofile",
+      "server_apps_accounts_models_subadminprofile_clean",
+      "server_apps_accounts_models_subadminprofile_meta",
+      "server_apps_accounts_models_subadminprofile_str",
+      "server_apps_catalog_models",
+      "server_apps_catalog_models_category",
+      "server_apps_catalog_models_category_clean",
+      "server_apps_catalog_models_category_meta",
+      "server_apps_catalog_models_skill",
+      "server_apps_catalog_models_skill_clean",
+      "server_apps_catalog_models_skill_meta",
+      "server_apps_catalog_models_subcategory",
+      "server_apps_catalog_models_subcategory_clean",
+      "server_apps_catalog_models_subcategory_meta",
+      "server_apps_core_models",
+      "server_apps_core_models_timestampedmodel",
+      "server_apps_core_models_timestampedmodel_meta",
+      "server_apps_pricing_models",
+      "server_apps_pricing_models_profileprice",
+      "server_apps_pricing_models_profileprice_clean",
+      "server_apps_pricing_models_profileprice_meta",
+      "server_tests_test_phase0_test_seed_command"
+    ],
+    "3": [
+      "celery_signals",
+      "connect",
+      "django_core_asgi",
+      "django_core_wsgi",
+      "logging",
+      "os",
+      "server_apps_core_audit",
+      "server_apps_core_audit_rationale_1",
+      "server_apps_core_audit_rationale_9",
+      "server_apps_core_audit_record_audit",
+      "server_manage",
+      "server_manage_main",
+      "server_manage_rationale_2",
+      "server_manage_rationale_8",
+      "server_server_asgi",
+      "server_server_celery",
+      "server_server_celery_debug_task",
+      "server_server_celery_task_failure_handler",
+      "server_server_celery_task_postrun_handler",
+      "server_server_celery_task_prerun_handler",
+      "server_server_init",
+      "server_server_init_rationale_2",
+      "server_server_settings_init",
+      "server_server_settings_init_rationale_1",
+      "server_server_wsgi",
+      "sys",
+      "task"
+    ],
+    "4": [
+      "decimal",
+      "django_core_exceptions",
+      "pytest",
+      "server_apps_core_exceptions_validationerror",
+      "server_apps_core_money",
+      "server_apps_core_money_format_inr_paise",
+      "server_apps_core_money_paise_to_rupees",
+      "server_apps_core_money_rationale_1",
+      "server_apps_core_money_rationale_9",
+      "server_apps_core_money_rupees_to_paise",
+      "server_apps_core_validators",
+      "server_apps_core_validators_sniff_mime_type",
+      "server_apps_core_validators_validate_cv_extension",
+      "server_apps_core_validators_validate_cv_mime_type",
+      "server_apps_core_validators_validate_file_size",
+      "server_tests_test_core_primitives",
+      "server_tests_test_core_primitives_test_format_inr_paise",
+      "server_tests_test_core_primitives_test_paise_to_rupees",
+      "server_tests_test_core_primitives_test_rupees_to_paise",
+      "server_tests_test_core_primitives_test_validate_cv_extension_ok",
+      "server_tests_test_core_primitives_test_validate_cv_extension_rejected",
+      "server_tests_test_core_primitives_test_validate_cv_mime_type_ok",
+      "server_tests_test_core_primitives_test_validate_cv_mime_type_rejected",
+      "server_tests_test_core_primitives_test_validate_file_size_empty",
+      "server_tests_test_core_primitives_test_validate_file_size_ok",
+      "server_tests_test_core_primitives_test_validate_file_size_too_large",
+      "server_tests_test_phase0_test_money_helpers"
+    ],
+    "5": [
+      "docker_compose_environment_postgres_db",
+      "docker_compose_environment_postgres_password",
+      "docker_compose_environment_postgres_user",
+      "docker_compose_healthcheck_interval",
+      "docker_compose_healthcheck_retries",
+      "docker_compose_healthcheck_test",
+      "docker_compose_healthcheck_timeout",
+      "docker_compose_minio_healthcheck",
+      "docker_compose_postgres_container_name",
+      "docker_compose_postgres_environment",
+      "docker_compose_postgres_healthcheck",
+      "docker_compose_postgres_image",
+      "docker_compose_postgres_networks",
+      "docker_compose_postgres_ports",
+      "docker_compose_postgres_restart",
+      "docker_compose_postgres_volumes",
+      "docker_compose_redis_command",
+      "docker_compose_redis_container_name",
+      "docker_compose_redis_healthcheck",
+      "docker_compose_redis_image",
+      "docker_compose_redis_networks",
+      "docker_compose_redis_ports",
+      "docker_compose_redis_restart",
+      "docker_compose_redis_volumes",
+      "docker_compose_services_postgres",
+      "docker_compose_services_redis"
+    ],
+    "6": [
+      "abstractbaseuser",
+      "basepermission",
+      "permissionsmixin",
+      "rest_framework_permissions",
+      "server_apps_accounts_models_user",
+      "server_apps_accounts_models_user_is_superadmin",
+      "server_apps_accounts_models_user_meta",
+      "server_apps_accounts_models_user_role",
+      "server_apps_accounts_models_user_save",
+      "server_apps_accounts_models_user_str",
+      "server_apps_core_permissions",
+      "server_apps_core_permissions_hasnamedpermission",
+      "server_apps_core_permissions_hasnamedpermission_has_permission",
+      "server_apps_core_permissions_isemployee",
+      "server_apps_core_permissions_isemployer",
+      "server_apps_core_permissions_isrole",
+      "server_apps_core_permissions_isrole_has_permission",
+      "server_apps_core_permissions_issuperadmin",
+      "server_apps_core_permissions_rationale_1",
+      "server_apps_core_permissions_rationale_27"
+    ],
+    "7": [
+      "client_tsconfig_app",
+      "client_tsconfig_app_compileroptions",
+      "client_tsconfig_app_compileroptions_allowarbitraryextensions",
+      "client_tsconfig_app_compileroptions_allowimportingtsextensions",
+      "client_tsconfig_app_compileroptions_erasablesyntaxonly",
+      "client_tsconfig_app_compileroptions_jsx",
+      "client_tsconfig_app_compileroptions_lib",
+      "client_tsconfig_app_compileroptions_module",
+      "client_tsconfig_app_compileroptions_moduledetection",
+      "client_tsconfig_app_compileroptions_moduleresolution",
+      "client_tsconfig_app_compileroptions_noemit",
+      "client_tsconfig_app_compileroptions_nofallthroughcasesinswitch",
+      "client_tsconfig_app_compileroptions_nounusedlocals",
+      "client_tsconfig_app_compileroptions_nounusedparameters",
+      "client_tsconfig_app_compileroptions_skiplibcheck",
+      "client_tsconfig_app_compileroptions_target",
+      "client_tsconfig_app_compileroptions_tsbuildinfofile",
+      "client_tsconfig_app_compileroptions_types",
+      "client_tsconfig_app_compileroptions_verbatimmodulesyntax",
+      "client_tsconfig_app_include"
+    ],
+    "8": [
+      "docker_compose_environment_minio_bucket",
+      "docker_compose_environment_minio_root_password",
+      "docker_compose_environment_minio_root_user",
+      "docker_compose_minio_command",
+      "docker_compose_minio_container_name",
+      "docker_compose_minio_environment",
+      "docker_compose_minio_image",
+      "docker_compose_minio_init_container_name",
+      "docker_compose_minio_init_entrypoint",
+      "docker_compose_minio_init_environment",
+      "docker_compose_minio_init_image",
+      "docker_compose_minio_init_networks",
+      "docker_compose_minio_networks",
+      "docker_compose_minio_ports",
+      "docker_compose_minio_restart",
+      "docker_compose_minio_volumes",
+      "docker_compose_services_minio",
+      "docker_compose_services_minio_init"
+    ],
+    "9": [
+      "exception",
+      "rest_framework",
+      "rest_framework_response",
+      "server_apps_core_exceptions",
+      "server_apps_core_exceptions_conflicterror",
+      "server_apps_core_exceptions_conflicterror_init",
+      "server_apps_core_exceptions_custom_exception_handler",
+      "server_apps_core_exceptions_error_body",
+      "server_apps_core_exceptions_notfounderror",
+      "server_apps_core_exceptions_notfounderror_init",
+      "server_apps_core_exceptions_paymenterror",
+      "server_apps_core_exceptions_paymenterror_init",
+      "server_apps_core_exceptions_permissiondeniederror",
+      "server_apps_core_exceptions_permissiondeniederror_init",
+      "server_apps_core_exceptions_rationale_61",
+      "server_apps_core_exceptions_twodotserror",
+      "server_apps_core_exceptions_twodotserror_init",
+      "server_apps_core_exceptions_validationerror_init"
+    ],
+    "10": [
+      "client_tsconfig_node",
+      "client_tsconfig_node_compileroptions",
+      "client_tsconfig_node_compileroptions_allowimportingtsextensions",
+      "client_tsconfig_node_compileroptions_erasablesyntaxonly",
+      "client_tsconfig_node_compileroptions_lib",
+      "client_tsconfig_node_compileroptions_module",
+      "client_tsconfig_node_compileroptions_moduledetection",
+      "client_tsconfig_node_compileroptions_noemit",
+      "client_tsconfig_node_compileroptions_nofallthroughcasesinswitch",
+      "client_tsconfig_node_compileroptions_nounusedlocals",
+      "client_tsconfig_node_compileroptions_nounusedparameters",
+      "client_tsconfig_node_compileroptions_skiplibcheck",
+      "client_tsconfig_node_compileroptions_target",
+      "client_tsconfig_node_compileroptions_tsbuildinfofile",
+      "client_tsconfig_node_compileroptions_types",
+      "client_tsconfig_node_compileroptions_verbatimmodulesyntax",
+      "client_tsconfig_node_include"
+    ],
+    "11": [
+      "django_contrib",
+      "django_db_utils",
+      "django_http",
+      "django_urls",
+      "rest_framework_views",
+      "server_apps_core_api_urls",
+      "server_apps_core_views",
+      "server_apps_core_views_apihealthzview",
+      "server_apps_core_views_apihealthzview_get",
+      "server_apps_core_views_apirootview",
+      "server_apps_core_views_apirootview_get",
+      "server_apps_core_views_healthz",
+      "server_apps_core_views_healthz_payload",
+      "server_apps_core_views_py_apiview",
+      "server_apps_core_views_rationale_11",
+      "server_apps_core_views_rationale_31",
+      "server_server_urls"
+    ],
+    "12": [
+      "accounts_user",
+      "agents",
+      "client_src_assets_hero",
+      "core_uploadintent",
+      "discovery_purchaseentitlement",
+      "docs_architecture",
+      "docs_business_rules",
+      "docs_design_design_system",
+      "docs_design_wireframe",
+      "docs_implementation_plan",
+      "docs_project",
+      "employees_employeeprofile",
+      "payments_order",
+      "phase_0_progress",
+      "pricing_profileprice"
+    ],
+    "13": [
+      "django_apps",
+      "server_apps_accounts_apps",
+      "server_apps_accounts_apps_accountsconfig",
+      "server_apps_accounts_apps_py_appconfig",
+      "server_apps_catalog_apps",
+      "server_apps_catalog_apps_catalogconfig",
+      "server_apps_catalog_apps_py_appconfig",
+      "server_apps_core_apps",
+      "server_apps_core_apps_coreconfig",
+      "server_apps_core_apps_coreconfig_ready",
+      "server_apps_core_apps_py_appconfig",
+      "server_apps_pricing_apps",
+      "server_apps_pricing_apps_pricingconfig",
+      "server_apps_pricing_apps_py_appconfig"
+    ],
+    "14": [
+      "docker_compose_api_depends_on",
+      "docker_compose_beat_depends_on",
+      "docker_compose_depends_on_minio",
+      "docker_compose_depends_on_postgres",
+      "docker_compose_depends_on_redis",
+      "docker_compose_minio_condition",
+      "docker_compose_minio_init_depends_on",
+      "docker_compose_postgres_condition",
+      "docker_compose_redis_condition",
+      "docker_compose_worker_depends_on"
+    ],
+    "15": [
+      "boto3",
+      "botocore_config",
+      "dataclasses",
+      "server_apps_core_storage",
+      "server_apps_core_storage_generate_presigned_download_url",
+      "server_apps_core_storage_generate_presigned_upload_url",
+      "server_apps_core_storage_get_s3_client",
+      "server_apps_core_storage_presignedupload",
+      "server_apps_core_storage_rationale_1"
+    ],
+    "16": [
+      "docker_compose_api_command",
+      "docker_compose_api_container_name",
+      "docker_compose_api_environment",
+      "docker_compose_api_networks",
+      "docker_compose_api_ports",
+      "docker_compose_api_restart",
+      "docker_compose_api_volumes",
+      "docker_compose_services_api"
+    ],
+    "17": [
+      "docs_design_color_description_png",
+      "docs_design_dashboard_and_website_reference_png",
+      "docs_design_pallet_png",
+      "docs_design_wireframe_html",
+      "ml_cv_extraction",
+      "razorpay_integration",
+      "server_requirements_ml_txt",
+      "server_requirements_txt"
+    ],
+    "18": [
+      "docker_compose_beat_command",
+      "docker_compose_beat_container_name",
+      "docker_compose_beat_environment",
+      "docker_compose_beat_networks",
+      "docker_compose_beat_restart",
+      "docker_compose_beat_volumes",
+      "docker_compose_services_beat"
+    ],
+    "19": [
+      "docker_compose_client_container_name",
+      "docker_compose_client_depends_on",
+      "docker_compose_client_networks",
+      "docker_compose_client_ports",
+      "docker_compose_client_restart",
+      "docker_compose_client_volumes",
+      "docker_compose_services_client"
+    ],
+    "20": [
+      "docker_compose_services_worker",
+      "docker_compose_worker_command",
+      "docker_compose_worker_container_name",
+      "docker_compose_worker_environment",
+      "docker_compose_worker_networks",
+      "docker_compose_worker_restart",
+      "docker_compose_worker_volumes"
+    ],
+    "21": [
+      "docker_compose_volumes",
+      "docker_compose_volumes_mediafiles",
+      "docker_compose_volumes_minio_data",
+      "docker_compose_volumes_model_cache",
+      "docker_compose_volumes_postgres_data",
+      "docker_compose_volumes_redis_data",
+      "docker_compose_volumes_staticfiles"
+    ],
+    "22": [
+      "client_oxlintrc",
+      "client_oxlintrc_plugins",
+      "client_oxlintrc_rules",
+      "client_oxlintrc_rules_react_only_export_components",
+      "client_oxlintrc_rules_react_rules_of_hooks",
+      "client_oxlintrc_schema"
+    ],
+    "23": [
+      "docker_compose_api_build",
+      "docker_compose_beat_build",
+      "docker_compose_build_context",
+      "docker_compose_build_dockerfile",
+      "docker_compose_client_build",
+      "docker_compose_worker_build"
+    ],
+    "24": [
+      "baseusermanager",
+      "server_apps_accounts_models_usermanager",
+      "server_apps_accounts_models_usermanager_create_superuser",
+      "server_apps_accounts_models_usermanager_create_user",
+      "server_apps_accounts_models_usermanager_create_user_c9725b"
+    ],
+    "25": [
+      "docker_compose",
+      "docker_compose_networks",
+      "docker_compose_networks_twodots_network",
+      "docker_compose_services",
+      "docker_compose_twodots_network_driver"
+    ],
+    "26": [
+      "client_vercel",
+      "client_vercel_headers",
+      "client_vercel_rewrites",
+      "client_vercel_schema"
+    ],
+    "27": [
+      "client_index_html_entry_point",
+      "client_index_main_module_entry",
+      "client_index_root_mount_point"
+    ],
+    "28": [
+      "client_public_favicon_favicon_lightning_mark",
+      "client_src_assets_react_react_logo",
+      "client_src_assets_vite_vite_logo"
+    ],
+    "29": [
+      "client_tsconfig",
+      "client_tsconfig_files",
+      "client_tsconfig_references"
+    ],
+    "30": [
+      "docs_requirements_twodots_srs_pdf",
+      "twodots_platform"
+    ],
+    "31": [
+      "client_public_icons_bluesky_icon"
+    ],
+    "32": [
+      "client_public_icons_discord_icon"
+    ],
+    "33": [
+      "client_public_icons_documentation_icon"
+    ],
+    "34": [
+      "client_public_icons_github_icon"
+    ],
+    "35": [
+      "client_public_icons_icon_sprite_sheet"
+    ],
+    "36": [
+      "client_public_icons_social_icon"
+    ],
+    "37": [
+      "client_public_icons_x_icon"
+    ],
+    "38": [
+      "docs_open_questions"
+    ],
+    "39": [
+      "employers_employerprofile"
+    ],
+    "40": [
+      "server_apps_accounts_init"
+    ],
+    "41": [
+      "server_apps_accounts_management_commands_init"
+    ],
+    "42": [
+      "server_apps_accounts_management_init"
+    ],
+    "43": [
+      "server_apps_accounts_migrations_init"
+    ],
+    "44": [
+      "server_apps_catalog_init"
+    ],
+    "45": [
+      "server_apps_catalog_migrations_init"
+    ],
+    "46": [
+      "server_apps_core_init"
+    ],
+    "47": [
+      "server_apps_init"
+    ],
+    "48": [
+      "server_apps_pricing_init"
+    ],
+    "49": [
+      "server_apps_pricing_migrations_init"
+    ],
+    "50": [
+      "server_init"
+    ],
+    "51": [
+      "server_requirements_dev_txt"
+    ],
+    "52": [
+      "server_tests_init"
+    ]
+  },
+  "cohesion": {
+    "0": 0.05176470588235294,
+    "1": 0.06025369978858351,
+    "2": 0.09009009009009009,
+    "3": 0.07977207977207977,
+    "4": 0.15954415954415954,
+    "5": 0.09538461538461539,
+    "6": 0.12105263157894737,
+    "7": 0.1,
+    "8": 0.11764705882352941,
+    "9": 0.16993464052287582,
+    "10": 0.11764705882352941,
+    "11": 0.16911764705882354,
+    "12": 0.13333333333333333,
+    "13": 0.14285714285714285,
+    "14": 0.26666666666666666,
+    "15": 0.3055555555555556,
+    "16": 0.25,
+    "17": 0.25,
+    "18": 0.2857142857142857,
+    "19": 0.2857142857142857,
+    "20": 0.2857142857142857,
+    "21": 0.2857142857142857,
+    "22": 0.3333333333333333,
+    "23": 0.5333333333333333,
+    "24": 0.6,
+    "25": 0.4,
+    "26": 0.5,
+    "27": 0.6666666666666666,
+    "28": 0.6666666666666666,
+    "29": 0.6666666666666666,
+    "30": 1.0,
+    "31": 1.0,
+    "32": 1.0,
+    "33": 1.0,
+    "34": 1.0,
+    "35": 1.0,
+    "36": 1.0,
+    "37": 1.0,
+    "38": 1.0,
+    "39": 1.0,
+    "40": 1.0,
+    "41": 1.0,
+    "42": 1.0,
+    "43": 1.0,
+    "44": 1.0,
+    "45": 1.0,
+    "46": 1.0,
+    "47": 1.0,
+    "48": 1.0,
+    "49": 1.0,
+    "50": 1.0,
+    "51": 1.0,
+    "52": 1.0
+  },
+  "gods": [
+    {
+      "id": "client_tsconfig_app_compileroptions",
+      "label": "compilerOptions",
+      "degree": 18
+    },
+    {
+      "id": "server_apps_core_exceptions_validationerror",
+      "label": "ValidationError",
+      "degree": 17
+    },
+    {
+      "id": "client_tsconfig_node_compileroptions",
+      "label": "compilerOptions",
+      "degree": 15
+    },
+    {
+      "id": "docker_compose_services_api",
+      "label": "api",
+      "degree": 10
+    },
+    {
+      "id": "docker_compose_services_minio",
+      "label": "minio",
+      "degree": 10
+    },
+    {
+      "id": "server_apps_accounts_management_commands_seed_command",
+      "label": "Command",
+      "degree": 9
+    },
+    {
+      "id": "server_apps_catalog_models_category",
+      "label": "Category",
+      "degree": 9
+    },
+    {
+      "id": "server_apps_catalog_models_skill",
+      "label": "Skill",
+      "degree": 9
+    },
+    {
+      "id": "server_apps_catalog_models_subcategory",
+      "label": "Subcategory",
+      "degree": 9
+    },
+    {
+      "id": "server_apps_pricing_models_profileprice",
+      "label": "ProfilePrice",
+      "degree": 9
+    }
+  ],
+  "surprises": [
+    {
+      "source": "Hero Image",
+      "target": "Design System",
+      "source_files": [
+        "client/src/assets/hero.png",
+        "docs/design/DESIGN_SYSTEM.md"
+      ],
+      "confidence": "INFERRED",
+      "relation": "conceptually_related_to",
+      "why": "inferred connection - not explicitly stated in source; crosses file types (doc ↔ image); connects across different repos/directories"
+    },
+    {
+      "source": "@vitejs/plugin-react@^6.3.0",
+      "target": "@vitejs/plugin-react",
+      "source_files": [
+        "client/package.json",
+        "client/README.md"
+      ],
+      "confidence": "EXTRACTED",
+      "relation": "declares",
+      "why": "crosses file types (code ↔ doc); peripheral node `@vitejs/plugin-react@^6.3.0` unexpectedly reaches hub `@vitejs/plugin-react`"
+    },
+    {
+      "source": "Phase 0 Progress Log",
+      "target": "core.UploadIntent",
+      "source_files": [
+        "phase_0_progress.md",
+        "docs/ARCHITECTURE.md"
+      ],
+      "confidence": "INFERRED",
+      "relation": "references",
+      "why": "inferred connection - not explicitly stated in source; connects across different repos/directories"
+    },
+    {
+      "source": "Implementation Plan",
+      "target": "Phase 0 Progress Log",
+      "source_files": [
+        "docs/IMPLEMENTATION_PLAN.md",
+        "phase_0_progress.md"
+      ],
+      "confidence": "INFERRED",
+      "relation": "references",
+      "why": "inferred connection - not explicitly stated in source; connects across different repos/directories"
+    },
+    {
+      "source": "ML runtime dependencies",
+      "target": "ML CV Extraction",
+      "source_files": [
+        "server/requirements-ml.txt",
+        "docs/design/wireframe.html"
+      ],
+      "confidence": "INFERRED",
+      "relation": "references",
+      "why": "inferred connection - not explicitly stated in source; connects across different repos/directories"
+    }
+  ],
+  "questions": [
+    {
+      "type": "bridge_node",
+      "question": "Why does `services` connect `GitHub Icon Symbol` to `postgres`, `Logo & Hero Assets`, `base.py`, `Social Profile Icon`, `Vite Logo`, `Django Package Init`?",
+      "why": "High betweenness centrality (0.035) - this node is a cross-community bridge."
+    },
+    {
+      "type": "verify_inferred",
+      "question": "Are the 14 inferred relationships involving `ValidationError` (e.g. with `SubadminProfile` and `.clean()`) actually correct?",
+      "why": "`ValidationError` has 14 INFERRED edges - model-reasoned connections that need verification."
+    },
+    {
+      "type": "isolated_nodes",
+      "question": "What connects `Oxc`, `React Compiler`, `SWC` to the rest of the system?",
+      "why": "32 weakly-connected nodes found - possible documentation gaps or missing edges."
+    },
+    {
+      "type": "low_cohesion",
+      "question": "Should `Client Package Dependencies` be split into smaller, more focused modules?",
+      "why": "Cohesion score 0.05176470588235294 - nodes in this community are weakly interconnected."
+    },
+    {
+      "type": "bridge_node",
+      "question": "Why does `ValidationError` connect `minio` to `Django URL Routing`, `Node TypeScript Config`, `App TypeScript Config`?",
+      "why": "High betweenness centrality (0.023) - this node is a cross-community bridge."
+    },
+    {
+      "type": "low_cohesion",
+      "question": "Should `App TypeScript Config` be split into smaller, more focused modules?",
+      "why": "Cohesion score 0.06025369978858351 - nodes in this community are weakly interconnected."
+    },
+    {
+      "type": "bridge_node",
+      "question": "Why does `User` connect `User` to `Node TypeScript Config`?",
+      "why": "High betweenness centrality (0.014) - this node is a cross-community bridge."
+    }
+  ]
+}

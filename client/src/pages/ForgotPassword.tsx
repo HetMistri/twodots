@@ -67,7 +67,7 @@ export default function ForgotPassword() {
           <Field id="fp-email" label="Email address" required error={errs.email}>
             <Input id="fp-email" type="email" autoComplete="email" placeholder="Email address" value={email} onChange={(e) => setEmail(e.target.value)} invalid={!!errs.email} aria-describedby={errs.email ? "err-fp-email" : undefined} />
           </Field>
-          <Button variant="sec" type="submit" disabled={loading} wide>{loading ? "Sending…" : "Send reset link"}</Button>
+          <Button variant="pri" type="submit" disabled={loading} wide>{loading ? "Sending…" : "Send reset link"}</Button>
         </form>
       </Card>
     </AuthSplit>

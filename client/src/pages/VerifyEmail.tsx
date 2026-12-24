@@ -50,7 +50,7 @@ export default function VerifyEmail() {
       await ensureCsrf();
       await api("/auth/otp/verify", {
         method: "POST",
-        body: JSON.stringify({ email: email.trim(), otp, purpose: "email-verify" }),
+        body: JSON.stringify({ email: email.trim(), otp, purpose: "registration" }),
       });
       setStatus("success");
     } catch (err) {
@@ -105,14 +105,16 @@ export default function VerifyEmail() {
     >
       <Card>
         {missingEmail && (
-          <Alert variant="err" icon="alert" style={{ marginBottom: 14 }}>
-            <b>Email address missing.</b> Register again to start email verification.
-          </Alert>
+          <div className="mb-14">
+            <Alert variant="err" icon="alert">
+              <b>Email address missing.</b> Register again to start email verification.
+            </Alert>
+          </div>
         )}
         {!missingEmail && status !== "success" && (
           <>
             <h2>Verify your email address</h2>
-            <p className="small mut" style={{ margin: "6px 0 14px" }}>
+            <p className="small mut mt-6 mb-14">
               We sent a 6-digit code to <b>{email}</b>. Enter it below to activate your account.
             </p>
             <ErrorSummary items={summary} />
@@ -134,7 +136,7 @@ export default function VerifyEmail() {
                   aria-describedby={errs.otp ? "err-ve-otp" : undefined}
                 />
               </Field>
-              <div style={{ marginTop: 18, display: "flex", gap: 10, flexWrap: "wrap" }}>
+              <div className="mt-18 flex gap-10 flex-wrap">
                 <Button variant="pri" type="submit" disabled={verifyDisabled}>
                   {status === "submitting" ? "Verifying…" : "Verify email"}
                 </Button>
@@ -143,20 +145,22 @@ export default function VerifyEmail() {
                 </Button>
               </div>
               {resendOk && (
-                <Alert variant="ok" icon="check" style={{ marginTop: 10 }}>
-                  A new code has been sent to your email.
-                </Alert>
+                <div className="mt-10">
+                  <Alert variant="ok" icon="check">
+                    A new code has been sent to your email.
+                  </Alert>
+                </div>
               )}
             </form>
           </>
         )}
         {!missingEmail && status === "success" && (
-          <div style={{ textAlign: "center", padding: "12px 0 4px" }}>
+          <div className="tc pt-12 pb-4">
             <div style={{ width: 60, height: 60, borderRadius: "50%", background: "var(--success-bg)", color: "var(--success-d)", display: "grid", placeItems: "center", margin: "0 auto 14px" }}>
               <Icon name="check" size="lg" />
             </div>
             <h3>Email verified</h3>
-            <p className="small mut" style={{ margin: "8px 0 16px" }}>
+            <p className="small mut mt-8 mb-16">
               Your account is now active. Log in with your email and password.
             </p>
             <Button variant="pri" href="/login">Log in</Button>

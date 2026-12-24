@@ -208,6 +208,40 @@ A purchase grants access, while a download is a separate logged action. A succes
 
 Authenticated users can create support tickets for refunds, cancellations, account updates, bugs, complaints, and general support. Tickets are handled manually by permitted staff with full audit history. Creating or resolving a ticket does not automatically move money or change entitlements; any approved correction must be explicit, attributable, and audited.
 
+### 4.8 OTP Email Verification
+
+1. Employee or employer registers for an account.
+2. The backend creates the account with `is_active=False` and generates a 6-digit email OTP (SHA-256 hashed, 10-minute expiry, single-use, max 5 attempts). The OTP is sent by email (console backend locally; SMTP in production).
+3. The registration response is enumeration-safe: it never confirms whether an account exists and never returns 201.
+4. The user submits the OTP to `POST /auth/otp/verify` (purpose=registration).
+5. On successful verification, the account is activated (`is_active=True`) and the user can sign in. All failures return the same generic error; after 5 failed attempts the OTP is rejected.
+
+### 4.9 OTP-Before-Password-Reset
+
+1. The user requests a password reset by email.
+2. The backend creates and sends a `password_reset` OTP (same 6-digit, SHA-256, 10-minute, single-use, max 5-attempt rules). The response is generic regardless of whether the email exists.
+3. The user submits the OTP plus a new password to `POST /auth/password-reset/confirm`.
+4. The backend verifies the OTP (single-use, max 5 attempts) inside a transaction with `select_for_update()` on the user row, then resets the password. If the password write fails, the OTP single-use marking rolls back.
+
+### 4.10 Admin User Management
+
+1. **User listing:** A user with `view_users` can list all users with role filtering and search. Responses are enumeration-safe.
+2. **User detail:** `GET /api/v1/admin/users/{id}` (read, `view_users`) and `PATCH /api/v1/admin/users/{id}` (update, `manage_users`).
+3. **Ban / reactivate:** A user with `manage_users` can ban (`PATCH .../ban`) or reactivate (`PATCH .../reactivate`) a user account. Both actions are audited. Superadmin cannot ban or deactivate itself.
+4. **CSV export:** A user with `export_user_data` can export a user's data as CSV (`GET .../export-csv`). The export is audited.
+5. **Deletion request (31-day grace):** Any authenticated non-superadmin user can request deletion of their own account (`POST /auth/me/deletion-request`) — sends an `account_deletion` OTP; verifying it (`POST /auth/otp/verify`, purpose `account_deletion`) schedules hard deletion 31 days out (`deletion_scheduled_at`). During grace the account stays active; `GET /auth/me/deletion-status` reports `none`/`pending`/`scheduled` with `can_cancel`; `POST /auth/me/deletion-request/cancel` clears the schedule. Hard delete is performed by the daily Celery task `apps.accounts.tasks.process_scheduled_deletions` (beat, daily) for users with `deletion_scheduled_at <= now`. Admin-initiated deletion requests remain pending-only (`POST /admin/users/{id}/deletion-request`, `request_user_deletion`) and are audited. Superadmin cannot request self-service deletion (BR-ADM-009).
+6. **Group / permission assignment:** Superadmin creates permission groups and assigns catalogue permissions to Subadmins. Subadmin access is the union of its assigned group permissions, deny by default. A Subadmin cannot assign permissions it does not hold.
+7. **Dev-mode hard delete:** `DELETE /api/v1/admin/users/{id}` is gated by `settings.DEBUG` and available only in development.
+
+Self-profile management (own account only, `IsAuthenticated`):
+
+- `GET/PATCH /auth/me/profile` — view and edit own profile fields.
+- `GET /auth/me/export-csv` — export own data.
+- `POST /auth/me/deletion-request` — request own account deletion (sends `account_deletion` OTP).
+- `POST /auth/otp/verify` (purpose `account_deletion`) — schedule deletion 31 days out.
+- `GET /auth/me/deletion-status` — deletion status (`none`/`pending`/`scheduled`, `can_cancel`).
+- `POST /auth/me/deletion-request/cancel` — cancel pending/scheduled deletion.
+
 ---
 
 ## 5. Main Product Modules
