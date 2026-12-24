@@ -428,7 +428,7 @@ The primary agent owns the final result. In OpenCode this is `@orchestrator`
 (`.opencode/agents/orchestrator.md`, the project `default_agent`): a non-editing
 execution controller that owns intake → discovery → analysis → specification →
 approval gate → implementation → verification → audit → integration. Specialists
-(`@scout`, `@architect`, `@designer`, `@debugger`, `@coder`, `@tester`, `@reviewer`)
+(`@scout`, `@architect`, `@designer`, `@debugger`, `@frontend`, `@backend`, `@database`, `@integration`, `@devops`, `@tester`, `@reviewer`)
 execute bounded roles and report back; they do not delegate to each other.
 `@tester` is test-and-report (test files only — never fixes production code);
 `@reviewer` judges security properties, not implementation patterns.
@@ -472,6 +472,44 @@ Rules:
 - Every STANDARD+ delegation uses the task contract defined above; specialists report to the orchestrator and never delegate to each other.
 - An agent reporting success does NOT mean the task is verified — the orchestrator must independently assess acceptance criteria against actual evidence (diff, executed commands) before marking complete.
 - Never delegate trivial tasks or consequential decisions requiring user approval.
+
+## 8.1 Shared Implementation Rules (All Implementation Agents)
+
+Implementation agents (@frontend, @backend, @database, @integration, @devops) operate
+under these shared rules. They never delegate and report to the orchestrator.
+
+1. No approved contract, no edits.
+2. The contract must specify: objective, allowed files, forbidden scope, dependencies, invariants, acceptance criteria, verification commands.
+3. Inspect `git status`/`git diff` before editing; preserve existing uncommitted changes.
+4. One writer per file at a time; never overwrite another agent's changes.
+5. Never commit, push, deploy, or run destructive operations.
+6. Never change architecture, business rules, pricing, auth, or security without explicit approval.
+7. Run the narrowest relevant verification commands; report exact results.
+8. Report adjacent/out-of-scope work instead of doing it.
+9. Never expose protected candidate data; enforce authorization at the correct boundary.
+10. Distinguish confirmed results from assumptions; unverified means unverified.
+
+### Skill Mapping
+
+| Agent | Skills |
+|---|---|
+| @frontend | react-expert, typescript-pro, secure-code-guardian |
+| @backend | django-expert, python-pro, secure-code-guardian, api-designer |
+| @database | postgres-pro or django-expert, sql-pro, database-optimizer |
+| @integration | django-expert, python-pro, api-designer, secure-code-guardian |
+| @devops | devops-engineer, cloud-architect, secure-code-guardian |
+
+### Permission Table
+
+| Agent | Allowed commands |
+|---|---|
+| @frontend | `npm run lint`, `npx tsc`, `npm run build` |
+| @backend | `pytest`, `ruff`, `black`, `manage.py check` |
+| @database | `makemigrations`, `migrate --plan`, `manage.py check` (migration application denied) |
+| @integration | targeted backend tests |
+| @devops | Docker config/build validation (approval-based) |
+
+Migration application (`migrate` without `--plan`) is denied for all agents.
 
 ---
 
