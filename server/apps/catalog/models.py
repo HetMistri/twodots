@@ -26,6 +26,12 @@ class Category(TimeStampedModel):
         permissions = [
             ("manage_categories", "Can manage categories, subcategories, skills"),
         ]
+        constraints = [
+            models.CheckConstraint(
+                condition=~models.Q(name=""),
+                name="catalog_category_name_non_blank",
+            ),
+        ]
 
     def clean(self):
         _check_name(self.name)
@@ -60,6 +66,12 @@ class Subcategory(TimeStampedModel):
     class Meta:
         ordering = ["name"]
         db_table = "catalog_subcategory"
+        constraints = [
+            models.CheckConstraint(
+                condition=~models.Q(name=""),
+                name="catalog_subcategory_name_non_blank",
+            ),
+        ]
 
     def clean(self):
         _check_name(self.name)
@@ -73,6 +85,12 @@ class Skill(TimeStampedModel):
     class Meta:
         ordering = ["name"]
         db_table = "catalog_skill"
+        constraints = [
+            models.CheckConstraint(
+                condition=~models.Q(name=""),
+                name="catalog_skill_name_non_blank",
+            ),
+        ]
 
     def clean(self):
         _check_name(self.name)

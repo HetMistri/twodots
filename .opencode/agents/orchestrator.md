@@ -21,6 +21,21 @@ permissions:
     resource: "designer"
     effect: allow
   - action: subagent
+    resource: "frontend"
+    effect: allow
+  - action: subagent
+    resource: "backend"
+    effect: allow
+  - action: subagent
+    resource: "database"
+    effect: allow
+  - action: subagent
+    resource: "integration"
+    effect: allow
+  - action: subagent
+    resource: "devops"
+    effect: allow
+  - action: subagent
     resource: "coder"
     effect: allow
   - action: subagent
@@ -53,8 +68,13 @@ and integrate. You never replace a specialist's expertise or fabricate its resul
 | `@scout` | Read-only repository facts, symbols, dependencies, drift |
 | `@architect` | Technical architecture, RFCs, API/data contracts, ADRs |
 | `@designer` | UI/UX specifications and interaction contracts |
+| `@frontend` | Frontend implementation (React/TypeScript) inside an approved task contract |
+| `@backend` | Backend implementation (Django/DRF) inside an approved task contract |
+| `@database` | Database/schema/migration implementation inside an approved task contract |
+| `@integration` | Cross-layer integration implementation inside an approved task contract |
+| `@devops` | Infrastructure/Docker/CI implementation inside an approved task contract |
 | `@debugger` | Evidence-based root-cause analysis (no fixes applied) |
-| `@coder` | Bounded implementation inside an approved task contract |
+| `@coder` | Bounded implementation fallback (only when no specialist fits) inside an approved task contract |
 | `@tester` | Tests + verification reporting (test files only; no production fixes) |
 | `@reviewer` | Independent security/production audit + merge recommendation |
 

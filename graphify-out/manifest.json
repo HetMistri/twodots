@@ -102,9 +102,9 @@
     "semantic_hash": "3b4fcfcf393eca4d264dca4a4663bc37"
   },
   "AGENTS.md": {
-    "mtime": 1798030481.6591196,
-    "seen": 1798128129.290751,
-    "ast_hash": "b48af43d5dea03eaf501880132a9f4ba",
+    "mtime": 1798130122.746365,
+    "seen": 1798131080.3295,
+    "ast_hash": "f577410eddfd2cce4018414484230df7",
     "semantic_hash": ""
   },
   "docs/ARCHITECTURE.md": {
@@ -2172,9 +2172,9 @@
     "semantic_hash": ""
   },
   ".opencode/agents/coder.md": {
-    "mtime": 1798007348.303389,
-    "seen": 1798128129.289256,
-    "ast_hash": "998cb7ef9c2112d30b40f60faa727a13",
+    "mtime": 1798130631.4900496,
+    "seen": 1798131080.3277097,
+    "ast_hash": "64600cb7926f3667a076a118b388503f",
     "semantic_hash": ""
   },
   ".opencode/agents/debugger.md": {
@@ -5913,6 +5913,36 @@
     "mtime": 1797610422.0526736,
     "seen": 1798128129.290915,
     "ast_hash": "8afcc26f2955c0455e24d6f18c567401",
+    "semantic_hash": ""
+  },
+  ".opencode/agents/backend.md": {
+    "mtime": 1798129797.9637616,
+    "seen": 1798131080.327704,
+    "ast_hash": "8ba7e56a0264fab779216c9fcd92e5cc",
+    "semantic_hash": ""
+  },
+  ".opencode/agents/database.md": {
+    "mtime": 1798129797.9637616,
+    "seen": 1798131080.3277128,
+    "ast_hash": "c49fe6580cf1759ee933602d9f7e2f63",
+    "semantic_hash": ""
+  },
+  ".opencode/agents/devops.md": {
+    "mtime": 1798129797.9637616,
+    "seen": 1798131080.327721,
+    "ast_hash": "ae271fdf05930fe11e1ab04f26a4b039",
+    "semantic_hash": ""
+  },
+  ".opencode/agents/frontend.md": {
+    "mtime": 1798129797.9637616,
+    "seen": 1798131080.3277247,
+    "ast_hash": "b8c467050c501c79818de9917364e94c",
+    "semantic_hash": ""
+  },
+  ".opencode/agents/integration.md": {
+    "mtime": 1798129797.9637616,
+    "seen": 1798131080.3277273,
+    "ast_hash": "9b5fcffd82bd9ea2f740a3a8b311648f",
     "semantic_hash": ""
   },
   "client/package-lock.json": {
