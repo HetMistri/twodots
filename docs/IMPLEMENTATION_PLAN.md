@@ -2,7 +2,7 @@
 
 **Document:** `docs/IMPLEMENTATION_PLAN.md`
 **Project:** Twodots Recruitment & Talent Discovery Platform
-**Status:** Pay-as-you-go/Razorpay plan — baseline governance retained; Phase 0 foundation implemented
+**Status:** Pay-as-you-go/Razorpay plan — baseline governance retained; Phase 0 foundation and Phase 1 authentication implemented; Phase 2 (categories, pricing, platform settings) implemented — tasks 2.1–2.8 Done (§6)
 **Companion documents:** `docs/PROJECT.md`, `docs/BUSINESS_RULES.md`, `docs/ARCHITECTURE.md`, `docs/OPEN_QUESTIONS.md`
 
 ---
@@ -158,16 +158,16 @@ recorded in `docs/ENGINEERING_CONTEXT.md` §11-§14.
 
 ### Tasks
 
-| # | Task |
-|---|---|
-| 2.1 | `Category`, `Subcategory`, `Skill` CRUD with deactivation and `PROTECT` behavior. **Includes correcting the Phase 0 scaffold drift:** current `catalog`/`pricing` FKs use `CASCADE` (see `ARCHITECTURE.md` §6.4 known-drift note) — change to `PROTECT`/deactivation before exposing admin CRUD |
-| 2.2 | `ProfilePrice` model/service with versioning, effective dates, validation, and active-scope rules |
-| 2.3 | Field-level permissions for category and price management |
-| 2.4 | `PlatformSetting` singleton + `SettingRevision` for upload limits, support email, non-secret settings |
-| 2.5 | Price-resolution service for employee-confirmed active categories, with admins as price authority and subcategory price overriding category fallback (OBR-022) |
-| 2.6 | Public/employer endpoints for categories and backend-resolved profile price |
-| 2.7 | Frontend admin screens for categories, skills, prices, settings; permission-aware |
-| 2.8 | Tests: validation bounds, permission splits, revisions, price-version immutability, unpriced-profile guard |
+| # | Task | Status |
+|---|---|---|
+| 2.1 | `Category`, `Subcategory`, `Skill` CRUD with deactivation and `PROTECT` behavior. **Includes correcting the Phase 0 scaffold drift:** current `catalog`/`pricing` FKs use `CASCADE` (see `ARCHITECTURE.md` §6.4 known-drift note) — changed to `PROTECT`/deactivation before exposing admin CRUD | Done |
+| 2.2 | `ProfilePrice` model/service with versioning, effective dates, validation, and active-scope rules | Done |
+| 2.3 | Field-level permissions for category and price management | Done |
+| 2.4 | `PlatformSetting` singleton + `SettingRevision` for upload limits, support email, non-secret settings | Done |
+| 2.5 | Price-resolution service for employee-confirmed active categories, with admins as price authority and subcategory price overriding category fallback (OBR-022) | Done |
+| 2.6 | Public/employer endpoints for categories and backend-resolved profile price | Done |
+| 2.7 | Frontend admin screens for categories, skills, prices, settings; permission-aware | Done |
+| 2.8 | Tests: validation bounds, permission splits, revisions, price-version immutability, unpriced-profile guard | Done |
 
 ### Exit criteria
 
@@ -175,6 +175,21 @@ recorded in `docs/ENGINEERING_CONTEXT.md` §11-§14.
 - Unauthorized roles and under-permissioned Subadmins are rejected on every write.
 - Price/category changes create audit entries and revisions.
 - Historical price versions remain readable and immutable.
+
+**Phase 2 completion note (2026-12-25):** tasks 2.1–2.8 implemented and verified
+(backend catalog/pricing/settings APIs + services, migrations `core` 0001/0002 and
+`catalog`/`pricing` 0004, three frontend admin screens; 250 tests passed, frontend
+lint/typecheck/build PASS — no live E2E run, Phase 8.1). Accepted deviations and
+deferrals are recorded in `docs/phase2-spec.md` §"Implemented deviations": the
+employee-scoped resolve endpoint (spec P5, `GET /pricing/resolve/{employee_id}/`)
+is deferred to Phase 3 task 3.1 under OQ-032 (`docs/OPEN_QUESTIONS.md` §5) because
+`EmployeeProfile` is still a Phase 1 shell without confirmed-category fields
+(`server/apps/employees/models.py:10-15`); the implemented interim is the preview
+endpoint `GET /pricing/resolve?category=&subcategory=&at=`
+(`server/apps/pricing/views.py:187`). The `allowed_cv_types` setting is stored and
+validated but not yet consumed by any upload validator (hardcoded
+`{".pdf", ".docx"}` at `server/apps/core/validators.py:6`) — the Phase 3 CV upload
+must read the setting (also tracked in OQ-032).
 
 ---
 
@@ -197,6 +212,8 @@ recorded in `docs/ENGINEERING_CONTEXT.md` §11-§14.
 | 3.9 | Profile completion calculation and employee dashboard endpoint |
 | 3.10 | Frontend upload status, extraction result, suggested category, correction UI, confirmation step, preferences/visibility screens |
 | 3.11 | Tests: upload validation, versioning, draft never auto-applied, employee override within configured categories, confirmation required before pricing, model failure fallback, privacy in logs, ownership, hidden profiles |
+
+**Carried over / not started:** a dedicated permission-group management UI screen is planned (Administration/Phase 7 task 7.4); Phase 2 did not build it — see 7.4. Phase 1 left the management API only, so Subadmin/permission-group management is exercised solely through the backend API (authoritative enforcement).
 
 ### Exit criteria
 
@@ -303,7 +320,7 @@ recorded in `docs/ENGINEERING_CONTEXT.md` §11-§14.
 | 7.1 | Employer/employee management lists and detail views with permission scoping |
 | 7.2 | Category/price management screens and order/payment/purchase views |
 | 7.3 | Download history and audit-log viewer with filters; no mutation endpoints |
-| 7.4 | Subadmin and permission-group management UI if not complete in Phase 1 |
+| 7.4 | **Permission-group management UI (planned, not started)** — first-class Superadmin/Subadmin list, create, edit, deactivate/delete for permission groups over the existing backend `PermissionGroupViewSet` (`server/apps/accounts/views.py:474-630`), which enforces catalogue membership + actor-subset (`_validate_group_codenames`, :59-84), a CURRENT-set guard preventing a non-superadmin from renaming/destroying a group containing permissions they do not hold (`_ensure_actor_may_manage_group`, :87-105), truthful rename audit, app_label-scoped permission lookups, and atomic fail-closed `permission_group.created/.updated/.deleted` audits (superadmin bypass). Not built: Phase 1 left the API only, and management is exercised solely through it (authoritative enforcement); `/app/admin/permission-groups` remains a Phase-1 placeholder. Acceptance: permission-aware list/create/edit/deactivate/delete, current-set guard shown as 403 with no mutation, truthful rename audit, catalogue-scoped codenames, fail-closed audit, server-side authorization (UI is not a security boundary). Inherit API verification: 281 backend tests green and a 25/25 real-browser e2e on build Y confirming the API boundary (403 denial on rename/destroy of a powerful group; positive-control rename of a self-contained group); re-verify through the UI. |
 | 7.5 | Dashboard summaries for Superadmin/permitted Subadmins |
 | 7.6 | Frontend permission-aware navigation driven by backend permissions |
 | 7.7 | Tickets (OBR-014): models, owner APIs, staff queue/detail, messages, internal notes, status transitions, audit |
@@ -396,6 +413,8 @@ A phase is done when its exit criteria are met and the app remains deployable fr
 ---
 
 ## 16. Immediate next actions
+
+**Planned carry-over (not started — do not forget):** a dedicated permission-group management UI (list, create, edit, deactivate/delete over the existing backend `PermissionGroupViewSet`) is **PLANNED / NOT STARTED** — Administration/Phase 7 task **7.4**; Phase 1 left the API only and no UI screen exists. Do not lose it in later-phase planning. See 7.4.
 
 1. Confirm remaining G1 items: OQ-022 (preview API target), OQ-023 (rewrite/session/CSRF and ALB restriction verification), and sign off the permission catalogue.
 2. Treat G2 pricing/ML model decisions as resolved (OBR-022, OQ-025); resolve OQ-028 confidence and override UX before Phase 3 activation.

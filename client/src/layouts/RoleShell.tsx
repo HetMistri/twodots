@@ -62,8 +62,8 @@ function roleNavItems(role: Role, has: (code: string) => boolean): NavItem[] {
       return [
         { label: "Dashboard", to: "/app/admin", icon: "home", match: activeHome },
         ...(has("view_users") ? [{ label: "Users", to: "/app/admin/users", icon: "users", badge: "permitted", match: activeUsers }] : []),
-        { label: "Categories & skills", to: "/app/admin/categories-skills", icon: "layers" },
-        { label: "Profile prices", to: "/app/admin/profile-prices", icon: "tag" },
+        ...(has("manage_categories") ? [{ label: "Categories & skills", to: "/app/admin/categories-skills", icon: "layers" as IconName }] : []),
+        ...(has("manage_profile_prices") ? [{ label: "Profile prices", to: "/app/admin/profile-prices", icon: "tag" as IconName }] : []),
         { label: "Orders & payments", to: "/app/admin/orders-payments", icon: "scroll" },
         { label: "Support tickets", to: "/app/admin/support-tickets", icon: "life", badge: "4" },
         ...(has("view_audit_logs") ? [{ label: "Audit log", to: "/app/admin/audit-logs", icon: "shield", match: activeAudit }] : []),
@@ -83,7 +83,7 @@ function roleNavItems(role: Role, has: (code: string) => boolean): NavItem[] {
         { label: "Operations", group: true },
         { label: "Tickets & refunds", to: "/app/admin/tickets-refunds", icon: "life", badge: "6" },
         { label: "Audit log", to: "/app/admin/audit-logs", icon: "chart", match: activeAudit },
-        { label: "Platform settings", to: "/auth/me/profile", icon: "set" },
+        { label: "Platform settings", to: "/app/admin/platform-settings", icon: "set" },
       ];
   }
 }

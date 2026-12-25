@@ -71,7 +71,10 @@ def test_employer_registration_atomic(api):
 @pytest.mark.django_db
 def test_duplicate_registration_enumeration_safe(api):
     User.objects.create_user(
-        email="dup@test.com", password="StrongPass123!", full_name="Dup", role="employee"
+        email="dup@test.com",
+        password="StrongPass123!",
+        full_name="Dup",
+        role="employee",
     )
     resp = api.post(
         "/api/v1/auth/register/employee",
@@ -96,7 +99,9 @@ def test_registration_uniform_response_new_vs_existing(api):
     # status (200) and body (generic), so email membership cannot be enumerated.
     existing_email = "uniform@test.com"
     User.objects.create_user(
-        email=existing_email, password="StrongPass123!", full_name="Existing",
+        email=existing_email,
+        password="StrongPass123!",
+        full_name="Existing",
     )
 
     new_email = "uniform-new@test.com"
@@ -131,12 +136,16 @@ def test_login_success_and_failure(api):
         email="u@test.com", password="StrongPass123!", full_name="U", role="employee"
     )
     ok = api.post(
-        "/api/v1/auth/login", {"email": "u@test.com", "password": "StrongPass123!"}, format="json"
+        "/api/v1/auth/login",
+        {"email": "u@test.com", "password": "StrongPass123!"},
+        format="json",
     )
     assert ok.status_code == 200
     assert ok.data["user"]["email"] == "u@test.com"
     bad = api.post(
-        "/api/v1/auth/login", {"email": "u@test.com", "password": "wrong"}, format="json"
+        "/api/v1/auth/login",
+        {"email": "u@test.com", "password": "wrong"},
+        format="json",
     )
     assert bad.status_code == 401
     assert bad.data["error"]["code"] == "E201"
@@ -250,7 +259,10 @@ def test_change_password(api):
 @pytest.mark.django_db
 def test_change_password_wrong_current(api):
     u = User.objects.create_user(
-        email="cp2@test.com", password="StrongPass123!", full_name="Cp2", role="employee"
+        email="cp2@test.com",
+        password="StrongPass123!",
+        full_name="Cp2",
+        role="employee",
     )
     api.force_authenticate(user=u)
     resp = api.patch(
@@ -282,7 +294,9 @@ def test_permission_group_crud(superadmin_client):
     r = superadmin_client.get(f"/api/v1/admin/groups/{gid}")
     assert r.status_code == 200
     # partial update
-    pu = superadmin_client.patch(f"/api/v1/admin/groups/{gid}", {"name": "Support2"}, format="json")
+    pu = superadmin_client.patch(
+        f"/api/v1/admin/groups/{gid}", {"name": "Support2"}, format="json"
+    )
     assert pu.status_code == 200
     assert pu.data["name"] == "Support2"
     # delete
@@ -304,7 +318,10 @@ def test_reserved_codename_rejected(superadmin_client):
 @pytest.mark.django_db
 def test_permission_group_requires_permission(api):
     u = User.objects.create_user(
-        email="nop@test.com", password="StrongPass123!", full_name="NoP", role="subadmin"
+        email="nop@test.com",
+        password="StrongPass123!",
+        full_name="NoP",
+        role="subadmin",
     )
     api.force_authenticate(user=u)
     resp = api.get("/api/v1/admin/groups")
@@ -370,13 +387,18 @@ def test_audit_log_created_on_registration_and_group_change(superadmin_client, a
         "/api/v1/admin/groups", {"name": "G2", "codenames": []}, format="json"
     )
     assert g.status_code == 201
-    assert AuditLog.objects.filter(action_code="permission_group.updated").exists()
+    # TD-fixall-001: a group CREATE is audited as permission_group.created
+    # (previously mislabelled permission_group.updated).
+    assert AuditLog.objects.filter(action_code="permission_group.created").exists()
 
 
 @pytest.mark.django_db
 def test_audit_log_view_requires_permission(api):
     u = User.objects.create_user(
-        email="noaudit@test.com", password="StrongPass123!", full_name="Na", role="employee"
+        email="noaudit@test.com",
+        password="StrongPass123!",
+        full_name="Na",
+        role="employee",
     )
     api.force_authenticate(user=u)
     resp = api.get("/api/v1/admin/audit-logs")
@@ -458,7 +480,9 @@ def test_email_otp_verification_activates_account(api):
 
     from apps.accounts.services import create_email_otp
 
-    raw_otp = create_email_otp(email="priya4@test.com", purpose="registration", user=user)
+    raw_otp = create_email_otp(
+        email="priya4@test.com", purpose="registration", user=user
+    )
 
     verify = api.post(
         "/api/v1/auth/otp/verify",
@@ -682,7 +706,12 @@ def test_prod_csrf_trusted_origins_explicit_value_wins_over_cors():
 def test_user_mgmt_catalogue_has_new_codenames():
     from apps.core.permissions import PERMISSION_CATALOGUE
 
-    for codename in ("manage_users", "view_users", "export_user_data", "request_user_deletion"):
+    for codename in (
+        "manage_users",
+        "view_users",
+        "export_user_data",
+        "request_user_deletion",
+    ):
         assert codename in PERMISSION_CATALOGUE
         assert PERMISSION_CATALOGUE[codename][0] == "accounts"
 
@@ -692,7 +721,12 @@ def test_user_mgmt_new_permissions_exist_as_django_perms():
     from django.contrib.auth.models import Permission
 
     existing = set(Permission.objects.values_list("codename", flat=True))
-    for codename in ("manage_users", "view_users", "export_user_data", "request_user_deletion"):
+    for codename in (
+        "manage_users",
+        "view_users",
+        "export_user_data",
+        "request_user_deletion",
+    ):
         assert codename in existing, f"{codename} not created as a Django permission"
 
 
@@ -702,7 +736,10 @@ def test_subadmin_invite_enumeration_safe(superadmin_client):
 
     # Existing email → 201 (generic)
     User.objects.create_user(
-        email="exist@test.com", password="StrongPass123!", full_name="Existing", role="employee"
+        email="exist@test.com",
+        password="StrongPass123!",
+        full_name="Existing",
+        role="employee",
     )
     resp = superadmin_client.post(
         "/api/v1/admin/subadmins/invite",
@@ -769,9 +806,7 @@ def test_subadmin_invite_verify_creates_and_activates(superadmin_client, superad
 def test_subadmin_invite_verify_wrong_otp(superadmin_client, superadmin):
     from apps.accounts.services import invite_subadmin
 
-    invite_subadmin(
-        email="wrongotp@test.com", full_name="Wrong", invited_by=superadmin
-    )
+    invite_subadmin(email="wrongotp@test.com", full_name="Wrong", invited_by=superadmin)
 
     resp = superadmin_client.post(
         "/api/v1/admin/subadmins/invite/verify",
@@ -790,7 +825,10 @@ def test_subadmin_invite_verify_wrong_otp(superadmin_client, superadmin):
 @pytest.mark.django_db
 def test_subadmin_invite_requires_permission(api):
     u = User.objects.create_user(
-        email="noperm@test.com", password="StrongPass123!", full_name="NoP", role="employee"
+        email="noperm@test.com",
+        password="StrongPass123!",
+        full_name="NoP",
+        role="employee",
     )
     client = APIClient()
     client.force_authenticate(user=u)
@@ -806,13 +844,22 @@ def test_subadmin_invite_requires_permission(api):
 def test_admin_user_list(superadmin_client):
     # Create users of various roles
     User.objects.create_user(
-        email="e1@test.com", password="StrongPass123!", full_name="Emp One", role="employee"
+        email="e1@test.com",
+        password="StrongPass123!",
+        full_name="Emp One",
+        role="employee",
     )
     User.objects.create_user(
-        email="e2@test.com", password="StrongPass123!", full_name="Emp Two", role="employee"
+        email="e2@test.com",
+        password="StrongPass123!",
+        full_name="Emp Two",
+        role="employee",
     )
     User.objects.create_user(
-        email="er@test.com", password="StrongPass123!", full_name="Emp R", role="employer"
+        email="er@test.com",
+        password="StrongPass123!",
+        full_name="Emp R",
+        role="employer",
     )
     User.objects.create_user(
         email="s@test.com", password="StrongPass123!", full_name="Sub", role="subadmin"
@@ -838,7 +885,10 @@ def test_admin_user_list(superadmin_client):
 @pytest.mark.django_db
 def test_admin_user_list_requires_permission(api):
     u = User.objects.create_user(
-        email="noperm2@test.com", password="StrongPass123!", full_name="NoP2", role="employee"
+        email="noperm2@test.com",
+        password="StrongPass123!",
+        full_name="NoP2",
+        role="employee",
     )
     client = APIClient()
     client.force_authenticate(user=u)
@@ -849,7 +899,10 @@ def test_admin_user_list_requires_permission(api):
 @pytest.mark.django_db
 def test_admin_user_detail(superadmin_client):
     u = User.objects.create_user(
-        email="detail@test.com", password="StrongPass123!", full_name="Detail User", role="employee"
+        email="detail@test.com",
+        password="StrongPass123!",
+        full_name="Detail User",
+        role="employee",
     )
     resp = superadmin_client.get(f"/api/v1/admin/users/{u.id}")
     assert resp.status_code == 200, resp.data
@@ -867,7 +920,10 @@ def test_admin_user_detail_not_found(superadmin_client):
 @pytest.mark.django_db
 def test_admin_user_ban(superadmin_client):
     u = User.objects.create_user(
-        email="ban@test.com", password="StrongPass123!", full_name="Ban Me", role="employee"
+        email="ban@test.com",
+        password="StrongPass123!",
+        full_name="Ban Me",
+        role="employee",
     )
     resp = superadmin_client.patch(
         f"/api/v1/admin/users/{u.id}/ban", {"reason": "policy violation"}, format="json"
@@ -880,7 +936,9 @@ def test_admin_user_ban(superadmin_client):
     # Audit logged
     from apps.audit.models import AuditLog
 
-    assert AuditLog.objects.filter(action_code="user.banned", target_id=str(u.id)).exists()
+    assert AuditLog.objects.filter(
+        action_code="user.banned", target_id=str(u.id)
+    ).exists()
 
 
 @pytest.mark.django_db
@@ -901,7 +959,9 @@ def test_admin_user_reactivate(superadmin_client):
         role="employee",
         is_active=False,
     )
-    resp = superadmin_client.patch(f"/api/v1/admin/users/{u.id}/reactivate", {}, format="json")
+    resp = superadmin_client.patch(
+        f"/api/v1/admin/users/{u.id}/reactivate", {}, format="json"
+    )
     assert resp.status_code == 200, resp.data
     assert resp.data["is_active"] is True
     u.refresh_from_db()
@@ -911,7 +971,10 @@ def test_admin_user_reactivate(superadmin_client):
 @pytest.mark.django_db
 def test_admin_user_dev_delete_403_in_non_debug(superadmin_client):
     u = User.objects.create_user(
-        email="todelete@test.com", password="StrongPass123!", full_name="To Delete", role="employee"
+        email="todelete@test.com",
+        password="StrongPass123!",
+        full_name="To Delete",
+        role="employee",
     )
     resp = superadmin_client.delete(f"/api/v1/admin/users/{u.id}", format="json")
     assert resp.status_code == 403, resp.data
@@ -943,7 +1006,10 @@ def test_admin_user_dev_delete_204_in_debug(superadmin_client):
 @pytest.mark.django_db
 def test_admin_user_export_csv(superadmin_client):
     u = User.objects.create_user(
-        email="export@test.com", password="StrongPass123!", full_name="Export Me", role="employee"
+        email="export@test.com",
+        password="StrongPass123!",
+        full_name="Export Me",
+        role="employee",
     )
     resp = superadmin_client.get(f"/api/v1/admin/users/{u.id}/export-csv")
     assert resp.status_code == 200, resp.data
@@ -957,13 +1023,18 @@ def test_admin_user_export_csv(superadmin_client):
     # Audit logged
     from apps.audit.models import AuditLog
 
-    assert AuditLog.objects.filter(action_code="user.exported", target_id=str(u.id)).exists()
+    assert AuditLog.objects.filter(
+        action_code="user.exported", target_id=str(u.id)
+    ).exists()
 
 
 @pytest.mark.django_db
 def test_admin_user_export_csv_requires_permission(api):
     u = User.objects.create_user(
-        email="noperm3@test.com", password="StrongPass123!", full_name="NoP3", role="employee"
+        email="noperm3@test.com",
+        password="StrongPass123!",
+        full_name="NoP3",
+        role="employee",
     )
     client = APIClient()
     client.force_authenticate(user=u)
@@ -974,7 +1045,10 @@ def test_admin_user_export_csv_requires_permission(api):
 @pytest.mark.django_db
 def test_admin_user_deletion_request(superadmin_client, superadmin):
     u = User.objects.create_user(
-        email="deletion@test.com", password="StrongPass123!", full_name="Deletion", role="employee"
+        email="deletion@test.com",
+        password="StrongPass123!",
+        full_name="Deletion",
+        role="employee",
     )
     resp = superadmin_client.post(
         f"/api/v1/admin/users/{u.id}/deletion-request",
@@ -1005,10 +1079,16 @@ def test_admin_user_deletion_request(superadmin_client, superadmin):
 @pytest.mark.django_db
 def test_admin_user_deletion_request_requires_permission(api):
     u = User.objects.create_user(
-        email="noperm4@test.com", password="StrongPass123!", full_name="NoP4", role="employee"
+        email="noperm4@test.com",
+        password="StrongPass123!",
+        full_name="NoP4",
+        role="employee",
     )
     target = User.objects.create_user(
-        email="target@test.com", password="StrongPass123!", full_name="Target", role="employee"
+        email="target@test.com",
+        password="StrongPass123!",
+        full_name="Target",
+        role="employee",
     )
     client = APIClient()
     client.force_authenticate(user=u)
@@ -1023,10 +1103,16 @@ def test_admin_user_deletion_request_requires_permission(api):
 @pytest.mark.django_db
 def test_admin_user_ban_requires_permission(api):
     admin_u = User.objects.create_user(
-        email="baner@test.com", password="StrongPass123!", full_name="Baner", role="employee"
+        email="baner@test.com",
+        password="StrongPass123!",
+        full_name="Baner",
+        role="employee",
     )
     target = User.objects.create_user(
-        email="bantarget@test.com", password="StrongPass123!", full_name="Target", role="employee"
+        email="bantarget@test.com",
+        password="StrongPass123!",
+        full_name="Target",
+        role="employee",
     )
     client = APIClient()
     client.force_authenticate(user=admin_u)
@@ -1055,7 +1141,9 @@ def test_audit_no_otp_or_password_in_metadata(superadmin_client, superadmin):
         format="json",
     )
 
-    audit = AuditLog.objects.filter(action_code="subadmin.activated").latest("created_at")
+    audit = AuditLog.objects.filter(action_code="subadmin.activated").latest(
+        "created_at"
+    )
     meta_str = str(audit.metadata)
     assert raw_otp not in meta_str
     assert "SecretPass123!" not in meta_str
@@ -1069,15 +1157,22 @@ def test_audit_no_otp_or_password_in_metadata(superadmin_client, superadmin):
 @pytest.mark.django_db
 def test_user_groups_assign_and_replace(superadmin_client):
     u = User.objects.create_user(
-        email="groups@test.com", password="StrongPass123!", full_name="Groups", role="employee"
+        email="groups@test.com",
+        password="StrongPass123!",
+        full_name="Groups",
+        role="employee",
     )
     g1 = superadmin_client.post(
-        "/api/v1/admin/groups", {"name": "G1", "codenames": ["view_users"]}, format="json"
+        "/api/v1/admin/groups",
+        {"name": "G1", "codenames": ["view_users"]},
+        format="json",
     )
     assert g1.status_code == 201
     gid1 = g1.data["id"]
     g2 = superadmin_client.post(
-        "/api/v1/admin/groups", {"name": "G2", "codenames": ["view_employees"]}, format="json"
+        "/api/v1/admin/groups",
+        {"name": "G2", "codenames": ["view_employees"]},
+        format="json",
     )
     assert g2.status_code == 201
     gid2 = g2.data["id"]
@@ -1108,10 +1203,16 @@ def test_user_groups_assign_and_replace(superadmin_client):
 @pytest.mark.django_db
 def test_user_groups_requires_permission(api):
     caller = User.objects.create_user(
-        email="nogroup@test.com", password="StrongPass123!", full_name="NoGroup", role="employee"
+        email="nogroup@test.com",
+        password="StrongPass123!",
+        full_name="NoGroup",
+        role="employee",
     )
     target = User.objects.create_user(
-        email="grouptarget@test.com", password="StrongPass123!", full_name="Target", role="employee"
+        email="grouptarget@test.com",
+        password="StrongPass123!",
+        full_name="Target",
+        role="employee",
     )
     client = APIClient()
     client.force_authenticate(user=caller)
@@ -1135,7 +1236,10 @@ def test_user_groups_not_found(superadmin_client):
 @pytest.mark.django_db
 def test_user_groups_invalid_group_id(superadmin_client):
     u = User.objects.create_user(
-        email="gbad@test.com", password="StrongPass123!", full_name="GBad", role="employee"
+        email="gbad@test.com",
+        password="StrongPass123!",
+        full_name="GBad",
+        role="employee",
     )
     resp = superadmin_client.patch(
         f"/api/v1/admin/users/{u.id}/groups", {"group_ids": [999999]}, format="json"
@@ -1148,7 +1252,10 @@ def test_user_permissions_assign_and_replace(superadmin_client):
     from django.contrib.auth.models import Permission
 
     u = User.objects.create_user(
-        email="perms@test.com", password="StrongPass123!", full_name="Perms", role="employee"
+        email="perms@test.com",
+        password="StrongPass123!",
+        full_name="Perms",
+        role="employee",
     )
     pu = Permission.objects.get(codename="view_users")
     pe = Permission.objects.get(codename="view_employees")
@@ -1183,7 +1290,10 @@ def test_user_permissions_rejects_non_catalogue(superadmin_client):
     from django.contrib.auth.models import Permission
 
     u = User.objects.create_user(
-        email="pcat@test.com", password="StrongPass123!", full_name="PCat", role="employee"
+        email="pcat@test.com",
+        password="StrongPass123!",
+        full_name="PCat",
+        role="employee",
     )
     # Django default model perms exist but are not in PERMISSION_CATALOGUE.
     not_cat = Permission.objects.get(codename="view_user")
@@ -1199,10 +1309,16 @@ def test_user_permissions_rejects_non_catalogue(superadmin_client):
 @pytest.mark.django_db
 def test_user_permissions_requires_permission(api):
     caller = User.objects.create_user(
-        email="noperms@test.com", password="StrongPass123!", full_name="NoPerms", role="employee"
+        email="noperms@test.com",
+        password="StrongPass123!",
+        full_name="NoPerms",
+        role="employee",
     )
     target = User.objects.create_user(
-        email="pstarget@test.com", password="StrongPass123!", full_name="PSTarget", role="employee"
+        email="pstarget@test.com",
+        password="StrongPass123!",
+        full_name="PSTarget",
+        role="employee",
     )
     client = APIClient()
     client.force_authenticate(user=caller)
@@ -1228,10 +1344,16 @@ def test_user_activity(superadmin_client):
     from apps.core.audit import record_audit
 
     u = User.objects.create_user(
-        email="activity@test.com", password="StrongPass123!", full_name="Activity", role="employee"
+        email="activity@test.com",
+        password="StrongPass123!",
+        full_name="Activity",
+        role="employee",
     )
     other = User.objects.create_user(
-        email="other@test.com", password="StrongPass123!", full_name="Other", role="employee"
+        email="other@test.com",
+        password="StrongPass123!",
+        full_name="Other",
+        role="employee",
     )
 
     record_audit(actor=u, action="user.login", target_type="user", target_id=u.id)
@@ -1292,7 +1414,9 @@ def test_me_profile_get_employee(api):
         role="employee",
         phone="111",
     )
-    EmployeeProfile.objects.create(user=u, headline="Dev", summary="Hi", city="NYC", country="US")
+    EmployeeProfile.objects.create(
+        user=u, headline="Dev", summary="Hi", city="NYC", country="US"
+    )
     api.force_authenticate(user=u)
     resp = api.get("/api/v1/auth/me/profile")
     assert resp.status_code == 200, resp.data
@@ -1409,7 +1533,10 @@ def test_me_profile_patch_ignores_readonly_fields(api):
 @pytest.mark.django_db
 def test_me_deletion_request(api):
     u = User.objects.create_user(
-        email="medel@test.com", password="StrongPass123!", full_name="Del Me", role="employee"
+        email="medel@test.com",
+        password="StrongPass123!",
+        full_name="Del Me",
+        role="employee",
     )
     api.force_authenticate(user=u)
     resp = api.post(
@@ -1443,7 +1570,10 @@ def test_me_export_csv(api):
     from apps.employees.models import EmployeeProfile
 
     u = User.objects.create_user(
-        email="mex@test.com", password="StrongPass123!", full_name="Mex User", role="employee"
+        email="mex@test.com",
+        password="StrongPass123!",
+        full_name="Mex User",
+        role="employee",
     )
     EmployeeProfile.objects.create(user=u, city="NYC", country="US")
     api.force_authenticate(user=u)
@@ -1458,10 +1588,437 @@ def test_me_export_csv(api):
     assert "NYC" in content
     from apps.audit.models import AuditLog
 
-    assert AuditLog.objects.filter(action_code="user.exported", target_id=str(u.id)).exists()
+    assert AuditLog.objects.filter(
+        action_code="user.exported", target_id=str(u.id)
+    ).exists()
 
 
 @pytest.mark.django_db
 def test_me_export_csv_requires_auth(api):
     resp = api.get("/api/v1/auth/me/export-csv")
     assert resp.status_code == 401
+
+
+# --- TD-fixall-001: PermissionGroup subset/catalogue/atomicity/audit labels -
+# Invariants: a non-superadmin holding manage_permission_groups may only
+# create/update groups with codenames inside its own effective set (403
+# otherwise, nothing persisted); codenames outside PERMISSION_CATALOGUE are
+# a 400; superadmins bypass the subset check; creates/updates/deletes are
+# audited permission_group.created/.updated/.deleted respectively, and an
+# update replaces the permission set atomically.
+
+
+def _group_manager_client(subadmin_factory, email="group-mgr@test.com"):
+    """Subadmin whose ONLY catalogue permission is manage_permission_groups."""
+    user = subadmin_factory(email, [("accounts", "manage_permission_groups")])
+    client = APIClient()
+    client.force_authenticate(user=user)
+    return client
+
+
+@pytest.mark.django_db
+def test_permission_group_subset_denied_for_non_superadmin(subadmin_factory):
+    actor_client = _group_manager_client(subadmin_factory)
+
+    # Control: the actor genuinely holds manage_permission_groups and may
+    # create a group carrying only a codename it itself holds.
+    ok = actor_client.post(
+        "/api/v1/admin/groups",
+        {"name": "SubsetOk", "codenames": ["manage_permission_groups"]},
+        format="json",
+    )
+    assert ok.status_code == 201, ok.data
+
+    # manage_categories is a valid catalogue codename but outside the
+    # actor's effective set -> 403, and no group is persisted.
+    denied = actor_client.post(
+        "/api/v1/admin/groups",
+        {"name": "Escalation", "codenames": ["manage_categories"]},
+        format="json",
+    )
+    assert denied.status_code == 403, denied.data
+    assert denied.data["error"]["code"] == "permission_denied"
+    from django.contrib.auth.models import Group
+
+    assert not Group.objects.filter(name="Escalation").exists()
+
+
+@pytest.mark.django_db
+def test_permission_group_update_subset_denied_and_perms_unchanged(subadmin_factory):
+    from django.contrib.auth.models import Group, Permission
+
+    actor_client = _group_manager_client(
+        subadmin_factory, email="group-mgr-update@test.com"
+    )
+    group = Group.objects.create(name="ExistingGroup")
+    group.permissions.set(
+        Permission.objects.filter(
+            content_type__app_label="accounts", codename="view_users"
+        )
+    )
+    audits_before = AuditLog.objects.filter(
+        action_code="permission_group.updated", target_id=str(group.id)
+    ).count()
+
+    resp = actor_client.patch(
+        f"/api/v1/admin/groups/{group.id}",
+        {"codenames": ["manage_categories"]},
+        format="json",
+    )
+    assert resp.status_code == 403, resp.data
+    assert resp.data["error"]["code"] == "permission_denied"
+    group.refresh_from_db()
+    assert set(group.permissions.values_list("codename", flat=True)) == {"view_users"}
+    assert (
+        AuditLog.objects.filter(
+            action_code="permission_group.updated", target_id=str(group.id)
+        ).count()
+        == audits_before
+    )
+
+
+@pytest.mark.django_db
+def test_permission_group_unknown_codename_is_400(superadmin_client):
+    from django.contrib.auth.models import Group
+
+    resp = superadmin_client.post(
+        "/api/v1/admin/groups",
+        {"name": "BadCodename", "codenames": ["not_a_real_codename"]},
+        format="json",
+    )
+    assert resp.status_code == 400, resp.data
+    assert "codenames" in (resp.data.get("error", {}).get("fields") or {})
+    assert not Group.objects.filter(name="BadCodename").exists()
+
+
+@pytest.mark.django_db
+def test_permission_group_superadmin_create_update_delete_audits(superadmin_client):
+    from django.contrib.auth.models import Group
+
+    # Superadmin bypasses the subset check for any catalogue codenames.
+    created = superadmin_client.post(
+        "/api/v1/admin/groups",
+        {"name": "AuditedGroup", "codenames": ["view_users", "manage_categories"]},
+        format="json",
+    )
+    assert created.status_code == 201, created.data
+    gid = created.data["id"]
+    group = Group.objects.get(pk=gid)
+    assert set(group.permissions.values_list("codename", flat=True)) == {
+        "view_users",
+        "manage_categories",
+    }
+    assert AuditLog.objects.filter(
+        action_code="permission_group.created", target_id=str(gid)
+    ).exists()
+    assert not AuditLog.objects.filter(
+        action_code="permission_group.updated", target_id=str(gid)
+    ).exists()
+
+    # Update atomically replaces the permission set and audits .updated.
+    updated = superadmin_client.patch(
+        f"/api/v1/admin/groups/{gid}",
+        {"name": "AuditedGroupRenamed", "codenames": ["view_employees"]},
+        format="json",
+    )
+    assert updated.status_code == 200, updated.data
+    group.refresh_from_db()
+    assert group.name == "AuditedGroupRenamed"
+    assert set(group.permissions.values_list("codename", flat=True)) == {
+        "view_employees"
+    }
+    assert AuditLog.objects.filter(
+        action_code="permission_group.updated", target_id=str(gid)
+    ).exists()
+
+    # Delete audits .deleted and removes the group.
+    deleted = superadmin_client.delete(f"/api/v1/admin/groups/{gid}")
+    assert deleted.status_code == 204, deleted.data
+    assert not Group.objects.filter(pk=gid).exists()
+    assert AuditLog.objects.filter(
+        action_code="permission_group.deleted", target_id=str(gid)
+    ).exists()
+
+
+# --- TD-fixall-minors-001: MINOR-2 (current-permission guard on rename/destroy),
+# MINOR-3 (truthful rename audit), MINOR-4 (Q(app_label) permission lookup) ----
+# Invariants: a non-superadmin actor holding manage_permission_groups may rename
+# or delete a group only when the group's CURRENT codenames are a subset of the
+# actor's effective permissions; a rename-only PATCH (no "codenames") audits the
+# group's ACTUAL current sorted codenames, and a codenames update audits the
+# requested set; a group codename that also exists in another app resolves to
+# ONLY the Permission owned by the catalogue app.
+
+
+def _group_with_codenames(name, codenames):
+    """Create a group with the given catalogue codenames (helper for new tests)."""
+    from django.contrib.auth.models import Group, Permission
+
+    from apps.core.permissions import PERMISSION_CATALOGUE
+
+    group = Group.objects.create(name=name)
+    group.permissions.set(
+        [
+            Permission.objects.get(
+                content_type__app_label=PERMISSION_CATALOGUE[codename][0],
+                codename=codename,
+            )
+            for codename in codenames
+        ]
+    )
+    return group
+
+
+def _catalogue_permission(codename):
+    from django.contrib.auth.models import Permission
+
+    from apps.core.permissions import PERMISSION_CATALOGUE
+
+    return Permission.objects.get(
+        content_type__app_label=PERMISSION_CATALOGUE[codename][0],
+        codename=codename,
+    )
+
+
+@pytest.mark.django_db
+def test_permission_group_rename_only_denied_when_actor_lacks_current_permission(
+    subadmin_factory,
+):
+    """MINOR-2: a rename-only PATCH is still guarded by the group's CURRENT perms."""
+    actor_client = _group_manager_client(
+        subadmin_factory, email="group-rename-lacks@test.com"
+    )
+    # Actor holds only manage_permission_groups; the group also carries view_users.
+    group = _group_with_codenames("RenameProtected", ["view_users"])
+
+    resp = actor_client.patch(
+        f"/api/v1/admin/groups/{group.id}",
+        {"name": "RenameShouldFail"},
+        format="json",
+    )
+    assert resp.status_code == 403, resp.data
+    assert resp.data["error"]["code"] == "permission_denied"
+
+    group.refresh_from_db()
+    assert group.name == "RenameProtected"
+    assert set(group.permissions.values_list("codename", flat=True)) == {"view_users"}
+    # A denied rename must not emit an update audit.
+    assert not AuditLog.objects.filter(
+        action_code="permission_group.updated", target_id=str(group.id)
+    ).exists()
+
+
+@pytest.mark.django_db
+def test_permission_group_destroy_denied_when_actor_lacks_current_permission(
+    subadmin_factory,
+):
+    """MINOR-2: destroy is guarded by the group's CURRENT permissions."""
+    from django.contrib.auth.models import Group
+
+    actor_client = _group_manager_client(
+        subadmin_factory, email="group-destroy-lacks@test.com"
+    )
+    group = _group_with_codenames("DestroyProtected", ["view_users"])
+
+    resp = actor_client.delete(f"/api/v1/admin/groups/{group.id}")
+    assert resp.status_code == 403, resp.data
+    assert resp.data["error"]["code"] == "permission_denied"
+
+    assert Group.objects.filter(pk=group.id).exists()
+    group.refresh_from_db()
+    assert set(group.permissions.values_list("codename", flat=True)) == {"view_users"}
+    assert not AuditLog.objects.filter(
+        action_code="permission_group.deleted", target_id=str(group.id)
+    ).exists()
+
+
+@pytest.mark.django_db
+def test_permission_group_actor_with_full_control_can_rename_only(subadmin_factory):
+    """MINOR-2: a group the actor fully controls remains renameable (rename-only)."""
+    actor_client = _group_manager_client(
+        subadmin_factory, email="group-rename-full@test.com"
+    )
+    created = actor_client.post(
+        "/api/v1/admin/groups",
+        {"name": "OwnedGroup", "codenames": ["manage_permission_groups"]},
+        format="json",
+    )
+    assert created.status_code == 201, created.data
+    gid = created.data["id"]
+
+    renamed = actor_client.patch(
+        f"/api/v1/admin/groups/{gid}", {"name": "OwnedGroupRenamed"}, format="json"
+    )
+    assert renamed.status_code == 200, renamed.data
+    assert renamed.data["name"] == "OwnedGroupRenamed"
+    assert renamed.data["codenames"] == ["manage_permission_groups"]
+
+
+@pytest.mark.django_db
+def test_permission_group_actor_with_full_control_can_destroy(subadmin_factory):
+    """MINOR-2: a group the actor fully controls remains deletable."""
+    from django.contrib.auth.models import Group
+
+    actor_client = _group_manager_client(
+        subadmin_factory, email="group-destroy-full@test.com"
+    )
+    created = actor_client.post(
+        "/api/v1/admin/groups",
+        {"name": "OwnedDeletable", "codenames": ["manage_permission_groups"]},
+        format="json",
+    )
+    assert created.status_code == 201, created.data
+    gid = created.data["id"]
+
+    deleted = actor_client.delete(f"/api/v1/admin/groups/{gid}")
+    assert deleted.status_code == 204, deleted.data
+    assert not Group.objects.filter(pk=gid).exists()
+
+
+@pytest.mark.django_db
+def test_permission_group_superadmin_unaffected_by_current_permission_guard(
+    superadmin_client,
+):
+    """MINOR-2: superadmin bypasses the current-permission guard on rename/delete."""
+    from django.contrib.auth.models import Group
+
+    group = _group_with_codenames("SuperProtected", ["view_users", "manage_categories"])
+
+    renamed = superadmin_client.patch(
+        f"/api/v1/admin/groups/{group.id}",
+        {"name": "SuperRenamed"},
+        format="json",
+    )
+    assert renamed.status_code == 200, renamed.data
+    assert renamed.data["name"] == "SuperRenamed"
+    assert set(renamed.data["codenames"]) == {"view_users", "manage_categories"}
+
+    deleted = superadmin_client.delete(f"/api/v1/admin/groups/{group.id}")
+    assert deleted.status_code == 204, deleted.data
+    assert not Group.objects.filter(pk=group.id).exists()
+
+
+@pytest.mark.django_db
+def test_permission_group_rename_only_audits_actual_current_codenames(
+    superadmin_client,
+):
+    """MINOR-3: rename-only PATCH audits the group's ACTUAL current sorted codenames."""
+    group = _group_with_codenames(
+        "AuditRenameGroup", ["view_users", "manage_categories"]
+    )
+
+    resp = superadmin_client.patch(
+        f"/api/v1/admin/groups/{group.id}",
+        {"name": "AuditRenameGroup2"},
+        format="json",
+    )
+    assert resp.status_code == 200, resp.data
+
+    audit = (
+        AuditLog.objects.filter(
+            action_code="permission_group.updated", target_id=str(group.id)
+        )
+        .order_by("-created_at")
+        .first()
+    )
+    assert audit is not None
+    # Regression: previously this was [] when "codenames" was absent from the payload.
+    assert audit.metadata["codenames"] == ["manage_categories", "view_users"]
+    assert audit.metadata["name"] == "AuditRenameGroup2"
+
+    group.refresh_from_db()
+    assert set(group.permissions.values_list("codename", flat=True)) == {
+        "view_users",
+        "manage_categories",
+    }
+
+
+@pytest.mark.django_db
+def test_permission_group_update_with_codenames_audits_requested_set(
+    superadmin_client,
+):
+    """MINOR-3: a PATCH including 'codenames' audits the REQUESTED set."""
+    group = _group_with_codenames("AuditSetGroup", ["view_users"])
+    requested = ["view_employees", "manage_categories"]
+
+    resp = superadmin_client.patch(
+        f"/api/v1/admin/groups/{group.id}",
+        {"codenames": requested},
+        format="json",
+    )
+    assert resp.status_code == 200, resp.data
+
+    audit = (
+        AuditLog.objects.filter(
+            action_code="permission_group.updated", target_id=str(group.id)
+        )
+        .order_by("-created_at")
+        .first()
+    )
+    assert audit is not None
+    assert sorted(audit.metadata["codenames"]) == sorted(requested)
+    # The audited set is the requested one, not the pre-update actual set.
+    assert sorted(audit.metadata["codenames"]) != ["view_users"]
+
+
+@pytest.mark.django_db
+def test_permission_group_create_uses_catalogue_app_for_duplicate_codename(
+    superadmin_client,
+):
+    """MINOR-4: create resolves a duplicate codename to the catalogue app's Permission."""
+    from django.contrib.auth.models import Group, Permission
+    from django.contrib.contenttypes.models import ContentType
+
+    duplicate_ct = ContentType.objects.get(app_label="auth", model="group")
+    duplicate = Permission.objects.create(
+        codename="view_users",
+        name="View users (synthetic duplicate in auth)",
+        content_type=duplicate_ct,
+    )
+    catalogue_perm = _catalogue_permission("view_users")
+    assert Permission.objects.filter(codename="view_users").count() == 2
+
+    created = superadmin_client.post(
+        "/api/v1/admin/groups",
+        {"name": "DuplicateCodenameCreate", "codenames": ["view_users"]},
+        format="json",
+    )
+    assert created.status_code == 201, created.data
+
+    group = Group.objects.get(pk=created.data["id"])
+    assigned = list(group.permissions.filter(codename="view_users"))
+    assert [p.pk for p in assigned] == [catalogue_perm.pk]
+    assert duplicate.pk not in {p.pk for p in assigned}
+    assert created.data["codenames"] == ["view_users"]
+
+
+@pytest.mark.django_db
+def test_permission_group_update_uses_catalogue_app_for_duplicate_codename(
+    superadmin_client,
+):
+    """MINOR-4: update resolves a duplicate codename to the catalogue app's Permission."""
+    from django.contrib.auth.models import Group, Permission
+    from django.contrib.contenttypes.models import ContentType
+
+    duplicate_ct = ContentType.objects.get(app_label="auth", model="group")
+    duplicate = Permission.objects.create(
+        codename="view_users",
+        name="View users (synthetic duplicate in auth)",
+        content_type=duplicate_ct,
+    )
+    catalogue_perm = _catalogue_permission("view_users")
+    assert Permission.objects.filter(codename="view_users").count() == 2
+
+    group = Group.objects.create(name="DuplicateCodenameUpdate")
+    resp = superadmin_client.patch(
+        f"/api/v1/admin/groups/{group.id}",
+        {"codenames": ["view_users"]},
+        format="json",
+    )
+    assert resp.status_code == 200, resp.data
+
+    group.refresh_from_db()
+    assigned = list(group.permissions.all())
+    assert [p.pk for p in assigned] == [catalogue_perm.pk]
+    assert duplicate.pk not in {p.pk for p in assigned}
+    assert resp.data["codenames"] == ["view_users"]

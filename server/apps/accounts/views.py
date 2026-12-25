@@ -39,7 +39,7 @@ from apps.accounts.serializers import (
     UserPermissionsSerializer,
 )
 from apps.core.audit import record_audit
-from apps.core.exceptions import TwodotsError
+from apps.core.exceptions import PermissionDeniedError, TwodotsError, ValidationError
 from apps.core.permissions import (
     PERMISSION_CATALOGUE,
     HasNamedPermission,
@@ -51,7 +51,58 @@ from apps.employers.models import EmployerProfile
 
 def _ip_hash(request):
     # lightweight, non-reversible-ish hash of remote address for audit
-    return hashlib.sha256((request.META.get("REMOTE_ADDR") or "").encode()).hexdigest()[:64]
+    return hashlib.sha256((request.META.get("REMOTE_ADDR") or "").encode()).hexdigest()[
+        :64
+    ]
+
+
+def _validate_group_codenames(actor, codenames):
+    """Gate PermissionGroup codenames on catalogue + actor subset (TD-fixall-001).
+
+    Mirrors the checks in ``services.assign_user_groups`` /
+    ``assign_user_permissions``: codenames unknown to the catalogue are a
+    400, and (for non-superactors) codenames outside the actor's effective
+    permission set are a 403. Superadmins bypass the subset check.
+    ``PermissionGroupSerializer`` performs the same catalogue validation;
+    this is defense-in-depth at the view boundary so unknown codenames can
+    never be silently dropped by the ``Permission`` lookup.
+    """
+    requested = list(codenames or [])
+    unknown = sorted({c for c in requested if c not in PERMISSION_CATALOGUE})
+    if unknown:
+        raise ValidationError(
+            "Unknown permission codenames.",
+            fields={"codenames": f"Unknown codenames: {unknown}"},
+        )
+    if not services._is_superadmin_actor(actor):
+        actor_codenames = services._effective_permission_codenames(actor) & set(
+            PERMISSION_CATALOGUE
+        )
+        if not set(requested).issubset(actor_codenames):
+            raise PermissionDeniedError(
+                "You cannot assign permissions you do not hold."
+            )
+
+
+def _ensure_actor_may_manage_group(actor, group):
+    """Ensure ``actor`` may manage ``group`` (TD-fixall-reviewer MINOR-2).
+
+    A non-superadmin actor may only manage a group whose permissions are a
+    subset of the actor's own effective catalogue permissions; otherwise the
+    actor could escalate privileges by granting themselves permissions they do
+    not hold. Superadmins bypass this check. Called before any group mutation
+    (rename included) and before deletion.
+    """
+    if services._is_superadmin_actor(actor):
+        return
+    group_codenames = set(group.permissions.values_list("codename", flat=True))
+    actor_codenames = services._effective_permission_codenames(actor) & set(
+        PERMISSION_CATALOGUE
+    )
+    if not group_codenames.issubset(actor_codenames):
+        raise PermissionDeniedError(
+            "You cannot manage a group with permissions you do not hold."
+        )
 
 
 def _parse_pagination(request, default_size=20, max_size=50):
@@ -138,7 +189,9 @@ class RegisterEmployeeView(TwodotsAPIView):
                 metadata={"purpose": "registration"},
             )
         return Response(
-            {"detail": "If an account exists for this email, you will receive next steps."},
+            {
+                "detail": "If an account exists for this email, you will receive next steps."
+            },
             status=status.HTTP_200_OK,
         )
 
@@ -178,7 +231,9 @@ class RegisterEmployerView(TwodotsAPIView):
                 metadata={"purpose": "registration"},
             )
         return Response(
-            {"detail": "If an account exists for this email, you will receive next steps."},
+            {
+                "detail": "If an account exists for this email, you will receive next steps."
+            },
             status=status.HTTP_200_OK,
         )
 
@@ -198,7 +253,10 @@ class LoginView(TwodotsAPIView):
             raise AuthenticationFailed("Email or password is incorrect.")
         services.login_user(request, user)
         return Response(
-            {"user": MeSerializer(user).data, "permissions": services.get_user_permissions(user)},
+            {
+                "user": MeSerializer(user).data,
+                "permissions": services.get_user_permissions(user),
+            },
             status=status.HTTP_200_OK,
         )
 
@@ -317,7 +375,10 @@ class MeView(TwodotsAPIView):
 
         update_session_auth_hash(request, user)
         return Response(
-            {"user": MeSerializer(user).data, "permissions": services.get_user_permissions(user)},
+            {
+                "user": MeSerializer(user).data,
+                "permissions": services.get_user_permissions(user),
+            },
             status=status.HTTP_200_OK,
         )
 
@@ -333,7 +394,9 @@ class PasswordResetRequestView(TwodotsAPIView):
         email = ser.validated_data["email"].lower().strip()
         # Enumeration-safe: create + send OTP regardless of whether a user exists.
         user = User.objects.filter(email=email).first()
-        raw_otp = services.create_email_otp(email=email, purpose="password_reset", user=user)
+        raw_otp = services.create_email_otp(
+            email=email, purpose="password_reset", user=user
+        )
         services.send_otp_email(email=email, otp=raw_otp, purpose="password_reset")
         record_audit(
             actor=user,
@@ -343,7 +406,9 @@ class PasswordResetRequestView(TwodotsAPIView):
             metadata={"email": email, "purpose": "password_reset"},
         )
         return Response(
-            {"detail": "If an account exists for this email, you will receive next steps."},
+            {
+                "detail": "If an account exists for this email, you will receive next steps."
+            },
             status=status.HTTP_200_OK,
         )
 
@@ -369,9 +434,9 @@ class PasswordResetConfirmView(TwodotsAPIView):
                 email=email, otp=otp, purpose="password_reset"
             )
             if record is not None and record.user_id is not None:
-                user = User.objects.select_for_update().filter(
-                    id=record.user_id
-                ).first()
+                user = (
+                    User.objects.select_for_update().filter(id=record.user_id).first()
+                )
                 if user is not None and user.is_active:
                     user.set_password(data["password"])
                     user.save(update_fields=["password"])
@@ -398,7 +463,9 @@ class PasswordResetConfirmView(TwodotsAPIView):
             target_type="user",
             target_id=user.id,
         )
-        return Response({"detail": "Password has been reset."}, status=status.HTTP_200_OK)
+        return Response(
+            {"detail": "Password has been reset."}, status=status.HTTP_200_OK
+        )
 
 
 # --- Permission group / Subadmin administration ---
@@ -418,7 +485,9 @@ class PermissionGroupViewSet(viewsets.ViewSet):
                 {
                     "id": g.id,
                     "name": g.name,
-                    "codenames": sorted(g.permissions.values_list("codename", flat=True)),
+                    "codenames": sorted(
+                        g.permissions.values_list("codename", flat=True)
+                    ),
                 }
             )
         return Response(out)
@@ -429,19 +498,33 @@ class PermissionGroupViewSet(viewsets.ViewSet):
         data = ser.validated_data
         from django.contrib.auth.models import Group, Permission
 
-        group = Group.objects.create(name=data["name"])
-        perms = Permission.objects.filter(codename__in=data.get("codenames", []))
-        group.permissions.set(perms)
-        record_audit(
-            actor=request.user,
-            action="permission_group.updated",
-            target_type="group",
-            target_id=group.id,
-            metadata={"name": group.name, "codenames": data.get("codenames", [])},
-            ip_hash=_ip_hash(request),
-        )
+        codenames = data.get("codenames", [])
+        _validate_group_codenames(request.user, codenames)
+        with transaction.atomic():
+            group = Group.objects.create(name=data["name"])
+            permission_q = Q()
+            for cn in codenames:
+                permission_q |= Q(
+                    codename=cn,
+                    content_type__app_label=PERMISSION_CATALOGUE[cn][0],
+                )
+            perms = (
+                Permission.objects.filter(permission_q).distinct()
+                if codenames
+                else Permission.objects.none()
+            )
+            group.permissions.set(perms)
+            record_audit(
+                actor=request.user,
+                action="permission_group.created",
+                target_type="group",
+                target_id=group.id,
+                metadata={"name": group.name, "codenames": codenames},
+                ip_hash=_ip_hash(request),
+                fail_closed=True,
+            )
         return Response(
-            {"id": group.id, "name": group.name, "codenames": data.get("codenames", [])},
+            {"id": group.id, "name": group.name, "codenames": codenames},
             status=status.HTTP_201_CREATED,
         )
 
@@ -452,7 +535,9 @@ class PermissionGroupViewSet(viewsets.ViewSet):
             g = Group.objects.get(pk=pk)
         except Group.DoesNotExist:
             raise TwodotsError(
-                "Group not found", code="not_found", status_code=status.HTTP_404_NOT_FOUND
+                "Group not found",
+                code="not_found",
+                status_code=status.HTTP_404_NOT_FOUND,
             )
         return Response(
             {
@@ -469,25 +554,49 @@ class PermissionGroupViewSet(viewsets.ViewSet):
             g = Group.objects.get(pk=pk)
         except Group.DoesNotExist:
             raise TwodotsError(
-                "Group not found", code="not_found", status_code=status.HTTP_404_NOT_FOUND
+                "Group not found",
+                code="not_found",
+                status_code=status.HTTP_404_NOT_FOUND,
             )
         ser = PermissionGroupSerializer(data=request.data, partial=True)
         ser.is_valid(raise_exception=True)
         data = ser.validated_data
-        if "name" in data:
-            g.name = data["name"]
-            g.save(update_fields=["name"])
         if "codenames" in data:
-            perms = Permission.objects.filter(codename__in=data["codenames"])
-            g.permissions.set(perms)
-        record_audit(
-            actor=request.user,
-            action="permission_group.updated",
-            target_type="group",
-            target_id=g.id,
-            metadata={"name": g.name, "codenames": data.get("codenames", [])},
-            ip_hash=_ip_hash(request),
-        )
+            _validate_group_codenames(request.user, data["codenames"])
+        _ensure_actor_may_manage_group(request.user, g)
+        with transaction.atomic():
+            if "name" in data:
+                g.name = data["name"]
+                g.save(update_fields=["name"])
+            if "codenames" in data:
+                codenames = data["codenames"]
+                permission_q = Q()
+                for cn in codenames:
+                    permission_q |= Q(
+                        codename=cn,
+                        content_type__app_label=PERMISSION_CATALOGUE[cn][0],
+                    )
+                perms = (
+                    Permission.objects.filter(permission_q).distinct()
+                    if codenames
+                    else Permission.objects.none()
+                )
+                g.permissions.set(perms)
+            if "codenames" in data:
+                audited_codenames = data["codenames"]
+            else:
+                audited_codenames = sorted(
+                    g.permissions.values_list("codename", flat=True)
+                )
+            record_audit(
+                actor=request.user,
+                action="permission_group.updated",
+                target_type="group",
+                target_id=g.id,
+                metadata={"name": g.name, "codenames": audited_codenames},
+                ip_hash=_ip_hash(request),
+                fail_closed=True,
+            )
         return Response(
             {
                 "id": g.id,
@@ -503,17 +612,22 @@ class PermissionGroupViewSet(viewsets.ViewSet):
             g = Group.objects.get(pk=pk)
         except Group.DoesNotExist:
             raise TwodotsError(
-                "Group not found", code="not_found", status_code=status.HTTP_404_NOT_FOUND
+                "Group not found",
+                code="not_found",
+                status_code=status.HTTP_404_NOT_FOUND,
             )
-        g.delete()
-        record_audit(
-            actor=request.user,
-            action="permission_group.updated",
-            target_type="group",
-            target_id=pk,
-            metadata={"deleted": True},
-            ip_hash=_ip_hash(request),
-        )
+        _ensure_actor_may_manage_group(request.user, g)
+        with transaction.atomic():
+            g.delete()
+            record_audit(
+                actor=request.user,
+                action="permission_group.deleted",
+                target_type="group",
+                target_id=pk,
+                metadata={"deleted": True},
+                ip_hash=_ip_hash(request),
+                fail_closed=True,
+            )
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 
@@ -557,7 +671,10 @@ class SubadminViewSet(viewsets.ViewSet):
             )
         with transaction.atomic():
             user = User.objects.create_user(
-                email=email, password=password or None, full_name=full_name, role=User.Role.SUBADMIN
+                email=email,
+                password=password or None,
+                full_name=full_name,
+                role=User.Role.SUBADMIN,
             )
             if not password:
                 user.set_unusable_password()
@@ -590,7 +707,9 @@ class SubadminViewSet(viewsets.ViewSet):
             user = User.objects.get(pk=pk, role=User.Role.SUBADMIN)
         except User.DoesNotExist:
             raise TwodotsError(
-                "Subadmin not found", code="not_found", status_code=status.HTTP_404_NOT_FOUND
+                "Subadmin not found",
+                code="not_found",
+                status_code=status.HTTP_404_NOT_FOUND,
             )
         data = request.data
         if "is_active" in data:
@@ -709,10 +828,10 @@ class UserListView(TwodotsAPIView):
             qs = qs.filter(role=role)
         search = request.query_params.get("search")
         if search:
-            qs = qs.filter(
-                Q(email__icontains=search) | Q(full_name__icontains=search)
-            )
-        qs = qs.select_related("employee_profile", "employer_profile", "subadmin_profile")
+            qs = qs.filter(Q(email__icontains=search) | Q(full_name__icontains=search))
+        qs = qs.select_related(
+            "employee_profile", "employer_profile", "subadmin_profile"
+        )
 
         results = []
         for u in qs:
@@ -763,7 +882,9 @@ class UserDetailView(TwodotsAPIView):
             ).get(pk=pk)
         except User.DoesNotExist:
             raise TwodotsError(
-                "User not found", code="not_found", status_code=status.HTTP_404_NOT_FOUND
+                "User not found",
+                code="not_found",
+                status_code=status.HTTP_404_NOT_FOUND,
             )
 
         from django.contrib.auth.models import Permission
@@ -843,7 +964,9 @@ class UserDetailView(TwodotsAPIView):
             u = User.objects.get(pk=pk)
         except User.DoesNotExist:
             raise TwodotsError(
-                "User not found", code="not_found", status_code=status.HTTP_404_NOT_FOUND
+                "User not found",
+                code="not_found",
+                status_code=status.HTTP_404_NOT_FOUND,
             )
         if u.id == request.user.id:
             raise TwodotsError(
@@ -879,7 +1002,9 @@ class UserBanView(TwodotsAPIView):
             u = User.objects.get(pk=pk)
         except User.DoesNotExist:
             raise TwodotsError(
-                "User not found", code="not_found", status_code=status.HTTP_404_NOT_FOUND
+                "User not found",
+                code="not_found",
+                status_code=status.HTTP_404_NOT_FOUND,
             )
         if u.id == request.user.id:
             raise TwodotsError(
@@ -919,7 +1044,9 @@ class UserReactivateView(TwodotsAPIView):
             u = User.objects.get(pk=pk)
         except User.DoesNotExist:
             raise TwodotsError(
-                "User not found", code="not_found", status_code=status.HTTP_404_NOT_FOUND
+                "User not found",
+                code="not_found",
+                status_code=status.HTTP_404_NOT_FOUND,
             )
         with transaction.atomic():
             u.is_active = True
@@ -946,12 +1073,14 @@ class UserExportCSVView(TwodotsAPIView):
 
     def get(self, request, pk):
         try:
-            u = User.objects.select_related(
-                "employee_profile", "employer_profile"
-            ).get(pk=pk)
+            u = User.objects.select_related("employee_profile", "employer_profile").get(
+                pk=pk
+            )
         except User.DoesNotExist:
             raise TwodotsError(
-                "User not found", code="not_found", status_code=status.HTTP_404_NOT_FOUND
+                "User not found",
+                code="not_found",
+                status_code=status.HTTP_404_NOT_FOUND,
             )
 
         services.create_export_request(user=u, requested_by=request.user)
@@ -996,7 +1125,9 @@ class UserExportCSVView(TwodotsAPIView):
         writer = csv.writer(buf)
         writer.writerows(rows)
         response = HttpResponse(buf.getvalue(), content_type="text/csv")
-        response["Content-Disposition"] = f'attachment; filename="user_{u.id}_profile.csv"'
+        response["Content-Disposition"] = (
+            f'attachment; filename="user_{u.id}_profile.csv"'
+        )
         return response
 
 
@@ -1014,7 +1145,9 @@ class UserDeletionRequestView(TwodotsAPIView):
             u = User.objects.get(pk=pk)
         except User.DoesNotExist:
             raise TwodotsError(
-                "User not found", code="not_found", status_code=status.HTTP_404_NOT_FOUND
+                "User not found",
+                code="not_found",
+                status_code=status.HTTP_404_NOT_FOUND,
             )
         ser = UserDeletionRequestSerializer(data=request.data)
         ser.is_valid(raise_exception=True)
@@ -1186,7 +1319,9 @@ class MeProfileView(TwodotsAPIView):
             target_id=u.id,
             metadata={"updated_fields": updated_fields + profile_updated},
         )
-        return Response(MeProfileSerializer(self._profile_data(u)).data, status=status.HTTP_200_OK)
+        return Response(
+            MeProfileSerializer(self._profile_data(u)).data, status=status.HTTP_200_OK
+        )
 
 
 class MeDeletionRequestView(TwodotsAPIView):
@@ -1250,11 +1385,13 @@ class MeExportCSVView(TwodotsAPIView):
     permission_classes = [IsAuthenticated]
 
     def get(self, request):
-        csv_content = services.export_user_csv(user=request.user, requested_by=request.user)
+        csv_content = services.export_user_csv(
+            user=request.user, requested_by=request.user
+        )
         response = HttpResponse(csv_content, content_type="text/csv")
-        response[
-            "Content-Disposition"
-        ] = f'attachment; filename="user_{request.user.id}_profile.csv"'
+        response["Content-Disposition"] = (
+            f'attachment; filename="user_{request.user.id}_profile.csv"'
+        )
         return response
 
 
@@ -1272,7 +1409,9 @@ class UserGroupsView(TwodotsAPIView):
             u = User.objects.get(pk=pk)
         except User.DoesNotExist:
             raise TwodotsError(
-                "User not found", code="not_found", status_code=status.HTTP_404_NOT_FOUND
+                "User not found",
+                code="not_found",
+                status_code=status.HTTP_404_NOT_FOUND,
             )
         ser = UserGroupsSerializer(data=request.data)
         ser.is_valid(raise_exception=True)
@@ -1296,7 +1435,9 @@ class UserPermissionsView(TwodotsAPIView):
             u = User.objects.get(pk=pk)
         except User.DoesNotExist:
             raise TwodotsError(
-                "User not found", code="not_found", status_code=status.HTTP_404_NOT_FOUND
+                "User not found",
+                code="not_found",
+                status_code=status.HTTP_404_NOT_FOUND,
             )
         ser = UserPermissionsSerializer(data=request.data)
         ser.is_valid(raise_exception=True)
@@ -1308,7 +1449,9 @@ class UserPermissionsView(TwodotsAPIView):
         return Response(
             {
                 "id": u.id,
-                "codenames": sorted(u.user_permissions.values_list("codename", flat=True)),
+                "codenames": sorted(
+                    u.user_permissions.values_list("codename", flat=True)
+                ),
             },
             status=status.HTTP_200_OK,
         )
@@ -1325,7 +1468,9 @@ class UserActivityView(TwodotsAPIView):
             u = User.objects.get(pk=pk)
         except User.DoesNotExist:
             raise TwodotsError(
-                "User not found", code="not_found", status_code=status.HTTP_404_NOT_FOUND
+                "User not found",
+                code="not_found",
+                status_code=status.HTTP_404_NOT_FOUND,
             )
         from apps.audit.models import AuditLog
 

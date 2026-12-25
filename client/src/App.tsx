@@ -21,6 +21,9 @@ import PlaceholderHome from "./pages/PlaceholderHome";
 import AdminUsers from "./pages/AdminUsers";
 import AdminUserDetail from "./pages/AdminUserDetail";
 import AdminActivityLogs from "./pages/AdminActivityLogs";
+import AdminCategoriesSkills from "./pages/AdminCategoriesSkills";
+import AdminProfilePrices from "./pages/AdminProfilePrices";
+import AdminPlatformSettings from "./pages/AdminPlatformSettings";
 import MyProfile from "./pages/MyProfile";
 
 const TITLES: [string, string][] = [
@@ -38,6 +41,9 @@ const TITLES: [string, string][] = [
   ["/app/admin", "Admin · Twodots"],
   ["/app/admin/users", "Users · Twodots"],
   ["/app/admin/audit-logs", "Audit log · Twodots"],
+  ["/app/admin/categories-skills", "Categories & skills · Twodots"],
+  ["/app/admin/profile-prices", "Profile prices · Twodots"],
+  ["/app/admin/platform-settings", "Platform settings · Twodots"],
   ["/auth/me/profile", "Settings · Twodots"],
   ["/", "Twodots — Hire proven talent"],
 ];
@@ -122,7 +128,7 @@ function LoadingSkeleton({ inApp }: { inApp: boolean }) {
 export default function App() {
   const path = usePath();
   const { user, status, signedOut } = useAuth();
-  const inApp = path === "/app/employee" || path === "/app/employer" || path === "/app/admin" || path.startsWith("/app/admin/");
+  const inApp = path.startsWith("/app/");
   const isAuthRoute = AUTH_ROUTES.some((r) => path === r || path.startsWith(r + "?"));
   const isProfileRoute = path === "/auth/me/profile";
   const isPublic = PUBLIC_ROUTES.includes(path);
@@ -205,6 +211,9 @@ export default function App() {
         return <AdminUserDetail />;
       }
       if (path === "/app/admin/audit-logs") return <AdminActivityLogs />;
+      if (path === "/app/admin/categories-skills") return <AdminCategoriesSkills />;
+      if (path === "/app/admin/profile-prices") return <AdminProfilePrices />;
+      if (path === "/app/admin/platform-settings") return <AdminPlatformSettings />;
     }
     return <PlaceholderHome area={area} />;
   }
@@ -224,6 +233,7 @@ export default function App() {
   else if (path === "/auth/me/profile") {
     if (!user) return <LoadingSkeleton inApp={false} />;
     page = <MyProfile />;
+    shell = "bare";
   }
   else page = <NotFound />;
 

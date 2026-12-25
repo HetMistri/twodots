@@ -1,4 +1,5 @@
 from django.contrib.auth.password_validation import validate_password
+from django.db.models import Q
 from rest_framework import serializers
 
 from apps.accounts.models import User
@@ -131,10 +132,23 @@ class PermissionGroupSerializer(serializers.Serializer):
         unknown = [c for c in value if c not in PERMISSION_CATALOGUE]
         if unknown:
             raise serializers.ValidationError(f"Unknown codenames: {unknown}")
-        # only existing permissions can be assigned
-        existing = set(
-            Permission.objects.filter(codename__in=value).values_list("codename", flat=True)
-        )
+        # only existing permissions can be assigned. Scope each codename to its
+        # catalogue app so a duplicate codename living only in another app
+        # cannot satisfy the check; this mirrors the view's Permission lookup.
+        if value:
+            permission_q = Q()
+            for cn in value:
+                permission_q |= Q(
+                    codename=cn,
+                    content_type__app_label=PERMISSION_CATALOGUE[cn][0],
+                )
+            existing = set(
+                Permission.objects.filter(permission_q)
+                .distinct()
+                .values_list("codename", flat=True)
+            )
+        else:
+            existing = set(Permission.objects.none().values_list("codename", flat=True))
         missing = [c for c in value if c not in existing]
         if missing:
             raise serializers.ValidationError(f"Not yet available (app not built): {missing}")

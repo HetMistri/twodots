@@ -339,3 +339,13 @@ input[type="checkbox"],input[type="radio"],select.inp{cursor:pointer}
 .flex-none{flex:none}
 .min-h-0{min-height:0}
 .maxw-220{max-width:220px}
+/* ================= Phase 2 admin screens ================= */
+.gap-8{gap:8px}
+.gap-16{gap:16px}
+.admin-catalog-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.admin-catalog-row{padding:10px 0;border-top:1px solid var(--line-100)}
+.admin-catalog-row:first-child{border-top:0}
+.admin-catalog-row .field{margin-bottom:0;flex:1;min-width:180px}
+.admin-add-btn{display:flex;align-items:flex-end;padding-bottom:16px}
+.admin-filter-row{margin-top:20px}
+.alert + .admin-filter-row{margin-top:16px}

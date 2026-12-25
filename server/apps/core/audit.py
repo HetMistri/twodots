@@ -15,10 +15,14 @@ def record_audit(
     metadata=None,
     ip_hash: str = "",
     user_agent: str = "",
+    fail_closed: bool = False,
 ):
     """Record an audit event to the structured log and (when available) AuditLog.
 
-    Callers must not log secrets or full CV contents.
+    Callers must not log secrets or full CV contents. With ``fail_closed``
+    (opt-in, used by Phase 2 admin writes inside ``transaction.atomic``),
+    persistence failures re-raise so the write rolls back; by default audit
+    failures are logged and swallowed.
     """
     meta = dict(metadata or {})
     logger.info(
@@ -42,5 +46,10 @@ def record_audit(
             ip_hash=ip_hash or "",
             user_agent=user_agent or "",
         )
-    except Exception:  # pragma: no cover - audit must never break the flow
+    except Exception:  # pragma: no cover - audit persistence failure handling
         logger.warning("audit persistence failed for action=%s", action, exc_info=True)
+        if fail_closed:
+            # Opt-in fail-closed mode (Phase 2 admin writes): re-raise so the
+            # surrounding transaction rolls back instead of committing a
+            # write with no audit trail. Default remains non-breaking.
+            raise

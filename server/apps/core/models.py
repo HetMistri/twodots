@@ -3,12 +3,19 @@ from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 from django.db.models import Q
 
-
 # Interim OQ-014 defaults: 5 MB CV and ticket-attachment limits, configurable
 # within 1 MB - 20 MB. Allowed CV types restricted to pdf/docx.
 ONE_MB = 1_048_576
 TWENTY_MB = 20_971_520
 FIVE_MB = 5 * ONE_MB
+
+
+def _default_allowed_cv_types():
+    return ["pdf", "docx"]
+
+
+def _default_empty_list():
+    return []
 
 
 class TimeStampedModel(models.Model):
@@ -38,7 +45,7 @@ class PlatformSetting(TimeStampedModel):
         help_text="Maximum ticket attachment size in bytes (1-20 MB).",
     )
     allowed_cv_types = models.JSONField(
-        default=list,
+        default=_default_allowed_cv_types,
         help_text="Allowed CV file extensions, e.g. [\"pdf\", \"docx\"].",
     )
     support_email = models.EmailField(
@@ -103,14 +110,6 @@ class PlatformSetting(TimeStampedModel):
         # Singleton: always persist as the single row.
         self.pk = 1
         super().save(*args, **kwargs)
-
-
-def _default_allowed_cv_types():
-    return ["pdf", "docx"]
-
-
-def _default_empty_list():
-    return []
 
 
 class SettingRevision(models.Model):

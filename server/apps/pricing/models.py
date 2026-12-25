@@ -45,7 +45,14 @@ class ProfilePrice(TimeStampedModel):
 
     # Fields frozen once a price row exists; only ``is_active`` may change
     # (to retire a price). Corrections are published as new rows/versions.
-    IMMUTABLE_FIELDS = ("price_paise", "currency", "scope_type", "category", "subcategory", "version")
+    IMMUTABLE_FIELDS = (
+        "price_paise",
+        "currency",
+        "scope_type",
+        "category",
+        "subcategory",
+        "version",
+    )
 
     class Meta:
         db_table = "pricing_profileprice"
@@ -104,12 +111,16 @@ class ProfilePrice(TimeStampedModel):
         if self.scope_type == "category":
             if self.category is None or self.subcategory is not None:
                 raise ValidationError(
-                    {"__all__": "A category scope requires a category and no subcategory."}
+                    {
+                        "__all__": "A category scope requires a category and no subcategory."
+                    }
                 )
         elif self.scope_type == "subcategory":
             if self.subcategory is None or self.category is not None:
                 raise ValidationError(
-                    {"__all__": "A subcategory scope requires a subcategory and no category."}
+                    {
+                        "__all__": "A subcategory scope requires a subcategory and no category."
+                    }
                 )
         else:
             raise ValidationError({"scope_type": "Invalid scope type."})
@@ -123,10 +134,14 @@ class ProfilePrice(TimeStampedModel):
 
     def save(self, *args, **kwargs):
         if self.pk is not None:
-            original = (
-                ProfilePrice.objects.values("price_paise", "currency", "scope_type", "category_id", "subcategory_id", "version")
-                .get(pk=self.pk)
-            )
+            original = ProfilePrice.objects.values(
+                "price_paise",
+                "currency",
+                "scope_type",
+                "category_id",
+                "subcategory_id",
+                "version",
+            ).get(pk=self.pk)
             for attname in (
                 "price_paise",
                 "currency",
@@ -139,7 +154,10 @@ class ProfilePrice(TimeStampedModel):
                 if current != original[attname]:
                     raise ValidationError(
                         {
-                            attname: f"{attname} is immutable once a price row exists; publish a new version instead."
+                            attname: (
+                                f"{attname} is immutable once a price row exists; "
+                                "publish a new version instead."
+                            )
                         }
                     )
         super().save(*args, **kwargs)

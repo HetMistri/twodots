@@ -2,7 +2,7 @@
 
 **Document:** `docs/phase2-spec.md`
 **Project:** Twodots Recruitment & Talent Discovery Platform
-**Status:** Proposed specification (reconstructed for implementation; no code changes included)
+**Status:** Implemented — Phase 2 tasks 2.1–2.8 complete (2026-12-25); see "Implemented deviations" subsection below for accepted deviations/deferrals (B7, P1, `allowed_cv_types` consumption)
 **Companion documents:** `docs/PROJECT.md`, `docs/BUSINESS_RULES.md`, `docs/ARCHITECTURE.md`, `docs/IMPLEMENTATION_PLAN.md`, `docs/OPEN_QUESTIONS.md`
 **Implementation scope:** `docs/IMPLEMENTATION_PLAN.md` §6, tasks 2.1–2.8, Gate G2
 **Author role:** Principal Systems Architect (read-only RFC; implementation by `@coder` under an orchestrator task contract)
@@ -274,17 +274,57 @@ No assumption overrides `docs/PROJECT.md`, `docs/BUSINESS_RULES.md`, or `docs/AR
 
 | `IMPLEMENTATION_PLAN.md` §6 task | Spec section | Files | Status in this spec |
 |---|---|---|---|
-| 2.1 Category/Subcategory/Skill CRUD with deactivation + PROTECT | RFC §2.1 (models), §2.2 (C1–C4, S1–S3, Sk1–Sk3), §5 phase 5.1 | `apps/catalog/serializers.py`, `views.py`, `api_urls.py` | Specified; models exist (verified) |
-| 2.2 ProfilePrice versioning/effective dates/validation/active-scope | RFC §2.1 (`pricing/models.py:9–145`), §2.2 (P1–P5), §5 phase 5.2 | `apps/pricing/services.py`, `serializers.py`, `views.py`, `api_urls.py` | Specified; model exists (verified) |
-| 2.3 Field-level permissions for category/price management | RFC §2.4 (permission table), §5 phase 5.3 | `apps/core/permissions.py` wiring | Specified; codenames exist (verified) |
-| 2.4 PlatformSetting singleton + SettingRevision | RFC §2.1 (`core/models.py:22–171`), §2.2 (ST1–ST3), §5 phase 5.4 | `apps/core/services.py`, `serializers.py`, `views.py`, `api_urls.py` | Specified; models exist (verified) |
-| 2.5 Price-resolution service (subcategory overrides category fallback) | RFC §2.2 (P5), `ARCHITECTURE.md` §9 data integrity, §5 phase 5.5 | `apps/pricing/services.py` `resolve_price` | Specified |
-| 2.6 Public/employer endpoints for categories + backend-resolved price | RFC §2.2 (C1, S1, Sk1, P5), §5 phase 5.5 | — | Specified |
-| 2.7 Frontend admin screens (categories, skills, prices, settings) | RFC §5 phase 5.6 | `client/src/features/{catalog,pricing,settings}/*` | Specified (no client edits made) |
-| 2.8 Tests (validation bounds, permission splits, revisions, immutability, unpriced guard) | RFC §6 acceptance criteria, §5 phase 5.7 | `tests/test_phase2_*.py` | Specified |
+| 2.1 Category/Subcategory/Skill CRUD with deactivation + PROTECT | RFC §2.1 (models), §2.2 (C1–C4, S1–S3, Sk1–Sk3), §5 phase 5.1 | `server/apps/catalog/serializers.py`, `views.py`, `api_urls.py` | **Implemented** — catalog CRUD landed; lists default active-only with `?is_active` filter (`server/apps/catalog/views.py:62-80`); retrieve is auth-only (B4), category slug updatable + empty PATCH → 400 (B5); migration `catalog` 0004 |
+| 2.2 ProfilePrice versioning/effective dates/validation/active-scope | RFC §2.1 (`pricing/models.py:9–145`), §2.2 (P1–P5), §5 phase 5.2 | `server/apps/pricing/services.py`, `serializers.py`, `views.py`, `api_urls.py` | **Implemented** — service + CRUD landed (`server/apps/pricing/services.py:32` `resolve_price`); migration `pricing` 0004 |
+| 2.3 Field-level permissions for category/price management | RFC §2.4 (permission table), §5 phase 5.3 | `apps/core/permissions.py` wiring | **Implemented** — named permissions enforced on catalog/pricing/settings writes; deny-by-default, Superadmin bypass |
+| 2.4 PlatformSetting singleton + SettingRevision | RFC §2.1 (`core/models.py:22–171`), §2.2 (ST1–ST3), §5 phase 5.4 | `apps/core/`, `serializers.py`, `views.py`, `api_urls.py` | **Implemented** — service/APIs landed with `core` 0002 seed/default migration (B2/B3) |
+| 2.5 Price-resolution service (subcategory overrides category fallback) | RFC §2.2 (P5), `ARCHITECTURE.md` §9 data integrity, §5 phase 5.5 | `server/apps/pricing/services.py` `resolve_price`; `server/apps/pricing/views.py:187-203` | **Implemented (preview scope)** — `GET /pricing/resolve?category=&subcategory=&at=` resolves subcategory-first with parent-category label (B1); employee-scoped P5 deferred (B7, see below) |
+| 2.6 Public/employer endpoints for categories + backend-resolved price | RFC §2.2 (C1, S1, Sk1, P5), §5 phase 5.5 | `server/apps/catalog/views.py`, `server/apps/pricing/views.py` | **Implemented** — authenticated catalog reads + backend-resolved price preview; employee-scoped resolve deferred to Phase 3 (B7/OQ-032) |
+| 2.7 Frontend admin screens (categories, skills, prices, settings) | RFC §5 phase 5.6 | `client/src/pages/AdminCategoriesSkills.tsx`, `AdminProfilePrices.tsx`, `AdminPlatformSettings.tsx` | **Implemented** — three admin screens landed (subcategories, slug sends, all settings fields, integer-safe prices, resolve preview, read-only modes); lint/tsc/build PASS, no live E2E run |
+| 2.8 Tests (validation bounds, permission splits, revisions, immutability, unpriced guard) | RFC §6 acceptance criteria, §5 phase 5.7 | `server/tests/test_phase2_catalog.py`, `test_phase2_pricing.py`, `test_phase2_settings.py`, `test_phase2_regressions.py` | **Implemented** — 250 tests passed, 0 failed (full suite, verified state 2026-12-25) |
 
 ---
 
-**No code, migration, settings, test, client, or other-doc edits were made by this task.** Only `docs/phase2-spec.md` was written.
+## Implemented deviations (recorded 2026-12-25)
 
-**Verification (per task contract):** read back `docs/phase2-spec.md` and confirm headings/coverage — see the "Evidence" and "2.1–2.8 Coverage Matrix" sections above; the file exists at `/home/hetm/Projects/Internship/twodots/docs/phase2-spec.md`.
+Deviations accepted during Phase 2 implementation, against the contracts above:
+
+- **B1 (resolved):** price resolution returns the parent-category label for
+  subcategory-scoped prices (resolved through the subcategory), so preview/UI can
+  show category context (`client/src/api.ts:99`; `server/apps/pricing/views.py:187-203`).
+- **B2/B3 (resolved):** `PlatformSetting`/`SettingRevision` service and APIs landed
+  with migration `server/apps/core/migrations/0002_alter_platformsetting_allowed_cv_types.py`
+  applying the seed/default for `allowed_cv_types`.
+- **B4 (resolved):** catalog retrieve endpoints require authentication only
+  (no named permission), matching the read-available master-data rule in §2.4.
+- **B5 (resolved):** category `slug` is updatable via PATCH; an empty PATCH is
+  rejected with 400.
+- **B7 (deferred to Phase 3, tracked as OQ-032):** the employee-scoped endpoint
+  `GET /pricing/resolve/{employee_id}/` (P5 above) is **not** implemented. `EmployeeProfile`
+  is still a Phase 1 shell with no category/ML fields (`server/apps/employees/models.py:10-15`),
+  so an employee-scoped resolve cannot be backed by data yet. Implemented instead:
+  preview-scope `GET /pricing/resolve?category=&subcategory=&at=`
+  (`server/apps/pricing/views.py:187`, `server/apps/pricing/api_urls.py:28`). The
+  employee-scoped variant lands in Phase 3 (task 3.1) once confirmed category fields exist.
+- **P1 (accepted):** the profile-price list returns `category_name: null` for
+  subcategory-scoped prices, by DB scope design — a subcategory's parent category is
+  `subcategory.category`, not the price row's nullable `category` FK.
+- **`allowed_cv_types` consumption (deferred to Phase 3, tracked in OQ-032):** the setting
+  is stored and validated, but no upload validator consumes it yet —
+  `server/apps/core/validators.py:6` hardcodes `ALLOWED_CV_EXTENSIONS = {".pdf", ".docx"}`.
+  The Phase 3 CV upload flow must read the setting instead of the hardcoded set.
+
+Reviewer minors deferred outside Phase 2 scope (pre-existing/Phase 1): audit writes
+outside the settings transaction, and the `PermissionGroup` codename-subset behaviour.
+These are not Phase 2 blockers and are not recorded as OQs here.
+
+---
+
+**Completion note (2026-12-25):** Phase 2 tasks 2.1–2.8 are implemented (see matrix above):
+backend catalog/pricing/settings APIs + services, migrations `core` 0001/0002 and
+`catalog`/`pricing` 0004, three frontend admin screens (`AdminCategoriesSkills.tsx`,
+`AdminProfilePrices.tsx`, `AdminPlatformSettings.tsx`). Verified state: 250 tests passed,
+0 failed; frontend lint/typecheck/build PASS. No live browser E2E run has been performed
+(Phase 8.1); frontend behaviour is verified by build/lint/typecheck and API contract only.
+
+**Verification:** coverage matrix statuses updated to Implemented with file references; "Implemented deviations" subsection added; stale pre-implementation statements ("Specified" matrix, "no code edits" note) removed. B7 deferral is tracked in `docs/OPEN_QUESTIONS.md` as OQ-032 (§5) with a §7 decision-log entry.

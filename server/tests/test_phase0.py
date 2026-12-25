@@ -22,6 +22,17 @@ def test_healthz(client):
 
 
 @pytest.mark.django_db
+def test_health_alias_matches_healthz(client):
+    # TD-fixall-001: GET /health is an alias of /healthz (same view/payload).
+    healthz_resp = client.get("/healthz")
+    health_resp = client.get("/health")
+    assert healthz_resp.status_code == 200
+    assert health_resp.status_code == 200
+    assert health_resp.json() == healthz_resp.json()
+    assert health_resp.json()["status"] == "ok"
+
+
+@pytest.mark.django_db
 def test_api_root(client):
     resp = client.get("/api/v1/")
     assert resp.status_code == 200
@@ -38,7 +49,9 @@ def test_cors_disabled_by_default(client):
 @pytest.mark.django_db
 def test_create_user_normalizes_email():
     User = get_user_model()
-    u = User.objects.create_user(email="TEST@Example.com", password="pass12345", full_name="Test")
+    u = User.objects.create_user(
+        email="TEST@Example.com", password="pass12345", full_name="Test"
+    )
     assert u.email == "test@example.com"
     assert u.role == User.Role.EMPLOYEE
     assert u.check_password("pass12345")
@@ -73,7 +86,9 @@ def test_seed_command():
     assert Category.objects.filter(slug="engineering").exists()
     assert Subcategory.objects.filter(slug="backend").exists()
     assert Skill.objects.filter(slug="python").exists()
-    assert ProfilePrice.objects.filter(scope_type="category", category__slug="engineering").exists()
+    assert ProfilePrice.objects.filter(
+        scope_type="category", category__slug="engineering"
+    ).exists()
     assert ProfilePrice.objects.filter(
         scope_type="subcategory", subcategory__slug="backend"
     ).exists()
