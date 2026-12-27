@@ -167,7 +167,7 @@ def test_price_list_scope_filters(priced, employee_client):
 def test_price_list_rejects_non_integer_scope_filter(priced, employee_client):
     resp = employee_client.get(PRICES, {"category": "not-a-number"})
     assert resp.status_code == 400, resp.content
-    assert "category" in (resp.data.get("error", {}).get("fields") or {})
+    assert "category" in (resp.data.get("fields") or {})
 
 
 @pytest.mark.django_db
@@ -278,7 +278,7 @@ def test_price_create_duplicate_effective_from_is_conflict(price_manager_client,
     assert price_manager_client.post(PRICES, payload, format="json").status_code == 201
     duplicate = price_manager_client.post(PRICES, payload, format="json")
     assert duplicate.status_code == 409, duplicate.content
-    assert duplicate.data["error"]["code"] == "duplicate_effective_from"
+    assert duplicate.data["code"] == "duplicate_effective_from"
 
 
 @pytest.mark.django_db
@@ -447,7 +447,7 @@ def test_price_patch_reactivate_is_conflict(price_manager_client, scope):
         f"{PRICES}/{price.id}", {"is_active": True}, format="json"
     )
     assert resp.status_code == 409, resp.content
-    assert resp.data["error"]["code"] == "use_new_version"
+    assert resp.data["code"] == "use_new_version"
     price.refresh_from_db()
     assert price.is_active is False
 
@@ -493,7 +493,7 @@ def test_price_delete_is_not_supported_and_returns_405(price_manager_client, sco
     )
     resp = price_manager_client.delete(f"{PRICES}/{price.id}")
     assert resp.status_code == 405, resp.content
-    assert resp.data["error"]["code"] == "price_immutable"
+    assert resp.data["code"] == "price_immutable"
     price.refresh_from_db()
     assert price.pk is not None
     assert price.is_active is True
@@ -608,7 +608,7 @@ def test_resolve_returns_409_when_nothing_is_resolvable(price_manager_client, sc
         RESOLVE, {"category": category.id, "subcategory": subcategory.id}
     )
     assert resp.status_code == 409, resp.content
-    assert resp.data["error"]["code"] == "price_unavailable"
+    assert resp.data["code"] == "price_unavailable"
 
 
 @pytest.mark.django_db
@@ -627,7 +627,7 @@ def test_resolve_ignores_future_effective_until_effective(price_manager_client, 
         {"category": category.id, "subcategory": subcategory.id, "at": _iso(now)},
     )
     assert before.status_code == 409, before.content
-    assert before.data["error"]["code"] == "price_unavailable"
+    assert before.data["code"] == "price_unavailable"
 
     after = price_manager_client.get(
         RESOLVE,

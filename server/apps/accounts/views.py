@@ -284,10 +284,8 @@ class EmailOTPVerifyView(TwodotsAPIView):
         if record is None:
             return Response(
                 {
-                    "error": {
-                        "code": "validation_error",
-                        "message": "Invalid or expired verification code.",
-                    }
+                    "code": "validation_error",
+                    "message": "Invalid or expired verification code.",
                 },
                 status=status.HTTP_400_BAD_REQUEST,
             )
@@ -313,10 +311,8 @@ class EmailOTPVerifyView(TwodotsAPIView):
             if not services.schedule_deletion_from_otp(record):
                 return Response(
                     {
-                        "error": {
-                            "code": "validation_error",
-                            "message": "Invalid or expired verification code.",
-                        }
+                        "code": "validation_error",
+                        "message": "Invalid or expired verification code.",
                     },
                     status=status.HTTP_400_BAD_REQUEST,
                 )
@@ -449,10 +445,8 @@ class PasswordResetConfirmView(TwodotsAPIView):
         if user is None:
             return Response(
                 {
-                    "error": {
-                        "code": "validation_error",
-                        "message": "Invalid or expired verification code.",
-                    }
+                    "code": "validation_error",
+                    "message": "Invalid or expired verification code.",
                 },
                 status=status.HTTP_400_BAD_REQUEST,
             )

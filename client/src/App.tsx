@@ -25,6 +25,11 @@ import AdminCategoriesSkills from "./pages/AdminCategoriesSkills";
 import AdminProfilePrices from "./pages/AdminProfilePrices";
 import AdminPlatformSettings from "./pages/AdminPlatformSettings";
 import MyProfile from "./pages/MyProfile";
+import EmployeeDashboard from "./pages/employee/EmployeeDashboard";
+import CVUpload from "./pages/employee/CVUpload";
+import ExtractionReview from "./pages/employee/ExtractionReview";
+import ProfileConfirm from "./pages/employee/ProfileConfirm";
+import Preferences from "./pages/employee/Preferences";
 
 const TITLES: [string, string][] = [
   ["/login", "Log in · Twodots"],
@@ -37,6 +42,10 @@ const TITLES: [string, string][] = [
   ["/terms", "Terms of Service · Twodots"],
   ["/privacy", "Privacy Policy · Twodots"],
   ["/app/employee", "Employee · Twodots"],
+  ["/app/employee/cv-upload", "CV upload · Twodots"],
+  ["/app/employee/extraction-review", "Extraction review · Twodots"],
+  ["/app/employee/profile-confirm", "Profile confirm · Twodots"],
+  ["/app/employee/preferences", "Preferences · Twodots"],
   ["/app/employer", "Employer · Twodots"],
   ["/app/admin", "Admin · Twodots"],
   ["/app/admin/users", "Users · Twodots"],
@@ -181,7 +190,7 @@ export default function App() {
 
   // Protected role areas.
   if (inApp && user) {
-    const area: "employee" | "employer" | "admin" = path === "/app/employee" ? "employee" : path === "/app/employer" ? "employer" : "admin";
+    const area: "employee" | "employer" | "admin" = path.startsWith("/app/employee") ? "employee" : path.startsWith("/app/employer") ? "employer" : "admin";
     const allowed =
       area === "employee" ? user.role === "employee" :
       area === "employer" ? user.role === "employer" :
@@ -214,6 +223,14 @@ export default function App() {
       if (path === "/app/admin/categories-skills") return <AdminCategoriesSkills />;
       if (path === "/app/admin/profile-prices") return <AdminProfilePrices />;
       if (path === "/app/admin/platform-settings") return <AdminPlatformSettings />;
+    }
+    // Employee sub-routes: render the dedicated employee pages instead of the placeholder.
+    if (area === "employee") {
+      if (path === "/app/employee") return <EmployeeDashboard />;
+      if (path === "/app/employee/cv-upload") return <CVUpload />;
+      if (path === "/app/employee/extraction-review") return <ExtractionReview />;
+      if (path === "/app/employee/profile-confirm") return <ProfileConfirm />;
+      if (path === "/app/employee/preferences") return <Preferences />;
     }
     return <PlaceholderHome area={area} />;
   }

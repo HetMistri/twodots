@@ -57,7 +57,7 @@ def test_permission_group_create_rejects_codename_missing_from_catalogue_app(
         format="json",
     )
     assert resp.status_code == 400, resp.data
-    assert "codenames" in (resp.data.get("error", {}).get("fields") or {})
+    assert "codenames" in (resp.data.get("fields") or {})
     assert not Group.objects.filter(name="R1MissingCataloguePerm").exists()
 
 
@@ -73,6 +73,6 @@ def test_permission_group_update_rejects_codename_missing_from_catalogue_app(
         format="json",
     )
     assert resp.status_code == 400, resp.data
-    assert "codenames" in (resp.data.get("error", {}).get("fields") or {})
+    assert "codenames" in (resp.data.get("fields") or {})
     group.refresh_from_db()
     assert list(group.permissions.all()) == []

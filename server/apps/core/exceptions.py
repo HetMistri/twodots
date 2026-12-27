@@ -81,7 +81,7 @@ def _error_body(exc, detail):
     fields = _normalize_fields(detail)
     if fields is not None:
         body["fields"] = fields
-    return {"error": body}
+    return body
 
 
 def custom_exception_handler(exc, context):
@@ -104,33 +104,29 @@ def custom_exception_handler(exc, context):
         body = {"code": "validation_error", "message": message}
         if fields:
             body["fields"] = _normalize_fields(fields)
-        return Response({"error": body}, status=status.HTTP_400_BAD_REQUEST)
+        return Response(body, status=status.HTTP_400_BAD_REQUEST)
 
     if isinstance(exc, IntegrityError):
         logger.error("Database integrity error: %s", exc, exc_info=True)
         return Response(
             {
-                "error": {
-                    "code": "integrity_error",
-                    "message": "A database constraint was violated.",
-                }
+                "code": "integrity_error",
+                "message": "A database constraint was violated.",
             },
             status=status.HTTP_409_CONFLICT,
         )
 
     if isinstance(exc, TwodotsError):
         return Response(
-            {"error": {"code": exc.code, "message": exc.message, "fields": exc.fields}},
+            {"code": exc.code, "message": exc.message, "fields": exc.fields},
             status=exc.status_code,
         )
 
     logger.error("Unhandled exception: %s", exc, exc_info=True)
     return Response(
         {
-            "error": {
-                "code": "internal_server_error",
-                "message": "An unexpected error occurred.",
-            }
+            "code": "internal_server_error",
+            "message": "An unexpected error occurred.",
         },
         status=status.HTTP_500_INTERNAL_SERVER_ERROR,
     )

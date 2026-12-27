@@ -111,7 +111,7 @@ def test_category_create_rejects_blank_name(catalog_manager_client):
         CATEGORIES, {"name": "   ", "slug": "blank-name"}, format="json"
     )
     assert resp.status_code == 400, resp.content
-    assert "name" in (resp.data.get("error", {}).get("fields") or {})
+    assert "name" in (resp.data.get("fields") or {})
 
 
 @pytest.mark.django_db
@@ -170,7 +170,7 @@ def test_category_delete_is_not_supported_and_returns_405(
 ):
     resp = catalog_manager_client.delete(f"{CATEGORIES}/{seeded_catalog.id}")
     assert resp.status_code == 405, resp.content
-    assert resp.data["error"]["code"] == "method_not_allowed"
+    assert resp.data["code"] == "method_not_allowed"
     seeded_catalog.refresh_from_db()
     assert seeded_catalog.pk is not None
     assert seeded_catalog.is_active is True  # hard delete not performed
@@ -237,7 +237,7 @@ def test_subcategory_create_rejects_unknown_category(catalog_manager_client):
         format="json",
     )
     assert resp.status_code == 400, resp.content
-    assert "category" in (resp.data.get("error", {}).get("fields") or {})
+    assert "category" in (resp.data.get("fields") or {})
 
 
 @pytest.mark.django_db
@@ -560,7 +560,7 @@ def test_is_active_invalid_value_is_400_on_all_list_endpoints(employee_client, v
     for url in (CATEGORIES, SUBCATEGORIES, SKILLS):
         resp = employee_client.get(url, {"is_active": value})
         assert resp.status_code == 400, (value, url, resp.content)
-        fields = resp.data.get("error", {}).get("fields") or {}
+        fields = resp.data.get("fields") or {}
         assert "is_active" in fields, (value, url, resp.data)
 
 
@@ -608,7 +608,7 @@ def test_empty_patch_is_400_with_no_audit_or_row_change(catalog_manager_client, 
     resp = catalog_manager_client.patch(f"{url}/{obj.id}", {}, format="json")
 
     assert resp.status_code == 400, resp.content
-    assert resp.data["error"]["code"] == "validation_error"
+    assert resp.data["code"] == "validation_error"
     assert AuditLog.objects.count() == audit_before
     obj.refresh_from_db()
     assert (obj.name, obj.slug, obj.is_active) == before

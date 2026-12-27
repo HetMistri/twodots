@@ -44,7 +44,7 @@ export async function api<T = unknown>(path: string, opts: RequestInit = {}): Pr
   let data: unknown = null;
   try { data = text ? JSON.parse(text) : null; } catch { data = text; }
   if (!res.ok) {
-    const err = (data as { error?: { code?: string; message?: string; fields?: Record<string, unknown> } })?.error;
+    const err = data as { code?: string; message?: string; fields?: Record<string, unknown> };
     const fields: FieldErrors = {};
     if (err?.fields) {
       for (const [k, v] of Object.entries(err.fields)) {

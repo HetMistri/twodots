@@ -1,0 +1,223 @@
+# docker-compose.prod.yml
+# Twodots production stack (single EC2 + Docker Compose + AWS S3).
+#
+# Services: postgres, redis, api, worker, beat, caddy
+#
+# - Frontend is hosted on Vercel (NOT in this file).
+# - Object storage is AWS S3 via the EC2 instance profile (NO MinIO).
+# - Only Caddy is published on host ports 80 and 443.
+# - Postgres, Redis and the API are not published on host ports.
+# - Secrets are injected through the environment (.env / secret store),
+#   never committed to this file.
+
+name: twodots-prod
+
+x-backend-environment: &backend-environment
+  DJANGO_SETTINGS_MODULE: server.settings.prod
+  DATABASE_URL: postgres://twodots:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
+  REDIS_URL: redis://redis:6379/0
+  CELERY_BROKER_URL: redis://redis:6379/0
+  CELERY_RESULT_BACKEND: redis://redis:6379/1
+  # AWS S3 via EC2 instance profile. Empty endpoint/keys => boto3 defaults
+  # to the regional S3 endpoint and the instance profile credentials.
+  MINIO_ENDPOINT: ""
+  MINIO_ACCESS_KEY: ${MINIO_ACCESS_KEY}
+  MINIO_SECRET_KEY: ${MINIO_SECRET_KEY}
+  MINIO_BUCKET: ${MINIO_BUCKET}
+  MINIO_USE_SSL: "true"
+  AWS_DEFAULT_REGION: ${AWS_DEFAULT_REGION:-ap-south-1}
+  AWS_REGION: ${AWS_REGION:-ap-south-1}
+  DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY}
+  DEBUG: "false"
+  SECURE_SSL_REDIRECT: "true"
+  ALLOWED_HOSTS: ${ALLOWED_HOSTS:-api.twodots.com}
+  ALLOW_CONSOLE_EMAIL: "false"
+  RAZORPAY_KEY_ID: ${RAZORPAY_KEY_ID}
+  RAZORPAY_KEY_SECRET: ${RAZORPAY_KEY_SECRET}
+  RAZORPAY_WEBHOOK_SECRET: ${RAZORPAY_WEBHOOK_SECRET}
+  ML_MODEL_NAME: ${ML_MODEL_NAME:-sentence-transformers/all-MiniLM-L6-v2}
+  ML_MODEL_CACHE_DIR: /app/.cache/huggingface
+
+services:
+  # PostgreSQL 16 — persistent data, not published on a host port.
+  postgres:
+    image: postgres:16-alpine
+    container_name: twodots_postgres
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-twodots}
+      POSTGRES_USER: ${POSTGRES_USER:-twodots}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-twodots} -d ${POSTGRES_DB:-twodots}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start-period: 10s
+    restart: unless-stopped
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+    networks:
+      - twodots_network
+
+  # Redis — Celery broker and cache. Not published on a host port.
+  redis:
+    image: redis:7-alpine
+    container_name: twodots_redis
+    command: redis-server --maxmemory 256mb --maxmemory-policy allkeys-lru
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start-period: 5s
+    restart: unless-stopped
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+    networks:
+      - twodots_network
+
+  # Django API (Gunicorn). Runs as non-root `appuser` (set in Dockerfile).
+  api:
+    build:
+      context: ./server
+      dockerfile: Dockerfile
+    container_name: twodots_api
+    command: >
+      sh -c "python manage.py migrate --noinput &&
+             python manage.py collectstatic --noinput &&
+             gunicorn server.wsgi:application --bind 0.0.0.0:8000 --workers 3 --timeout 90"
+    environment:
+      <<: *backend-environment
+    volumes:
+      - staticfiles:/app/staticfiles
+      - model_cache:/app/.cache/huggingface
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/healthz')"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start-period: 20s
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+    networks:
+      - twodots_network
+
+  # Celery worker. Runs as non-root `appuser` (set in Dockerfile).
+  worker:
+    build:
+      context: ./server
+      dockerfile: Dockerfile
+    container_name: twodots_worker
+    command: celery -A server worker -l INFO --concurrency=2 --max-tasks-per-child=1000
+    environment:
+      <<: *backend-environment
+    volumes:
+      - model_cache:/app/.cache/huggingface
+    healthcheck:
+      test: ["CMD-SHELL", "celery -A server inspect ping"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start-period: 10s
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+    networks:
+      - twodots_network
+
+  # Celery Beat (scheduler). Runs as non-root `appuser` (set in Dockerfile).
+  beat:
+    build:
+      context: ./server
+      dockerfile: Dockerfile
+    container_name: twodots_beat
+    command: celery -A server beat -l INFO --schedule=/tmp/celerybeat-schedule
+    environment:
+      <<: *backend-environment
+    volumes:
+      - model_cache:/app/.cache/huggingface
+    healthcheck:
+      test: ["CMD-SHELL", "celery -A server inspect ping"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start-period: 10s
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+    networks:
+      - twodots_network
+
+  # Caddy — public reverse proxy and automatic HTTPS (Let's Encrypt).
+  # Only service published on host ports (80/tcp, 443/tcp).
+  caddy:
+    image: caddy:2
+    container_name: twodots_caddy
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "caddy version >/dev/null 2>&1 || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start-period: 5s
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+    networks:
+      - twodots_network
+
+volumes:
+  postgres_data:
+  caddy_data:
+  caddy_config:
+  staticfiles:
+  model_cache:
+
+networks:
+  twodots_network:
+    driver: bridge

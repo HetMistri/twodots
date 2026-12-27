@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Invoice — Freelancer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;500;600&family=Poppins:wght@600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --brand-900: #03045E;
+  --brand-800: #023E8A;
+  --brand-600: #0077B6;
+  --brand-500: #0096C7;
+  --ink-900: #0F172A;
+  --ink-700: #334155;
+  --ink-500: #64748B;
+  --line-200: #D7E3EE;
+  --line-100: #E8EFF5;
+  --surface-0: #FFFFFF;
+  --surface-50: #F6FAFD;
+  --surface-100: #EDF5FA;
+  --success: #1F9D63;
+  --success-soft: #EAF7F1;
+  --warning: #B45309;
+  --warning-soft: #FFF7E6;
+  --radius-sm: 8px;
+  --radius-md: 10px;
+  --radius-lg: 16px;
+  --font-head: 'Poppins', system-ui, sans-serif;
+  --font-body: 'Open Sans', system-ui, sans-serif;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--surface-50);
+  color: var(--ink-900);
+  font-family: var(--font-body);
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.page {
+  max-width: 880px;
+  margin: 0 auto;
+  padding: 32px 16px;
+}
+
+.doc {
+  background: var(--surface-0);
+  border: 1px solid var(--line-200);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+}
+
+/* Header band */
+.doc-head {
+  background: var(--brand-900);
+  color: #FFFFFF;
+  padding: 28px 32px;
+}
+.doc-kicker {
+  margin: 0 0 4px;
+  font-family: var(--font-head);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--brand-500);
+}
+.doc-head h1 {
+  margin: 0;
+  font-family: var(--font-head);
+  font-size: 28px;
+  font-weight: 700;
+}
+.doc-sub {
+  margin: 6px 0 0;
+  font-size: 13px;
+  color: #C7D6EA;
+}
+
+/* Parties */
+.parties {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+  padding: 24px 32px;
+  border-bottom: 1px solid var(--line-100);
+}
+.party h2 {
+  margin: 0 0 8px;
+  font-family: var(--font-head);
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--brand-800);
+}
+.party p {
+  margin: 0 0 2px;
+  color: var(--ink-700);
+  font-size: 14px;
+}
+
+/* Items table */
+.items {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 8px;
+}
+.items th {
+  text-align: left;
+  font-family: var(--font-head);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-700);
+  background: var(--surface-100);
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--line-200);
+}
+.items td {
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--line-100);
+  color: var(--ink-900);
+  font-size: 14px;
+}
+.items tr:last-child td { border-bottom: none; }
+.items .r, .totals .r { text-align: right; font-variant-numeric: tabular-nums; }
+
+/* Totals */
+.totals {
+  padding: 20px 32px;
+  max-width: 320px;
+  margin-left: auto;
+}
+.totals .row {
+  display: flex;
+  justify-content: space-between;
+  padding: 6px 0;
+  color: var(--ink-700);
+  font-size: 14px;
+}
+.totals .row.total {
+  border-top: 1px solid var(--line-200);
+  margin-top: 8px;
+  padding-top: 12px;
+  color: var(--ink-900);
+  font-weight: 600;
+  font-size: 16px;
+}
+.totals .row .r { color: var(--ink-900); }
+
+/* Note */
+.note {
+  margin: 0;
+  padding: 16px 32px 24px;
+  color: var(--ink-500);
+  font-size: 13px;
+}
+
+@media (max-width: 720px) {
+  .parties { grid-template-columns: 1fr; }
+  .totals { max-width: none; }
+  .page { padding: 16px 8px; }
+}
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="doc">
+    <header class="doc-head">
+      <p class="doc-kicker">INVOICE</p>
+      <p class="doc-sub">Issued 25 Dec 2026</p>
+    </header>
+
+    <section class="parties">
+      <div class="party">
+        <h2>From</h2>
+        <p>Het Mistri</p>
+        <p>hetmistry537@gmail.com</p>
+      </div>
+      <div class="party">
+        <h2>Bill To</h2>
+        <p>Two Dots</p>
+        <p>cpa.twodots@gmail.com</p>
+      </div>
+    </section>
+
+    <table class="items">
+      <thead>
+        <tr><th>Description</th><th>Status</th><th>Amount (INR)</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Advance payment</td><td>Paid</td><td>₹5,000.00</td></tr>
+        <tr><td>Remaining payment</td><td>Due</td><td>₹17,000.00</td></tr>
+      </tbody>
+    </table>
+
+    <section class="totals">
+      <div class="row total"><span>Total</span><span class="r">₹22,000.00</span></div>
+      <div class="row"><span>Advance received</span><span class="r">₹5,000.00</span></div>
+      <div class="row"><span>Balance due</span><span class="r">₹17,000.00</span></div>
+    </section>
+
+    <p class="note">The remaining INR 17,000 is will be paid upon completion of the agreed work.</p>
+  </div>
+</div>
+</body>
+</html>

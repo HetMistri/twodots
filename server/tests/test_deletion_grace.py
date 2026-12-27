@@ -87,10 +87,8 @@ def _request_deletion(client, reason):
 def _assert_generic_otp_failure(resp):
     assert resp.status_code == 400
     assert resp.data == {
-        "error": {
-            "code": "validation_error",
-            "message": "Invalid or expired verification code.",
-        }
+        "code": "validation_error",
+        "message": "Invalid or expired verification code.",
     }
 
 
@@ -233,8 +231,8 @@ def test_deletion_request_rejected_when_already_scheduled(
     resp = _request_deletion(client, "Again")
 
     assert resp.status_code == 400
-    assert resp.data["error"]["code"] == "validation_error"
-    assert "already scheduled" in resp.data["error"]["message"]
+    assert resp.data["code"] == "validation_error"
+    assert "already scheduled" in resp.data["message"]
     assert UserDeletionRequest.objects.filter(user=user).count() == 1
     deletion_request = UserDeletionRequest.objects.get(user=user)
     assert deletion_request.status == UserDeletionRequest.Status.SCHEDULED
@@ -409,7 +407,7 @@ def test_cancel_scheduled_deletion_clears_fields_cancels_request_and_audits(
 
     second = _auth_client(user).post(DELETION_CANCEL_URL, {}, format="json")
     assert second.status_code == 400
-    assert second.data["error"]["code"] == "validation_error"
+    assert second.data["code"] == "validation_error"
     assert AuditLog.objects.filter(action_code="user.deletion_cancelled").count() == 1
 
 

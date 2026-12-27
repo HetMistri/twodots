@@ -133,9 +133,8 @@ def test_error_envelope():
     response = _ErrorView.as_view()(request)
     assert response.status_code == 400
     data = response.data
-    assert "error" in data
-    assert data["error"]["code"] == "invalid"
-    assert data["error"]["fields"] == {"field": ["bad value"]}
+    assert data["code"] == "invalid"
+    assert data["fields"] == {"field": ["bad value"]}
 
 
 def test_prod_settings_fail_fast():

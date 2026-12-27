@@ -286,7 +286,7 @@ def test_b5_category_patch_blank_name_or_slug_is_400_with_fields(
         f"{CATEGORIES}/{category.id}", payload, format="json"
     )
     assert resp.status_code == 400, resp.content
-    fields = resp.data["error"]["fields"]
+    fields = resp.data["fields"]
     assert expected_fields <= set(fields), (payload, fields)
 
     category.refresh_from_db()

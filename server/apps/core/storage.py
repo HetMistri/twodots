@@ -17,10 +17,10 @@ class PresignedUpload:
 def get_s3_client():
     return boto3.client(
         "s3",
-        endpoint_url=settings.MINIO_ENDPOINT,
+        endpoint_url=getattr(settings, "MINIO_ENDPOINT", "") or None,
         aws_access_key_id=settings.MINIO_ACCESS_KEY or None,
         aws_secret_access_key=settings.MINIO_SECRET_KEY or None,
-        region_name="us-east-1",
+        region_name=getattr(settings, "AWS_S3_REGION_NAME", "") or "us-east-1",
         use_ssl=settings.MINIO_USE_SSL,
         config=Config(signature_version="s3v4"),
     )
@@ -33,7 +33,9 @@ def generate_presigned_download_url(
     params = {"Bucket": settings.MINIO_BUCKET, "Key": key}
     if filename:
         params["ResponseContentDisposition"] = f'attachment; filename="{filename}"'
-    return client.generate_presigned_url("get_object", Params=params, ExpiresIn=expires_in)
+    return client.generate_presigned_url(
+        "get_object", Params=params, ExpiresIn=expires_in
+    )
 
 
 def generate_presigned_upload_url(

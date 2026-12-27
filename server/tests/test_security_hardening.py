@@ -78,7 +78,7 @@ def test_non_superadmin_cannot_self_modify_groups(superadmin_client):
         f"/api/v1/admin/users/{u.id}/groups", {"group_ids": []}, format="json"
     )
     assert resp.status_code == 403, resp.data
-    assert resp.data["error"]["code"] == "permission_denied"
+    assert resp.data["code"] == "permission_denied"
 
 
 @pytest.mark.django_db
@@ -91,7 +91,7 @@ def test_non_superadmin_cannot_self_modify_permissions(superadmin_client):
         f"/api/v1/admin/users/{u.id}/permissions", {"permission_ids": []}, format="json"
     )
     assert resp.status_code == 403, resp.data
-    assert resp.data["error"]["code"] == "permission_denied"
+    assert resp.data["code"] == "permission_denied"
 
 
 @pytest.mark.django_db
@@ -105,7 +105,7 @@ def test_non_superadmin_cannot_target_superadmin(superadmin, superadmin_client):
         f"/api/v1/admin/users/{superadmin.id}/groups", {"group_ids": []}, format="json"
     )
     assert resp.status_code == 403, resp.data
-    assert resp.data["error"]["code"] == "permission_denied"
+    assert resp.data["code"] == "permission_denied"
     # permissions
     resp = client.patch(
         f"/api/v1/admin/users/{superadmin.id}/permissions",
@@ -113,7 +113,7 @@ def test_non_superadmin_cannot_target_superadmin(superadmin, superadmin_client):
         format="json",
     )
     assert resp.status_code == 403, resp.data
-    assert resp.data["error"]["code"] == "permission_denied"
+    assert resp.data["code"] == "permission_denied"
 
 
 @pytest.mark.django_db
@@ -131,7 +131,7 @@ def test_non_superadmin_cannot_grant_unheld_permission(superadmin_client):
         format="json",
     )
     assert resp.status_code == 403, resp.data
-    assert resp.data["error"]["code"] == "permission_denied"
+    assert resp.data["code"] == "permission_denied"
 
 
 @pytest.mark.django_db
@@ -152,7 +152,7 @@ def test_non_superadmin_cannot_grant_via_group_exceeding_actor(superadmin_client
         format="json",
     )
     assert resp.status_code == 403, resp.data
-    assert resp.data["error"]["code"] == "permission_denied"
+    assert resp.data["code"] == "permission_denied"
 
 
 @pytest.mark.django_db
@@ -237,7 +237,7 @@ def test_superadmin_self_deletion_guarded(superadmin_client, monkeypatch):
     )
     # request_own_deletion is called inside MeDeletionRequestView? check
     assert resp.status_code in (403,), resp.data
-    assert resp.data["error"]["code"] == "permission_denied"
+    assert resp.data["code"] == "permission_denied"
     from apps.accounts.models import EmailOTP, UserDeletionRequest
 
     assert not UserDeletionRequest.objects.filter(user=sa).exists()
@@ -278,7 +278,7 @@ def test_user_activity_pagination_invalid(superadmin_client):
     for qs in ["page=abc", "page=0", "page_size=0"]:
         resp = superadmin_client.get(f"/api/v1/admin/users/{u.id}/activity?{qs}")
         assert resp.status_code == 400, (qs, resp.data)
-        assert resp.data["error"]["code"] == "validation_error"
+        assert resp.data["code"] == "validation_error"
 
 
 @pytest.mark.django_db
@@ -286,7 +286,7 @@ def test_audit_logs_pagination_invalid(superadmin_client):
     for qs in ["page=abc", "page=0", "page_size=0"]:
         resp = superadmin_client.get(f"/api/v1/admin/audit-logs?{qs}")
         assert resp.status_code == 400, (qs, resp.data)
-        assert resp.data["error"]["code"] == "validation_error"
+        assert resp.data["code"] == "validation_error"
 
 
 @pytest.mark.django_db

@@ -1,0 +1,18 @@
+# Caddyfile — Twodots production reverse proxy (single EC2).
+#
+# Frontend is hosted on Vercel; this Caddyfile only routes the API
+# subdomain. Automatic HTTPS is provisioned via Let's Encrypt.
+
+api.twodots.com {
+    reverse_proxy api:8000 {
+        header_up X-Forwarded-For {remote}
+        header_up X-Forwarded-Proto {scheme}
+        header_up Host {host}
+    }
+
+    # Security headers.
+    header Strict-Transport-Security "max-age=31536000; includeSubDomains"
+    header X-Content-Type-Options "nosniff"
+    header X-Frame-Options "DENY"
+    header Referrer-Policy "no-referrer"
+}

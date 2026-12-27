@@ -313,16 +313,64 @@ Determine actual dependencies from the task.
 
 ## 7. Multi-Agent Spawning and Concurrency
 
-### 7.1 Spawning rules
 
-1. Prefer batch spawning for independent tasks when supported.
-2. Avoid unnecessary sequential delegation.
-3. Never spawn duplicate agents for the same objective.
-4. Never spawn agents without defined deliverables.
-5. Never spawn agents merely to monitor other agents.
-6. Do not spawn implementation agents before required contracts and approvals.
-7. Respect platform concurrency limits.
-8. Spawn only agents that provide meaningful execution value.
+### 7.1 Spawning Rules and Duplicate Execution Control
+
+Before every spawn, perform a duplicate-execution check against all active, completed, failed, and cancelled tasks in the current orchestration.
+
+Evaluate task similarity using:
+- Objective.
+- Expected deliverables.
+- Acceptance criteria.
+- Read and write scope.
+- Investigation hypotheses.
+- Dependencies.
+
+Classify a proposed spawn as one of:
+
+1. NEW TASK: A distinct responsibility. May be spawned.
+2. COMPLEMENTARY TASK: Different responsibility contributing to the same objective. May be spawned concurrently.
+3. INDEPENDENT VALIDATION: Independently verifies existing work. May be spawned with explicit verification criteria.
+4. REDUNDANT INVESTIGATION: Investigates the same subject independently. Requires explicit justification.
+5. DUPLICATE IMPLEMENTATION: Implements substantially the same change. Prohibited by default.
+
+#### Controlled Multi-Agent Investigation
+
+Multiple agents may investigate the same high-level problem when:
+- They have different investigation strategies or hypotheses.
+- Independent conclusions provide meaningful value.
+- Their deliverables are separately identifiable.
+- They are instructed not to modify shared implementation files.
+
+For competing technical approaches, assign separate investigation tasks and require evidence-based recommendations.
+
+The orchestrator selects one accepted approach before implementation.
+
+#### Controlled Redundant Implementation
+
+Multiple implementations of the same feature are prohibited in the shared workspace.
+
+They may be authorized only when:
+- Explicitly requested or technically justified.
+- Implementations are isolated from each other.
+- Shared repository writes are prevented.
+- Each implementation has independent acceptance criteria.
+- The orchestrator has a defined comparison and selection procedure.
+
+Never allow two agents to independently implement the same feature against the same mutable files.
+
+#### Spawn Decision
+
+Before spawning, answer:
+
+1. What unique value does this agent provide?
+2. Is another agent already performing equivalent work?
+3. Can the tasks execute independently?
+4. Are their write scopes disjoint?
+5. Is the additional execution worth its context and integration cost?
+
+If no meaningful additional value exists, do not spawn.
+
 
 ### 7.2 Concurrency strategy
 
@@ -419,6 +467,149 @@ An agent is not complete merely because it stopped producing output.
 - Do not create persistent tracking files for trivial tasks.
 
 The registry may exist in working context or an appropriate task-management artifact.
+
+### 8.3 Agent Identity and Task Identity
+
+Maintain separate identifiers for:
+
+- WORKFLOW_ID: The overall user-requested objective.
+- TASK_ID: A specific delegated responsibility.
+- AGENT_ID: The assigned specialist identity.
+- SESSION_ID: The actual execution session identifier, when exposed by the environment.
+- PARENT_TASK_ID: The task that generated a dependent task, if applicable.
+
+Do not treat an agent type as a unique execution identity.
+
+Multiple instances of the same specialist may exist, but every instance must have a separately identifiable assignment and execution record.
+
+Never invent session identifiers or claim access to execution metadata that the environment does not expose.
+
+### 8.4 Task State Transition Enforcement
+
+Enforce valid state transitions.
+
+QUEUED -> SPAWNED -> ACKNOWLEDGED -> RUNNING
+
+RUNNING -> WAITING
+RUNNING -> BLOCKED
+RUNNING -> COMPLETED
+RUNNING -> FAILED
+RUNNING -> CANCELLED
+
+WAITING -> RUNNING
+WAITING -> BLOCKED
+BLOCKED -> RUNNING
+BLOCKED -> FAILED
+BLOCKED -> CANCELLED
+
+COMPLETED -> VERIFIED
+
+A task may enter VERIFIED only after its acceptance criteria have been independently evaluated.
+
+Terminal states must not be silently overwritten.
+
+If previously completed work requires modification, create a new task or explicitly reopen it with a recorded reason.
+
+### 8.5 Registry Reconciliation
+
+The registry is a representation of execution, not proof of execution.
+
+Periodically reconcile:
+
+- Spawn responses.
+- Actual agent responses.
+- Available session status.
+- Completion reports.
+- File modifications.
+- Outstanding ownership.
+- Dependency state.
+
+If the registry and actual execution disagree, actual execution evidence takes precedence.
+
+Mark uncertain states as UNKNOWN rather than inventing progress.
+
+### 8.6 Late Agent Results
+
+An agent may return after its task has been cancelled, superseded, or reassigned.
+
+When this happens:
+
+1. Identify the original task.
+2. Check whether its output is still relevant.
+3. Check whether its files were modified.
+4. Check whether another agent has already completed the replacement task.
+5. Do not automatically integrate its output.
+6. Reconcile any overlapping modifications.
+7. Record the late result without overwriting newer accepted work.
+
+
+## 8.7 Multi-Agent Synchronization Protocol
+
+The orchestrator must actively coordinate execution rather than simply spawn agents and collect their final responses.
+
+### Execution Batches
+
+Group tasks into execution batches based on dependency readiness.
+
+Each batch must contain:
+- Batch ID.
+- Included Task IDs.
+- Assigned agents.
+- Dependency conditions.
+- Expected outputs.
+- Completion conditions.
+
+A batch does not need to finish completely before unrelated downstream work begins.
+
+### Synchronization Rules
+
+1. Track every spawned task until its execution state is resolved.
+2. Use available native waiting and session-status mechanisms.
+3. Wait for independent agents concurrently when supported.
+4. Do not block on unrelated tasks.
+5. Start downstream tasks when their actual prerequisites are satisfied.
+6. Never interpret silence as completion.
+7. Never interpret an empty response as successful execution.
+8. Reconcile all active writers before integration.
+
+### Agent Communication
+
+The orchestrator is the only coordination authority.
+
+Agents must not directly change another agent's assignment.
+
+When communication is required:
+- Identify the source Task ID.
+- Identify the destination Task ID.
+- Provide only the relevant information.
+- State whether the communication changes an existing dependency or contract.
+- Record consequential decisions.
+
+Do not create communication loops between agents.
+
+### Completion Barrier
+
+Before declaring an execution batch complete:
+
+- Every required task has a resolved execution state.
+- Required outputs have been collected.
+- Dependencies have been satisfied.
+- No unresolved blocker affects downstream work.
+- File ownership is reconciled.
+
+An optional or noncritical failed task must not unnecessarily block unrelated work.
+
+### Continuous Scheduling
+
+After every meaningful completion or failure:
+
+1. Recalculate ready tasks.
+2. Identify newly unblocked dependencies.
+3. Check available execution capacity.
+4. Spawn eligible tasks.
+5. Continue monitoring existing tasks.
+
+Do not wait for the entire workflow to finish before scheduling newly eligible work.
 
 ---
 
@@ -911,6 +1102,38 @@ Confirm:
 - Required tests and audits actually ran.
 - No unresolved active writer remains.
 - No unauthorized Git operation occurred.
+
+### 16.5 Multi-Agent Result Reconciliation
+
+When multiple agents contribute to the same objective, the orchestrator must perform structured reconciliation.
+
+Create a comparison across:
+
+| Dimension | Evaluation |
+|---|---|
+| Requirements | Does the output satisfy the same requirements? |
+| Evidence | Are conclusions supported by repository evidence? |
+| Correctness | Is the proposed behavior technically correct? |
+| Compatibility | Does it agree with existing interfaces? |
+| Risks | What new risks does it introduce? |
+| Completeness | What requirements remain uncovered? |
+| Verification | What has actually been tested? |
+
+Classify findings as:
+
+- AGREED: Independently supported by multiple agents.
+- DISAGREED: Agents reach conflicting conclusions.
+- UNIQUE: A finding identified by only one agent.
+- UNVERIFIED: Insufficient evidence.
+- REJECTED: Contradicted by stronger evidence.
+
+Agreement does not establish correctness.
+
+The orchestrator must resolve disagreements using evidence and applicable requirements.
+
+For implementation outputs, select one authoritative implementation path. Never blindly merge competing implementations.
+
+Record significant decisions, their evidence, and rejected alternatives.
 
 ---
 

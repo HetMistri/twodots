@@ -1,0 +1,722 @@
+"""Employee profile API views."""
+
+import logging
+import uuid
+
+from django.core.cache import cache
+from django.db import transaction
+from django.utils import timezone
+from rest_framework import status
+from rest_framework.response import Response
+
+from apps.catalog.models import Skill, Subcategory
+from apps.core.audit import record_audit
+from apps.core.exceptions import NotFoundError, ValidationError
+from apps.core.models import PlatformSetting
+from apps.core.permissions import IsEmployee
+from apps.core.storage import generate_presigned_upload_url
+from apps.core.views import TwodotsAPIView
+from apps.employees.models import (
+    Education,
+    EmployeeCV,
+    EmployeeProfile,
+    EmployeeSkill,
+    Experience,
+)
+from apps.employees.serializers import (
+    CVExtractionSerializer,
+    CVUploadIntentSerializer,
+    EducationSerializer,
+    EmployeeCVSerializer,
+    EmployeeDashboardSerializer,
+    EmployeeProfileSerializer,
+    ExperienceSerializer,
+    ProfileConfirmSerializer,
+    VisibilitySerializer,
+)
+from apps.employees.services import recompute_completion, validate_uploaded_object
+
+logger = logging.getLogger("twodots.employees.views")
+
+INTENT_TTL = 3600
+
+_EXTENSION_MIME_TYPES = {
+    "pdf": "application/pdf",
+    "docx": (
+        "application/vnd.openxmlformats-officedocument" ".wordprocessingml.document"
+    ),
+}
+
+_SCALAR_DRAFT_FIELDS = (
+    "headline",
+    "summary",
+    "city",
+    "country",
+    "experience_months",
+    "expected_salary_paise",
+    "job_status",
+)
+
+
+def _profile(request):
+    try:
+        return request.user.employee_profile
+    except EmployeeProfile.DoesNotExist as exc:
+        # RelatedObjectDoesNotExist (a subclass) raised when the reverse
+        # OneToOne row is missing.
+        raise NotFoundError("Employee profile not found") from exc
+
+
+def _sanitize_filename(raw_filename):
+    """Return the sanitized basename for an uploaded CV, or raise 400."""
+    basename = (raw_filename or "").replace("\\", "/").rsplit("/", 1)[-1].strip()
+    if not basename:
+        raise ValidationError(
+            "Filename is required.", fields={"filename": "Filename is required."}
+        )
+    if (
+        "/" in basename
+        or "\\" in basename
+        or '"' in basename
+        or ";" in basename
+        or any(ord(char) < 32 or ord(char) == 127 for char in basename)
+    ):
+        raise ValidationError(
+            "Filename is invalid.", fields={"filename": "Filename is invalid."}
+        )
+    if len(basename) > 255:
+        raise ValidationError(
+            "Filename is too long.", fields={"filename": "Filename is too long."}
+        )
+    return basename
+
+
+def _normalized_allowed_extensions(allowed_cv_types):
+    normalized = set()
+    for item in allowed_cv_types or []:
+        if not isinstance(item, str):
+            continue
+        value = item.strip().lower().lstrip(".")
+        if value:
+            normalized.add(value)
+    return normalized
+
+
+def _serializer_error_fields(errors):
+    fields = {}
+    for field, messages in errors.items():
+        if isinstance(messages, (list, tuple)):
+            fields[field] = [str(message) for message in messages]
+        else:
+            fields[field] = str(messages)
+    return fields
+
+
+class EmployeeProfileView(TwodotsAPIView):
+    permission_classes = [IsEmployee]
+
+    def get(self, request):
+        profile = _profile(request)
+        return Response(EmployeeProfileSerializer(profile).data)
+
+    def patch(self, request):
+        profile = _profile(request)
+        ser = EmployeeProfileSerializer(profile, data=request.data, partial=True)
+        ser.is_valid(raise_exception=True)
+        data = ser.validated_data
+        skills = data.pop("skills", None)
+        # Only recompute completion when the PATCH actually supplies writable
+        # profile data. A readonly-only patch (e.g. attempting to set
+        # completion_percent/confirmed_at/category_source) must not reset the
+        # stored completion_percent, since fields such as job_status carry a
+        # server default and are not user-filled.
+        dirty = bool(data)
+        for field, value in data.items():
+            if field not in ("skills",):
+                setattr(profile, field, value)
+        if skills is not None:
+            profile.skills.set(skills)
+            dirty = True
+        profile.save()
+        if dirty:
+            recompute_completion(profile.id)
+        record_audit(
+            actor=request.user,
+            action="profile.updated",
+            target_type="employee_profile",
+            target_id=profile.id,
+        )
+        return Response(EmployeeProfileSerializer(profile).data)
+
+
+class ExperienceListView(TwodotsAPIView):
+    permission_classes = [IsEmployee]
+
+    def get(self, request):
+        profile = _profile(request)
+        qs = profile.experiences.all()
+        return Response(ExperienceSerializer(qs, many=True).data)
+
+    def post(self, request):
+        profile = _profile(request)
+        ser = ExperienceSerializer(data=request.data)
+        ser.is_valid(raise_exception=True)
+        exp = Experience.objects.create(employee=profile, **ser.validated_data)
+        record_audit(
+            actor=request.user,
+            action="experience.created",
+            target_type="experience",
+            target_id=exp.id,
+        )
+        recompute_completion(profile.id)
+        return Response(ExperienceSerializer(exp).data, status=status.HTTP_201_CREATED)
+
+
+class ExperienceDetailView(TwodotsAPIView):
+    permission_classes = [IsEmployee]
+
+    def _get(self, request, pk):
+        profile = _profile(request)
+        try:
+            return profile.experiences.get(pk=pk)
+        except Experience.DoesNotExist:
+            raise NotFoundError("Experience not found")
+
+    def get(self, request, pk):
+        return Response(ExperienceSerializer(self._get(request, pk)).data)
+
+    def patch(self, request, pk):
+        exp = self._get(request, pk)
+        ser = ExperienceSerializer(exp, data=request.data, partial=True)
+        ser.is_valid(raise_exception=True)
+        for field, value in ser.validated_data.items():
+            setattr(exp, field, value)
+        exp.save()
+        recompute_completion(exp.employee_id)
+        record_audit(
+            actor=request.user,
+            action="experience.updated",
+            target_type="experience",
+            target_id=exp.id,
+        )
+        return Response(ExperienceSerializer(exp).data)
+
+    def delete(self, request, pk):
+        exp = self._get(request, pk)
+        employee_id = exp.employee_id
+        exp.delete()
+        record_audit(
+            actor=request.user,
+            action="experience.deleted",
+            target_type="experience",
+            target_id=pk,
+        )
+        recompute_completion(employee_id)
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class EducationListView(TwodotsAPIView):
+    permission_classes = [IsEmployee]
+
+    def get(self, request):
+        profile = _profile(request)
+        qs = profile.educations.all()
+        return Response(EducationSerializer(qs, many=True).data)
+
+    def post(self, request):
+        profile = _profile(request)
+        ser = EducationSerializer(data=request.data)
+        ser.is_valid(raise_exception=True)
+        edu = Education.objects.create(employee=profile, **ser.validated_data)
+        record_audit(
+            actor=request.user,
+            action="education.created",
+            target_type="education",
+            target_id=edu.id,
+        )
+        recompute_completion(profile.id)
+        return Response(EducationSerializer(edu).data, status=status.HTTP_201_CREATED)
+
+
+class EducationDetailView(TwodotsAPIView):
+    permission_classes = [IsEmployee]
+
+    def _get(self, request, pk):
+        profile = _profile(request)
+        try:
+            return profile.educations.get(pk=pk)
+        except Education.DoesNotExist:
+            raise NotFoundError("Education not found")
+
+    def get(self, request, pk):
+        return Response(EducationSerializer(self._get(request, pk)).data)
+
+    def patch(self, request, pk):
+        edu = self._get(request, pk)
+        ser = EducationSerializer(edu, data=request.data, partial=True)
+        ser.is_valid(raise_exception=True)
+        for field, value in ser.validated_data.items():
+            setattr(edu, field, value)
+        edu.save()
+        recompute_completion(edu.employee_id)
+        record_audit(
+            actor=request.user,
+            action="education.updated",
+            target_type="education",
+            target_id=edu.id,
+        )
+        return Response(EducationSerializer(edu).data)
+
+    def delete(self, request, pk):
+        edu = self._get(request, pk)
+        employee_id = edu.employee_id
+        edu.delete()
+        record_audit(
+            actor=request.user,
+            action="education.deleted",
+            target_type="education",
+            target_id=pk,
+        )
+        recompute_completion(employee_id)
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class CVUploadIntentView(TwodotsAPIView):
+    permission_classes = [IsEmployee]
+
+    def post(self, request):
+        ser = CVUploadIntentSerializer(data=request.data)
+        ser.is_valid(raise_exception=True)
+        data = ser.validated_data
+        filename = _sanitize_filename(data["filename"])
+        content_type = (data["content_type"] or "").strip().lower()
+        setting = PlatformSetting.objects.filter(pk=1).first()
+        if setting is None:
+            raise ValidationError("Platform settings not initialized.")
+        if data["size_bytes"] > setting.cv_max_size_bytes:
+            raise ValidationError(
+                "File too large.", fields={"size_bytes": "Exceeds max size."}
+            )
+        ext = filename.rsplit(".", 1)[-1].lower() if "." in filename else ""
+        if ext not in _normalized_allowed_extensions(setting.allowed_cv_types):
+            raise ValidationError(
+                "File type not allowed.", fields={"content_type": "Unsupported type."}
+            )
+        if _EXTENSION_MIME_TYPES.get(ext) != content_type:
+            raise ValidationError(
+                "Declared content type does not match file extension.",
+                fields={
+                    "content_type": "Declared content type does not match file extension."
+                },
+            )
+        profile = _profile(request)
+        intent_id = str(uuid.uuid4())
+        key = f"cv/{profile.id}/{intent_id}/{filename}"
+        presigned = generate_presigned_upload_url(
+            key=key, content_type=content_type, max_bytes=setting.cv_max_size_bytes
+        )
+        cache.set(
+            f"cv_intent:{intent_id}",
+            {
+                "employee_id": profile.id,
+                "key": key,
+                "filename": filename,
+                "content_type": content_type,
+                "size_bytes": data["size_bytes"],
+            },
+            timeout=INTENT_TTL,
+        )
+        return Response(
+            {
+                "intent_id": intent_id,
+                "url": presigned["url"],
+                "fields": presigned["fields"],
+            },
+            status=status.HTTP_201_CREATED,
+        )
+
+
+class CVConfirmUploadView(TwodotsAPIView):
+    permission_classes = [IsEmployee]
+
+    def post(self, request):
+        intent_id = request.data.get("intent_id")
+        if not intent_id:
+            raise ValidationError("intent_id required.")
+        cached = cache.get(f"cv_intent:{intent_id}")
+        if not cached:
+            raise ValidationError("Invalid or expired intent.")
+        profile = _profile(request)
+        if cached["employee_id"] != profile.id:
+            raise ValidationError("Intent does not belong to you.")
+        # Validate the stored object first, outside any DB transaction. On
+        # failure no CV row is created and the current CV is untouched.
+        validated = validate_uploaded_object(cached, intent_id=intent_id)
+        with transaction.atomic():
+            locked_profile = EmployeeProfile.objects.select_for_update().get(
+                pk=profile.id
+            )
+            last = locked_profile.cvs.order_by("-version").first()
+            next_version = (last.version + 1) if last else 1
+            locked_profile.cvs.filter(is_current=True).update(is_current=False)
+            cv = EmployeeCV.objects.create(
+                employee=locked_profile,
+                version=next_version,
+                s3_key=cached["key"],
+                original_filename=cached["filename"],
+                mime_type=validated["mime_type"],
+                size_bytes=validated["size_bytes"],
+                sha256=validated["sha256"],
+                is_current=True,
+                validated_at=timezone.now(),
+                extraction_status=EmployeeCV.ExtractionStatus.QUEUED,
+            )
+
+            def _post_commit(cv_id=cv.id, post_intent_id=intent_id):
+                cache.delete(f"cv_intent:{post_intent_id}")
+                from apps.employees.tasks import extract_cv
+
+                extract_cv.delay(cv_id)
+
+            transaction.on_commit(_post_commit)
+        record_audit(
+            actor=request.user,
+            action="cv.uploaded",
+            target_type="employee_cv",
+            target_id=cv.id,
+        )
+        return Response(EmployeeCVSerializer(cv).data, status=status.HTTP_201_CREATED)
+
+
+class CVListView(TwodotsAPIView):
+    permission_classes = [IsEmployee]
+
+    def get(self, request):
+        profile = _profile(request)
+        qs = profile.cvs.order_by("-version")
+        return Response(EmployeeCVSerializer(qs, many=True).data)
+
+
+class CVExtractionView(TwodotsAPIView):
+    permission_classes = [IsEmployee]
+
+    def get(self, request):
+        profile = _profile(request)
+        cv = profile.cvs.filter(is_current=True).first()
+        if not cv:
+            raise NotFoundError("No current CV.")
+        return Response(
+            {
+                "extracted_fields": cv.extracted_fields,
+                "suggested_category": cv.suggested_category_id,
+                "confidence": cv.confidence,
+                "ml_model_version": cv.ml_model_version,
+            }
+        )
+
+    def patch(self, request):
+        profile = _profile(request)
+        cv = profile.cvs.filter(is_current=True).first()
+        if not cv:
+            raise NotFoundError("No current CV.")
+        ser = CVExtractionSerializer(data=request.data, partial=True)
+        ser.is_valid(raise_exception=True)
+        data = ser.validated_data
+        if "extracted_fields" in data:
+            cv.extracted_fields = data["extracted_fields"]
+        if "suggested_category" in data:
+            cv.suggested_category = data["suggested_category"]
+        cv.save()
+        record_audit(
+            actor=request.user,
+            action="cv.extracted",
+            target_type="employee_cv",
+            target_id=cv.id,
+        )
+        return Response(
+            {
+                "extracted_fields": cv.extracted_fields,
+                "suggested_category": cv.suggested_category_id,
+                "confidence": cv.confidence,
+                "ml_model_version": cv.ml_model_version,
+            }
+        )
+
+
+class ProfileConfirmView(TwodotsAPIView):
+    permission_classes = [IsEmployee]
+
+    def post(self, request):
+        profile = _profile(request)
+        cv = profile.cvs.filter(is_current=True).first()
+        if not cv:
+            raise ValidationError("No current CV to confirm.")
+        if cv.extraction_status == EmployeeCV.ExtractionStatus.CONFIRMED:
+            raise ValidationError(
+                "Profile already confirmed.",
+                fields={"extraction_status": "Already confirmed."},
+            )
+        if cv.extraction_status != EmployeeCV.ExtractionStatus.EXTRACTED:
+            raise ValidationError(
+                "CV extraction has not completed.",
+                fields={
+                    "extraction_status": "Extraction must complete before confirmation."
+                },
+            )
+        ser = ProfileConfirmSerializer(data=request.data)
+        ser.is_valid(raise_exception=True)
+        # Distinguish absent (fall back to working suggestion) from
+        # present-null (explicit clear to UNCLASSIFIED, no fallback).
+        category_present = "category_id" in ser.validated_data
+        explicit_subcategory = ser.validated_data.get("category_id")
+        with transaction.atomic():
+            locked_profile = EmployeeProfile.objects.select_for_update().get(
+                pk=profile.id
+            )
+            locked_cv = EmployeeCV.objects.select_for_update().get(pk=cv.id)
+            if locked_cv.extraction_status == EmployeeCV.ExtractionStatus.CONFIRMED:
+                raise ValidationError(
+                    "Profile already confirmed.",
+                    fields={"extraction_status": "Already confirmed."},
+                )
+            if locked_cv.extraction_status != EmployeeCV.ExtractionStatus.EXTRACTED:
+                raise ValidationError(
+                    "CV extraction has not completed.",
+                    fields={
+                        "extraction_status": "Extraction must complete before confirmation."
+                    },
+                )
+
+            # Category resolution: an explicit active subcategory wins;
+            # present-null is an explicit clear (UNCLASSIFIED, never falls
+            # back to the working suggestion); absent key falls back to the
+            # working suggested subcategory, only if still active.
+            if category_present:
+                if explicit_subcategory is None:
+                    final_subcategory = None
+                else:
+                    # Recheck active under the lock: the instance validated
+                    # outside the transaction may have been deactivated.
+                    final_subcategory = Subcategory.objects.filter(
+                        pk=explicit_subcategory.pk, is_active=True
+                    ).first()
+                    if final_subcategory is None:
+                        raise ValidationError(
+                            "Selected category is no longer active.",
+                            fields={
+                                "category_id": "Selected category is no longer active."
+                            },
+                        )
+            elif locked_cv.suggested_category_id:
+                final_subcategory = Subcategory.objects.filter(
+                    pk=locked_cv.suggested_category_id, is_active=True
+                ).first()
+            else:
+                final_subcategory = None
+
+            # Provenance is judged against the immutable ML snapshot, not
+            # the employee-editable suggested_category.
+            snapshot_id = locked_cv.ml_suggested_category_id
+            if final_subcategory is None:
+                source = EmployeeProfile.CategorySource.UNCLASSIFIED
+            elif snapshot_id is not None and final_subcategory.pk == snapshot_id:
+                source = EmployeeProfile.CategorySource.ML_SUGGESTED
+            else:
+                source = EmployeeProfile.CategorySource.EMPLOYEE_OVERRIDE
+
+            fields = locked_cv.extracted_fields or {}
+            if not isinstance(fields, dict):
+                raise ValidationError(
+                    "Extracted fields are invalid.",
+                    fields={"extracted_fields": "Extracted fields must be an object."},
+                )
+            candidates = {
+                key: fields[key]
+                for key in _SCALAR_DRAFT_FIELDS
+                if key in fields and fields[key] is not None and fields[key] != ""
+            }
+            draft_ser = EmployeeProfileSerializer(
+                locked_profile, data=candidates, partial=True
+            )
+            if not draft_ser.is_valid():
+                raise ValidationError(
+                    "Extracted profile fields are invalid.",
+                    fields=_serializer_error_fields(draft_ser.errors),
+                )
+
+            for key, value in draft_ser.validated_data.items():
+                setattr(locked_profile, key, value)
+
+            if final_subcategory is None:
+                locked_profile.subcategory = None
+                locked_profile.category = None
+            else:
+                locked_profile.subcategory = final_subcategory
+                locked_profile.category = final_subcategory.category
+            locked_profile.category_source = source
+            locked_profile.category_confidence = (
+                locked_cv.confidence
+                if source == EmployeeProfile.CategorySource.ML_SUGGESTED
+                else None
+            )
+            locked_profile.ml_model_version = (
+                locked_cv.ml_model_version
+                if source == EmployeeProfile.CategorySource.ML_SUGGESTED
+                else None
+            )
+            locked_profile.category_assigned_at = (
+                timezone.now() if final_subcategory is not None else None
+            )
+            locked_profile.confirmed_at = timezone.now()
+            locked_profile.confirmed_by = request.user
+            locked_profile.save()
+
+            # Draft skills: match active catalog skills only; never create
+            # catalog Skill rows, and silently skip unknown entries.
+            raw_skills = fields.get("skills")
+            if isinstance(raw_skills, list):
+                for entry in raw_skills:
+                    if isinstance(entry, bool):
+                        continue
+                    if isinstance(entry, str):
+                        if not entry.strip():
+                            continue
+                        skill = (
+                            Skill.objects.filter(is_active=True, name__iexact=entry)
+                            .order_by("pk")
+                            .first()
+                        )
+                    elif isinstance(entry, int):
+                        skill = Skill.objects.filter(is_active=True, pk=entry).first()
+                    else:
+                        continue
+                    if skill is None:
+                        continue
+                    employee_skill, created = EmployeeSkill.objects.get_or_create(
+                        employee=locked_profile,
+                        skill=skill,
+                        defaults={
+                            "source": EmployeeSkill.Source.ML,
+                            "confirmed": True,
+                        },
+                    )
+                    if not created and not employee_skill.confirmed:
+                        employee_skill.confirmed = True
+                        employee_skill.save(update_fields=["confirmed", "updated_at"])
+
+            # Draft experience/education rows: each entry must validate,
+            # otherwise the whole confirmation rolls back.
+            for section, serializer_class, model in (
+                ("experience", ExperienceSerializer, Experience),
+                ("education", EducationSerializer, Education),
+            ):
+                raw_entries = fields.get(section)
+                if raw_entries is None:
+                    continue
+                if not isinstance(raw_entries, list):
+                    raise ValidationError(
+                        "Extracted profile fields are invalid.",
+                        fields={section: "Must be a list."},
+                    )
+                for entry in raw_entries:
+                    if not isinstance(entry, dict):
+                        raise ValidationError(
+                            "Extracted profile fields are invalid.",
+                            fields={section: "Each entry must be an object."},
+                        )
+                    entry_data = {k: v for k, v in entry.items() if k != "id"}
+                    entry_ser = serializer_class(data=entry_data)
+                    if not entry_ser.is_valid():
+                        raise ValidationError(
+                            "Extracted profile fields are invalid.",
+                            fields=_serializer_error_fields(entry_ser.errors),
+                        )
+                    model.objects.create(
+                        employee=locked_profile, **entry_ser.validated_data
+                    )
+
+            locked_cv.extraction_status = EmployeeCV.ExtractionStatus.CONFIRMED
+            locked_cv.save(update_fields=["extraction_status"])
+            profile = locked_profile
+        # Post-commit only: the confirm is already committed, so a failure
+        # here must not 500 the response. Log IDs only and still return the
+        # confirmed profile.
+        try:
+            recompute_completion(profile.id)
+        except Exception:
+            logger.warning(
+                "ProfileConfirmView: recompute_completion failed for profile %s",
+                profile.id,
+            )
+        try:
+            profile.refresh_from_db()
+        except Exception:
+            logger.warning(
+                "ProfileConfirmView: refresh failed for profile %s", profile.id
+            )
+        try:
+            record_audit(
+                actor=request.user,
+                action="profile.confirmed",
+                target_type="employee_profile",
+                target_id=profile.id,
+            )
+        except Exception:
+            logger.warning(
+                "ProfileConfirmView: audit failed for profile %s", profile.id
+            )
+        return Response(EmployeeProfileSerializer(profile).data)
+
+
+class EmployeeDashboardView(TwodotsAPIView):
+    permission_classes = [IsEmployee]
+
+    def get(self, request):
+        profile = _profile(request)
+        cv = profile.cvs.filter(is_current=True).first()
+
+        # profile_status and next_step are driven by confirmation state, not by
+        # the completion percentage. An unconfirmed profile is a "draft" whose
+        # next step is to confirm; a confirmed profile is "confirmed" and done.
+        if profile.confirmed_at:
+            profile_status = "confirmed"
+            next_step = "complete"
+        else:
+            profile_status = "draft"
+            next_step = "confirm_profile"
+
+        if not cv:
+            cv_status = "none"
+        elif cv.extraction_status == EmployeeCV.ExtractionStatus.FAILED:
+            cv_status = "failed"
+        else:
+            cv_status = cv.extraction_status
+
+        payload = {
+            "completion_percent": profile.completion_percent,
+            "profile_status": profile_status,
+            "next_step": next_step,
+            "cv_status": cv_status,
+            "cv_version": cv.version if cv else None,
+            "cv_extraction_status": cv.extraction_status if cv else None,
+        }
+        return Response(EmployeeDashboardSerializer(payload).data)
+
+
+class VisibilityView(TwodotsAPIView):
+    permission_classes = [IsEmployee]
+
+    def patch(self, request):
+        profile = _profile(request)
+        ser = VisibilitySerializer(data=request.data)
+        ser.is_valid(raise_exception=True)
+        profile.visibility = ser.validated_data["visibility"]
+        profile.save(update_fields=["visibility"])
+        record_audit(
+            actor=request.user,
+            action="profile.updated",
+            target_type="employee_profile",
+            target_id=profile.id,
+            metadata={"visibility": profile.visibility},
+        )
+        return Response({"visibility": profile.visibility})

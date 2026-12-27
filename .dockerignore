@@ -1,0 +1,45 @@
+# Environment / secrets
+.env
+.env.*
+
+# Git
+.git
+
+# Python
+__pycache__
+*.pyc
+*.pyo
+
+# Node / build outputs
+node_modules
+dist
+build
+
+# Database / artifacts
+*.sqlite3
+media
+staticfiles
+
+# Caches / coverage
+.pytest_cache
+.ruff_cache
+.mypy_cache
+.coverage
+htmlcov
+
+# Logs
+*.log
+
+# Infrastructure / project files (do not ship into the image)
+Dockerfile
+docker-compose*.yml
+.gitignore
+AGENTS.md
+
+# Documentation, tests and generated outputs
+docs/
+server/tests/
+client/tests/
+playwright-mcp/
+graphify-out/
+invoice.html

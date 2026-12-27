@@ -69,11 +69,11 @@ export default function RegisterWizard(props: RegisterWizardProps) {
     setErrs({}); setSummary([]); setLoading(true);
     try {
       await ensureCsrf();
-      const res = await api<{ error?: { code?: string }; user?: unknown }>(endpoint, {
+      const res = await api<{ code?: string; user?: unknown }>(endpoint, {
         method: "POST",
         body: JSON.stringify({ ...form, email: form.email.trim() }),
       });
-      if (res?.error?.code === "E202") {
+      if (res?.code === "E202") {
         setInfo("If an account exists for this email, you'll receive next steps.");
         return;
       }

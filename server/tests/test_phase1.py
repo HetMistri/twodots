@@ -148,7 +148,7 @@ def test_login_success_and_failure(api):
         format="json",
     )
     assert bad.status_code == 401
-    assert bad.data["error"]["code"] == "E201"
+    assert bad.data["code"] == "E201"
 
 
 @pytest.mark.django_db
@@ -233,7 +233,7 @@ def test_password_reset_invalid_otp(api):
         format="json",
     )
     assert resp.status_code == 400
-    assert resp.data["error"]["code"] == "validation_error"
+    assert resp.data["code"] == "validation_error"
 
 
 @pytest.mark.django_db
@@ -312,7 +312,7 @@ def test_reserved_codename_rejected(superadmin_client):
         format="json",
     )
     assert resp.status_code == 400
-    assert "codenames" in (resp.data.get("error", {}).get("fields") or {})
+    assert "codenames" in (resp.data.get("fields") or {})
 
 
 @pytest.mark.django_db
@@ -326,7 +326,7 @@ def test_permission_group_requires_permission(api):
     api.force_authenticate(user=u)
     resp = api.get("/api/v1/admin/groups")
     assert resp.status_code == 403
-    assert resp.data["error"]["code"] == "E301"
+    assert resp.data["code"] == "E301"
 
 
 @pytest.mark.django_db
@@ -403,7 +403,7 @@ def test_audit_log_view_requires_permission(api):
     api.force_authenticate(user=u)
     resp = api.get("/api/v1/admin/audit-logs")
     assert resp.status_code == 403
-    assert resp.data["error"]["code"] == "E301"
+    assert resp.data["code"] == "E301"
 
 
 @pytest.mark.django_db
@@ -431,8 +431,7 @@ def test_catalogue_matches_architecture():
 def test_invalid_registration_fields(api):
     resp = api.post("/api/v1/auth/register/employee", {"email": "bad"}, format="json")
     assert resp.status_code == 400
-    assert "error" in resp.data
-    assert "fields" in resp.data["error"]
+    assert "fields" in resp.data
 
 
 # --- Phase 1: 6-digit email OTP verification ---------------------------------
@@ -509,7 +508,7 @@ def test_login_blocked_until_email_verified(api):
         format="json",
     )
     assert resp.status_code == 401
-    assert resp.data["error"]["code"] == "E201"
+    assert resp.data["code"] == "E201"
 
 
 @pytest.mark.django_db
@@ -537,7 +536,7 @@ def test_email_otp_enumeration_safe(api):
         format="json",
     )
     assert resp.status_code == 400
-    assert resp.data["error"]["code"] == "validation_error"
+    assert resp.data["code"] == "validation_error"
 
     # Wrong OTP on email with an existing OTP → same generic 400 body
     u = User.objects.create_user(
@@ -819,7 +818,7 @@ def test_subadmin_invite_verify_wrong_otp(superadmin_client, superadmin):
         format="json",
     )
     assert resp.status_code == 400
-    assert resp.data["error"]["code"] == "validation_error"
+    assert resp.data["code"] == "validation_error"
 
 
 @pytest.mark.django_db
@@ -1222,7 +1221,7 @@ def test_user_groups_requires_permission(api):
         format="json",
     )
     assert resp.status_code == 403
-    assert resp.data["error"]["code"] == "E301"
+    assert resp.data["code"] == "E301"
 
 
 @pytest.mark.django_db
@@ -1303,7 +1302,7 @@ def test_user_permissions_rejects_non_catalogue(superadmin_client):
         format="json",
     )
     assert resp.status_code == 400, resp.data
-    assert "not in catalogue" in resp.data["error"]["message"]
+    assert "not in catalogue" in resp.data["message"]
 
 
 @pytest.mark.django_db
@@ -1328,7 +1327,7 @@ def test_user_permissions_requires_permission(api):
         format="json",
     )
     assert resp.status_code == 403
-    assert resp.data["error"]["code"] == "E301"
+    assert resp.data["code"] == "E301"
 
 
 @pytest.mark.django_db
@@ -1394,7 +1393,7 @@ def test_user_activity_requires_permission(api):
     client.force_authenticate(user=caller)
     resp = client.get("/api/v1/admin/users/1/activity")
     assert resp.status_code == 403
-    assert resp.data["error"]["code"] == "E301"
+    assert resp.data["code"] == "E301"
 
 
 @pytest.mark.django_db
@@ -1637,7 +1636,7 @@ def test_permission_group_subset_denied_for_non_superadmin(subadmin_factory):
         format="json",
     )
     assert denied.status_code == 403, denied.data
-    assert denied.data["error"]["code"] == "permission_denied"
+    assert denied.data["code"] == "permission_denied"
     from django.contrib.auth.models import Group
 
     assert not Group.objects.filter(name="Escalation").exists()
@@ -1666,7 +1665,7 @@ def test_permission_group_update_subset_denied_and_perms_unchanged(subadmin_fact
         format="json",
     )
     assert resp.status_code == 403, resp.data
-    assert resp.data["error"]["code"] == "permission_denied"
+    assert resp.data["code"] == "permission_denied"
     group.refresh_from_db()
     assert set(group.permissions.values_list("codename", flat=True)) == {"view_users"}
     assert (
@@ -1687,7 +1686,7 @@ def test_permission_group_unknown_codename_is_400(superadmin_client):
         format="json",
     )
     assert resp.status_code == 400, resp.data
-    assert "codenames" in (resp.data.get("error", {}).get("fields") or {})
+    assert "codenames" in (resp.data.get("fields") or {})
     assert not Group.objects.filter(name="BadCodename").exists()
 
 
@@ -1797,7 +1796,7 @@ def test_permission_group_rename_only_denied_when_actor_lacks_current_permission
         format="json",
     )
     assert resp.status_code == 403, resp.data
-    assert resp.data["error"]["code"] == "permission_denied"
+    assert resp.data["code"] == "permission_denied"
 
     group.refresh_from_db()
     assert group.name == "RenameProtected"
@@ -1822,7 +1821,7 @@ def test_permission_group_destroy_denied_when_actor_lacks_current_permission(
 
     resp = actor_client.delete(f"/api/v1/admin/groups/{group.id}")
     assert resp.status_code == 403, resp.data
-    assert resp.data["error"]["code"] == "permission_denied"
+    assert resp.data["code"] == "permission_denied"
 
     assert Group.objects.filter(pk=group.id).exists()
     group.refresh_from_db()

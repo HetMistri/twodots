@@ -38,12 +38,16 @@ def superadmin_client(superadmin):
 
 @pytest.fixture
 def employee(db):
-    return User.objects.create_user(
+    from apps.employees.models import EmployeeProfile
+
+    u = User.objects.create_user(
         email="phase2-employee@twodots.test",
         password=PASSWORD,
         full_name="Phase 2 Employee",
         role="employee",
     )
+    EmployeeProfile.objects.create(user=u)
+    return u
 
 
 @pytest.fixture
