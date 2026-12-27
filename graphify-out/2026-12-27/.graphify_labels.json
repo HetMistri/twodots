@@ -1,6 +1,5 @@
 {
   "0": "Client Package Dependencies",
-  "1": "django_db",
   "7": "NPM Scripts",
   "8": "Twodots — Design Suggestions (SaaS Alignment)",
   "10": "storage.py",
@@ -41,7 +40,6 @@
   "50": "init.sql",
   "51": "Development dependencies",
   "52": "tests/__init__.py",
-  "55": "employees/__init__.py",
   "56": "employees/migrations/__init__.py",
   "57": "employers/__init__.py",
   "58": "employers/migrations/__init__.py",

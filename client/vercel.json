@@ -3,11 +3,11 @@
   "rewrites": [
     {
       "source": "/api/:path*",
-      "destination": "https://api-origin.twodots.com/api/:path*"
+      "destination": "https://api.twodots.com/api/:path*"
     },
     {
       "source": "/healthz",
-      "destination": "https://api-origin.twodots.com/healthz"
+      "destination": "https://api.twodots.com/healthz"
     },
     {
       "source": "/(.*)",

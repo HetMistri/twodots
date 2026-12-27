@@ -206,34 +206,32 @@ def test_checkout_idempotency_key_41_chars_view_level_rejected(monkeypatch):
 
 @pytest.mark.django_db
 def test_razorpay_order_payload_includes_notes_and_receipt(monkeypatch):
-    """_create_razorpay_order payload includes notes, receipt, amount, currency."""
+    """_create_razorpay_order payload includes notes, receipt, amount, currency.
+
+    Patches only the Razorpay client (``razorpay.Client.order.create``) and
+    calls the REAL ``_create_razorpay_order`` -- not a test-local
+    reimplementation -- so the assertion exercises the actual payload builder.
+    """
     captured = {}
 
-    def capturing_create_order(amount_paise, idempotency_key):
-        payload = {
-            "amount": int(amount_paise),
-            "currency": "INR",
-            "receipt": idempotency_key,
-            "notes": {
-                "idempotency_key": idempotency_key,
-                "source": "twodots_checkout",
-            },
-        }
-        captured["last_payload"] = payload
-        return {"id": "mock_order_id"}
+    class FakeOrderResource:
+        def create(self, data):
+            captured["payload"] = data
+            return {"id": "mock_order_id"}
 
-    monkeypatch.setattr("apps.employees.views._create_razorpay_order", capturing_create_order)
+    class FakeRazorpayClient:
+        def __init__(self, auth):
+            self.order = FakeOrderResource()
 
-    employer = _make_employer()
-    client = _employer_client(employer)
-    employee = _discoverable_employee(price_paise=50000)
-    _make_cart(employer, [(employee, 50000)])
+    monkeypatch.setattr("apps.employees.views.razorpay.Client", FakeRazorpayClient)
 
-    resp = client.post(CHECKOUT, {"idempotency_key": "key-notes"}, format="json")
-    assert resp.status_code == status.HTTP_201_CREATED, resp.data
+    from apps.employees.views import _create_razorpay_order
 
-    payload = captured.get("last_payload")
-    assert payload is not None, "Payload was not captured by monkeypatch"
+    result = _create_razorpay_order(50000, "key-notes")
+    assert result == {"id": "mock_order_id"}
+
+    payload = captured.get("payload")
+    assert payload is not None, "Razorpay client.order.create was not invoked"
 
     assert payload["amount"] == 50000, f"Expected 50000, got {payload['amount']}"
     assert payload["currency"] == "INR", f"Expected INR, got {payload['currency']}"

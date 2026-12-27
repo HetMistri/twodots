@@ -268,15 +268,16 @@ class Order(TimeStampedModel):
     """A Razorpay-backed order for an employer's candidate-profile cart.
 
     One cart (employer + cart contents) maps to exactly one order, enforced
-    by the unique, indexed ``idempotency_key``. Monetary values are integer
-    paise (INR only).
+    by the composite unique constraint on (employer, idempotency_key).
+    Monetary values are integer paise (INR only).
     """
 
     class Status(models.TextChoices):
-        CREATED = "created", "Created"
+        PENDING_PAYMENT = "pending_payment", "Pending Payment"
         PAID = "paid", "Paid"
         FAILED = "failed", "Failed"
         CANCELLED = "cancelled", "Cancelled"
+        REFUNDED = "refunded", "Refunded"
 
     employer = models.ForeignKey(
         settings.AUTH_USER_MODEL,
@@ -284,14 +285,14 @@ class Order(TimeStampedModel):
         related_name="orders",
         limit_choices_to={"role": "employer"},
     )
-    idempotency_key = models.CharField(max_length=255, unique=True)
+    idempotency_key = models.CharField(max_length=255)
     cart_contents_hash = models.CharField(max_length=64)
     total_paise = models.PositiveBigIntegerField()
     currency = models.CharField(max_length=3, default="INR")
     status = models.CharField(
         max_length=20,
         choices=Status.choices,
-        default=Status.CREATED,
+        default=Status.PENDING_PAYMENT,
     )
     razorpay_order_id = models.CharField(max_length=100, blank=True, null=True)
     razorpay_payment_id = models.CharField(max_length=100, blank=True, null=True)
@@ -302,6 +303,12 @@ class Order(TimeStampedModel):
             models.Index(
                 fields=["employer", "-created_at"],
                 name="employees_order_employer_idx",
+            ),
+        ]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["employer", "idempotency_key"],
+                name="uniq_employer_idempotency_key",
             ),
         ]
 

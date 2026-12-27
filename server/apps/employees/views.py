@@ -861,7 +861,7 @@ class OrderCheckoutView(TwodotsAPIView):
                     cart_contents_hash=cart_contents_hash,
                     total_paise=total_paise,
                     currency="INR",
-                    status=Order.Status.CREATED,
+                    status=Order.Status.PENDING_PAYMENT,
                     razorpay_order_id=razorpay_order["id"],
                 )
             except IntegrityError:

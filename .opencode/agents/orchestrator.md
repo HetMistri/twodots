@@ -1401,6 +1401,9 @@ BLOCKERS:
 
 HANDOFF:
 - Required next actions.
+
+SKILLS:
+- Used skills
 ```
 
 An implementation report does not establish correctness by itself.
@@ -1819,7 +1822,7 @@ If a tool or skill has a mandatory prerequisite, ensure it is followed before th
 
 Every STANDARD, COMPLEX, and CRITICAL delegation MUST have an explicit task contract.
 
-TRIVIAL tasks may use a shorter version, but objective, scope, and ownership must remain clear.
+TRIVIAL tasks may use a shorter version, but objective, scope, and ownership must remain clear. The task must always include/mention relevant skills which the agent must use.
 
 ```yaml
 task:
@@ -1846,7 +1849,7 @@ task:
     - existing conventions
 
   skills:
-    - applicable-skill-id
+    - applicable-skills
 
   scope:
     allowed_files:
@@ -1906,6 +1909,7 @@ A task contract must be sufficiently specific that the assigned agent can unders
 - What must remain unchanged.
 - How completion will be evaluated.
 - What evidence it must provide.
+- Always list skills relevant to the task and the agent
 
 Avoid vague assignments such as:
 

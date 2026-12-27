@@ -19,6 +19,8 @@ import razorpay
 from django.conf import settings
 from django.db import transaction
 from django.utils import timezone
+from razorpay.errors import BadRequestError, GatewayError, ServerError
+from requests.exceptions import RequestException
 
 from apps.core.audit import record_audit
 from apps.core.exceptions import NotFoundError, TwodotsError
@@ -91,6 +93,89 @@ def verify_webhook_signature(*, raw_body, signature):
     return True
 
 
+def _fetch_razorpay_payment(*, payment_id):
+    """Fetch a Razorpay payment server-side (defense in depth).
+
+    The Razorpay API is the source of truth for a payment's amount, currency,
+    order association and status. This is called *before* fulfillment and
+    **fails closed**: any Razorpay API or network error aborts fulfillment
+    with a 502 so no entitlement is granted on an unverified payment.
+
+    ``requests`` transport errors (timeout, connection refused, DNS, ...) and
+    Razorpay API errors (4xx/5xx) are converted into a controlled
+    :class:`TwodotsError`; unexpected exceptions propagate so they surface
+    rather than being silently swallowed.
+    """
+    try:
+        return _razorpay_client().payment.fetch(payment_id)
+    except (BadRequestError, GatewayError, ServerError, RequestException) as exc:
+        logger.warning(
+            "razorpay payment fetch failed for %s: %s",
+            payment_id,
+            exc,
+            exc_info=True,
+        )
+        raise TwodotsError(
+            message="payment_fetch_failed",
+            code="payment_fetch_failed",
+            status_code=502,
+        ) from exc
+
+
+def _verify_razorpay_payment(*, razorpay_payment, order):
+    """Verify a server-fetched Razorpay payment against the local order.
+
+    Fail closed: amount must equal ``order.total_paise`` (integer paise), the
+    currency must be INR, the Razorpay order_id must match the local order's
+    razorpay_order_id, and the payment status must be a terminal success
+    status (captured/authorized; see OQ-026 for capture-mode policy).
+    Raises :class:`TwodotsError` (HTTP 400) on any mismatch.
+    """
+    amount = razorpay_payment.get("amount")
+    currency = razorpay_payment.get("currency")
+    razorpay_order_id = razorpay_payment.get("order_id")
+    status = razorpay_payment.get("status")
+
+    if amount is None:
+        raise TwodotsError(
+            message="payment_amount_missing",
+            code="payment_amount_missing",
+            status_code=400,
+        )
+    try:
+        amount_paise = int(amount)
+    except (TypeError, ValueError) as exc:
+        raise TwodotsError(
+            message="payment_amount_invalid",
+            code="payment_amount_invalid",
+            status_code=400,
+        ) from exc
+    if amount_paise != order.total_paise:
+        raise TwodotsError(
+            message="payment_amount_mismatch",
+            code="payment_amount_mismatch",
+            status_code=400,
+        )
+    if currency != "INR":
+        raise TwodotsError(
+            message="payment_currency_mismatch",
+            code="payment_currency_mismatch",
+            status_code=400,
+        )
+    if order.razorpay_order_id and razorpay_order_id != order.razorpay_order_id:
+        raise TwodotsError(
+            message="payment_order_mismatch",
+            code="payment_order_mismatch",
+            status_code=400,
+        )
+    if status not in ("captured", "authorized"):
+        raise TwodotsError(
+            message="payment_not_terminal",
+            code="payment_not_terminal",
+            status_code=400,
+        )
+
+
 def record_webhook_event(*, event_id, event_type, raw_body, signature_verified_at=None):
     """Record a verified Razorpay webhook event idempotently.
 
@@ -104,6 +189,9 @@ def record_webhook_event(*, event_id, event_type, raw_body, signature_verified_a
     defaults = {
         "event_type": event_type,
         "payload_hash": payload_hash,
+        # A freshly recorded event is "received"; the handler promotes it to
+        # "processed" only after successful handling, or to "failed" on error.
+        "processing_status": "received",
     }
     if signature_verified_at is not None:
         defaults["signature_verified_at"] = signature_verified_at
@@ -179,10 +267,13 @@ def confirm_payment(*, order, razorpay_payment_id, razorpay_signature):
     Locks the Order row with ``select_for_update``. Idempotent: if the order is
     already PAID, returns the existing Payment without changes.
 
-    Verifies the order's amount/currency association (total_paise must be
-    positive and currency must be INR), creates a confirmed Payment record,
-    marks the Order PAID, creates PurchaseEntitlements for each unpaid
-    OrderItem, and records audit events.
+    Defense in depth (F8): before fulfillment, the payment is fetched
+    server-side from Razorpay and its amount, currency, order association and
+    status are verified against the local order. Any Razorpay API or network
+    failure fails closed (no fulfillment). Verifies the order's amount/currency
+    association (total_paise must be positive and currency must be INR), creates
+    a confirmed Payment record, marks the Order PAID, creates
+    PurchaseEntitlements for each unpaid OrderItem, and records audit events.
 
     Returns the Payment.
     """
@@ -197,6 +288,27 @@ def confirm_payment(*, order, razorpay_payment_id, razorpay_signature):
         },
     )
 
+    # Validate order-level amount/currency BEFORE calling Razorpay. The passed-in
+    # order's currency/total_paise are server-set and immutable, so this is safe
+    # without a lock. This ensures invalid orders fail fast (400) without a
+    # Razorpay fetch/network call.
+    if order.currency != "INR":
+        raise TwodotsError(
+            message="unsupported_currency",
+            code="unsupported_currency",
+            status_code=400,
+        )
+    if not order.total_paise or order.total_paise <= 0:
+        raise TwodotsError(
+            message="invalid_amount",
+            code="invalid_amount",
+            status_code=400,
+        )
+
+    # F8: server-side Razorpay payment fetch (fail closed). Performed outside
+    # the transaction so a Razorpay outage never holds a database row lock.
+    razorpay_payment = _fetch_razorpay_payment(payment_id=razorpay_payment_id)
+
     with transaction.atomic():
         order = Order.objects.select_for_update().filter(pk=order.pk).first()
         if order is None:
@@ -206,7 +318,9 @@ def confirm_payment(*, order, razorpay_payment_id, razorpay_signature):
             # Idempotent replay: return the current payment without changes.
             return order.payment
 
-        # Verify amount/currency/order association.
+        # Re-validate amount/currency against the locked order (defense in depth;
+        # the values are immutable server-side, so this mirrors the pre-fetch
+        # check under the row lock).
         if order.currency != "INR":
             raise TwodotsError(
                 message="unsupported_currency",
@@ -220,13 +334,19 @@ def confirm_payment(*, order, razorpay_payment_id, razorpay_signature):
                 status_code=400,
             )
 
+        # F8: verify the server-fetched Razorpay payment against the locked
+        # order (amount, currency, order_id, terminal status).
+        _verify_razorpay_payment(razorpay_payment=razorpay_payment, order=order)
+
+        razorpay_status = razorpay_payment.get("status") or Payment.Status.AUTHORIZED
+
         payment = Payment.objects.create(
             order=order,
             razorpay_payment_id=razorpay_payment_id,
             razorpay_signature=razorpay_signature,
             amount_paise=order.total_paise,
             currency="INR",
-            status="confirmed",
+            status=razorpay_status,
             verified_at=timezone.now(),
         )
 
@@ -253,13 +373,22 @@ def confirm_payment(*, order, razorpay_payment_id, razorpay_signature):
     return payment
 
 
-def handle_webhook_event(*, event_id, event_type, payload):
+def handle_webhook_event(*, event_id, event_type, payload, webhook_event=None):
     """Process a verified webhook event idempotently.
 
     Parses the payload, extracts the Razorpay order/payment ids, finds the
     Order by ``razorpay_order_id``, and fulfills or fails it based on the
     event type. Duplicate events for an already-PAID order are ignored
-    (BR-PAY-005).
+    (BR-PAY-005); late failure events never regress a PAID order.
+
+    The whole handling runs inside a single ``transaction.atomic()`` block and
+    ``select_for_update`` is taken *inside* that block (F9), so the row lock is
+    held only for the duration of the state change. On successful handling the
+    passed ``webhook_event`` is promoted to ``processing_status='processed'``;
+    on any failure an exception is raised so the caller (the webhook view) can
+    record ``'failed'`` and return a non-2xx status for Razorpay retry (F7).
+    Failure payments use ``get_or_create`` so repeat failure webhooks are
+    idempotent and never raise ``IntegrityError`` (F10).
     """
     try:
         payload_data = payload if isinstance(payload, dict) else json.loads(payload)
@@ -285,102 +414,129 @@ def handle_webhook_event(*, event_id, event_type, payload):
             status_code=400,
         )
 
-    try:
-        order = Order.objects.select_for_update().get(razorpay_order_id=order_id)
-    except Order.DoesNotExist as exc:
-        raise NotFoundError("Order not found for razorpay order id.") from exc
+    result = None
+    with transaction.atomic():
+        # F9: select_for_update is taken inside the atomic block.
+        try:
+            order = Order.objects.select_for_update().get(razorpay_order_id=order_id)
+        except Order.DoesNotExist as exc:
+            raise NotFoundError("Order not found for razorpay order id.") from exc
 
-    # Duplicate event safety: an already-PAID order means fulfillment happened.
-    if order.status == Order.Status.PAID:
-        return order.payment
+        # Duplicate event safety: an already-PAID order means fulfillment
+        # already happened (BR-PAY-005). Do not regress on late events.
+        if order.status == Order.Status.PAID:
+            result = order.payment
 
-    if _is_success_event(event_type, payload_data):
-        with transaction.atomic():
-            order = Order.objects.select_for_update().filter(pk=order.pk).first()
-            if order is None:
-                raise NotFoundError("Order not found.")
+        elif _is_success_event(event_type, payload_data):
             if order.status in (Order.Status.PAID, Order.Status.FAILED):
-                return order.payment
+                result = order.payment
+            else:
+                if not order.total_paise or order.total_paise <= 0:
+                    raise TwodotsError(
+                        message="invalid_amount",
+                        code="invalid_amount",
+                        status_code=400,
+                    )
 
-            if not order.total_paise or order.total_paise <= 0:
-                raise TwodotsError(
-                    message="invalid_amount",
-                    code="invalid_amount",
-                    status_code=400,
+                payment = Payment.objects.create(
+                    order=order,
+                    razorpay_payment_id=payment_id,
+                    razorpay_signature="",
+                    amount_paise=order.total_paise,
+                    currency="INR",
+                    status="confirmed",
+                    verified_at=timezone.now(),
                 )
 
-            payment = Payment.objects.create(
-                order=order,
-                razorpay_payment_id=payment_id,
-                razorpay_signature="",
-                amount_paise=order.total_paise,
-                currency="INR",
-                status="confirmed",
-                verified_at=timezone.now(),
-            )
-
-            order.status = Order.Status.PAID
-            order.razorpay_payment_id = payment_id
-            order.save(update_fields=["status", "razorpay_payment_id", "updated_at"])
-
-            _create_entitlements_for_order(
-                employer=order.employer, order=order, payment=payment
-            )
-
-            record_audit(
-                actor=order.employer,
-                action="payment.confirmed",
-                target_type="payment",
-                target_id=payment.id,
-                metadata={
-                    "order_id": order.id,
-                    "amount_paise": order.total_paise,
-                    "currency": order.currency,
-                    "source": "webhook",
-                    "event_type": event_type,
-                },
-            )
-        return payment
-
-    if _is_failure_event(event_type, payload_data):
-        with transaction.atomic():
-            order = Order.objects.select_for_update().filter(pk=order.pk).first()
-            if order is None:
-                raise NotFoundError("Order not found.")
-            if order.status in (Order.Status.PAID, Order.Status.FAILED):
-                return order.payment
-
-            order.status = Order.Status.FAILED
-            if payment_id:
+                order.status = Order.Status.PAID
                 order.razorpay_payment_id = payment_id
-            order.save(update_fields=["status", "razorpay_payment_id", "updated_at"])
+                order.save(
+                    update_fields=["status", "razorpay_payment_id", "updated_at"]
+                )
 
-            Payment.objects.create(
-                order=order,
-                razorpay_payment_id=payment_id,
-                razorpay_signature="",
-                amount_paise=order.total_paise,
-                currency="INR",
-                status="failed",
-                verified_at=timezone.now(),
-            )
+                _create_entitlements_for_order(
+                    employer=order.employer, order=order, payment=payment
+                )
 
-            record_audit(
-                actor=order.employer,
-                action="payment.failed",
-                target_type="order",
-                target_id=order.id,
-                metadata={
-                    "payment_id": payment_id,
-                    "event_type": event_type,
-                    "source": "webhook",
-                },
-            )
-        return order.payment
+                record_audit(
+                    actor=order.employer,
+                    action="payment.confirmed",
+                    target_type="payment",
+                    target_id=payment.id,
+                    metadata={
+                        "order_id": order.id,
+                        "amount_paise": order.total_paise,
+                        "currency": order.currency,
+                        "source": "webhook",
+                        "event_type": event_type,
+                    },
+                )
+                result = payment
 
-    # Unknown event type: acknowledge but do not change state.
-    logger.warning("unhandled razorpay webhook event type: %s", event_type)
-    return None
+        elif _is_failure_event(event_type, payload_data):
+            if order.status == Order.Status.FAILED:
+                # Idempotent replay: return the existing failure payment.
+                payment, _created = Payment.objects.get_or_create(
+                    order=order,
+                    defaults={
+                        "razorpay_payment_id": payment_id,
+                        "razorpay_signature": "",
+                        "amount_paise": order.total_paise,
+                        "currency": order.currency,
+                        "status": Payment.Status.FAILED,
+                        "verified_at": timezone.now(),
+                    },
+                )
+                result = payment
+            else:
+                # First failure event for this order.
+                order.status = Order.Status.FAILED
+                if payment_id:
+                    order.razorpay_payment_id = payment_id
+                order.save(
+                    update_fields=["status", "razorpay_payment_id", "updated_at"]
+                )
+
+                # F10: get_or_create is idempotent; a repeat failure webhook for
+                # the same order returns the existing payment instead of raising
+                # IntegrityError (Payment.order is a OneToOneField).
+                payment, _created = Payment.objects.get_or_create(
+                    order=order,
+                    defaults={
+                        "razorpay_payment_id": payment_id,
+                        "razorpay_signature": "",
+                        "amount_paise": order.total_paise,
+                        "currency": order.currency,
+                        "status": Payment.Status.FAILED,
+                        "verified_at": timezone.now(),
+                    },
+                )
+
+                record_audit(
+                    actor=order.employer,
+                    action="payment.failed",
+                    target_type="order",
+                    target_id=order.id,
+                    metadata={
+                        "payment_id": payment_id,
+                        "event_type": event_type,
+                        "source": "webhook",
+                    },
+                )
+                result = payment
+
+        else:
+            # Unknown event type: acknowledge but do not change state.
+            logger.warning("unhandled razorpay webhook event type: %s", event_type)
+            result = None
+
+        # F7: promote the webhook event to "processed" only after successful
+        # handling, inside the same transaction as the state change.
+        if webhook_event is not None:
+            webhook_event.processing_status = "processed"
+            webhook_event.save(update_fields=["processing_status", "updated_at"])
+
+    return result
 
 
 def create_order_items(*, order, cart_items):

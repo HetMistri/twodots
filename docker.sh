@@ -297,7 +297,7 @@ django_command() {
 # ---------------------------------------------------------------------------
 
 database_shell() {
-    dc exec db sh -c \
+    dc exec postgres sh -c \
         'exec psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
 }
 

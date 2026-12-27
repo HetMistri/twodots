@@ -31,6 +31,10 @@ PROJECT_DEFAULT="twodots"
 ENV_DEFAULT="prod"
 REGION_DEFAULT="ap-south-1"
 INSTANCE_TYPE_DEFAULT="t3.medium"
+# Root block device name attached at launch. Defaults to /dev/sda1; some
+# AMIs/instance types expose the root volume as /dev/xvda instead. Set via
+# BLOCK_DEVICE environment variable or the interactive prompt.
+BLOCK_DEVICE_DEFAULT="/dev/sda1"
 AMI_NAME_FILTER="ubuntu/images/hvm-ssd-gp3/ubuntu-noble-24.04-amd64-server-*"
 HEALTH_PATH="/healthz"
 SSH_USER_DEFAULT="ubuntu"
@@ -668,6 +672,10 @@ if ! valid_instance_type "$INSTANCE_TYPE"; then
   warn "Instance type format may be invalid: $INSTANCE_TYPE (continuing anyway)"
 fi
 
+# Root block device name (see BLOCK_DEVICE_DEFAULT above).
+BLOCK_DEVICE="${BLOCK_DEVICE:-$BLOCK_DEVICE_DEFAULT}"
+prompt BLOCK_DEVICE "Root block device name" "$BLOCK_DEVICE_DEFAULT"
+
 # SSH key pair
 SSH_KEY_PATH="${SSH_KEY_PATH:-$HOME/.ssh/${KEY_NAME}}"
 if [[ "$DRY_RUN" -eq 0 ]]; then
@@ -765,9 +773,9 @@ if [[ "$DRY_RUN" -eq 0 ]]; then
       --security-group-ids "$SG_ID" \
       --key-name "$KEY_NAME" \
       --block-device-mappings \
-        "[{\"DeviceName\":\"/dev/sda1\",\"Ebs\":{\"VolumeSize\":40,\"VolumeType\":\"gp3\",\"Encrypted\":true,\"DeleteOnTermination\":false}}]" \
+        "[{\"DeviceName\":\"$BLOCK_DEVICE\",\"Ebs\":{\"VolumeSize\":40,\"VolumeType\":\"gp3\",\"Encrypted\":true,\"DeleteOnTermination\":false}}]" \
       --metadata-options \
-        "HttpEndpoint=enabled,HttpTokens=required,HttpPutResponseHopLimit=1" \
+        "HttpEndpoint=enabled,HttpTokens=required,HttpPutResponseHopLimit=2" \
       --user-data "file://$USER_DATA_FILE" \
       --tag-specifications \
         "ResourceType=instance,Tags=[{Key=Name,Value=$INSTANCE_NAME},{Key=Project,Value=$PROJECT},{Key=Environment,Value=$ENV}]" \
@@ -952,8 +960,18 @@ if [[ "$DRY_RUN" -eq 0 ]]; then
   prompt CORS_ALLOWED_ORIGINS "CORS_ALLOWED_ORIGINS (comma-separated Vercel + domain origins)" ""
   prompt CSRF_TRUSTED_ORIGINS "CSRF_TRUSTED_ORIGINS (comma-separated)" ""
 
+  prompt POSTGRES_DB "POSTGRES_DB" "twodots"
+  prompt POSTGRES_USER "POSTGRES_USER" "twodots"
+  prompt_secret POSTGRES_PASSWORD "Enter POSTGRES_PASSWORD"
   prompt DATABASE_URL "DATABASE_URL (postgres://...)" ""
   prompt REDIS_URL "REDIS_URL (rediss://... or redis://...)" ""
+  prompt REDIS_PASSWORD "REDIS_PASSWORD (Redis requirepass)" "twodots-redis-change-me"
+
+  # MinIO/S3 credentials. Empty values mean the EC2 instance profile (IAM
+  # role) is used, so these are optional and may be left blank.
+  read -r -p "MINIO_ACCESS_KEY (leave empty for EC2 instance profile): " MINIO_ACCESS_KEY || true
+  read -r -s -p "MINIO_SECRET_KEY (leave empty for EC2 instance profile): " MINIO_SECRET_KEY || true
+  echo
 
   prompt RAZORPAY_KEY_ID "RAZORPAY_KEY_ID" ""
   prompt_secret RAZORPAY_KEY_SECRET "Enter RAZORPAY_KEY_SECRET"
@@ -973,13 +991,20 @@ CORS_ALLOWED_ORIGINS=${CORS_ALLOWED_ORIGINS}
 SECURE_SSL_REDIRECT=true
 CSRF_TRUSTED_ORIGINS=${CSRF_TRUSTED_ORIGINS}
 
+POSTGRES_DB=${POSTGRES_DB}
+POSTGRES_USER=${POSTGRES_USER}
+POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
+
 DATABASE_URL=${DATABASE_URL}
 REDIS_URL=${REDIS_URL}
+REDIS_PASSWORD=${REDIS_PASSWORD}
 CELERY_BROKER_URL=${REDIS_URL}
 CELERY_RESULT_BACKEND=${REDIS_URL/0/1}
 
 MINIO_ENDPOINT=https://s3.amazonaws.com
 MINIO_USE_SSL=true
+MINIO_ACCESS_KEY=${MINIO_ACCESS_KEY}
+MINIO_SECRET_KEY=${MINIO_SECRET_KEY}
 MINIO_BUCKET=${MEDIA_BUCKET}
 
 RAZORPAY_KEY_ID=${RAZORPAY_KEY_ID}
@@ -1098,7 +1123,7 @@ trap cleanup EXIT
 
 cd "\$PROJECT_DIR"
 
-docker compose -f "\$COMPOSE_FILE" exec -T db \
+docker compose -f "\$COMPOSE_FILE" exec -T postgres \
   pg_dump -U twodots -d twodots \
   | gzip > "\$BACKUP_FILE"
 

@@ -1,36 +1,36 @@
 # Graph Report - twodots  (2026-12-27)
 
 ## Corpus Check
-- 891 files · ~1,007,540 words
+- 826 files · ~958,608 words
 - Verdict: corpus is large enough that graph structure adds value.
-- Unclassified: 82 file(s) not represented in the graph (top: .csv 69, (none) 8, .example 2)
+- Unclassified: 81 file(s) not represented in the graph (top: .csv 69, (none) 7, .example 2)
 
 ## Summary
-- 13846 nodes · 19104 edges · 849 communities (776 shown, 73 thin omitted)
-- Extraction: 94% EXTRACTED · 6% INFERRED · 0% AMBIGUOUS · INFERRED: 1084 edges (avg confidence: 0.93)
+- 13265 nodes · 17018 edges · 853 communities (774 shown, 79 thin omitted)
+- Extraction: 95% EXTRACTED · 5% INFERRED · 0% AMBIGUOUS · INFERRED: 833 edges (avg confidence: 0.93)
 - Token cost: 83,433 input · 2,668 output
 
 ## Graph Freshness
-- Built from commit: `2811e41d`
+- Built from commit: `16d2b89f`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
 ## Community Hubs (Navigation)
 - Client Package Dependencies
-- employees/views.py
-- HasNamedPermission
+- django_db
+- EmployerProfile
 - execute_due_deletions
-- test_phase0.py
+- ValidationError
 - minio
 - NPM Scripts
-- Twodots — Design Suggestions (SaaS Alignment)
-- Phase 0 Progress Log
+- discovery/views.py
+- record_audit
 - storage.py
 - PlatformSettingViewSet
 - views.py
 - Bluesky Icon
 - Discord Icon
-- api.ts
+- test_phase4_discovery.py
 - base.py
 - .oxlintrc.json
 - Social Profile Icon
@@ -61,29 +61,29 @@
 - TestWebStackFreshness
 - EmployeeCV
 - accounts/views.py
-- Twodots Wireframes — Guide
+- test_phase0.py
 - re
 - test_phase1.py
 - design/scripts/logo/search.py
 - payments/views.py
-- design/scripts/cip/core.py
+- BM25
 - .opencode/skills/ui-ux-pro-max/scripts/core.py
 - json
 - test_phase2_catalog.py
 - test_deletion_grace.py
 - design_system.py
 - Streaming Patterns
-- Twodots AWS Production Infrastructure --- Mumbai (`ap-south-1`)
+- Twodots — AWS Production Infrastructure
 - test_phase3_cv.py
 - Tailwind CSS Utility Reference
-- ensureCsrf
+- EmployeeProfile
 - with
 - Express to NestJS Migration Guide
-- AdminUserDetail.tsx
-- 3.2 High
-- App.tsx
+- test_phase2_regressions.py
+- test_phase2_settings.py
+- conftest.py
 - Merging and Joining
-- api
+- design-system copy/scripts/fetch-background.py
 - GCP Architecture Reference
 - REST to GraphQL Migration Guide
 - Performance Optimization
@@ -93,7 +93,7 @@
 - Brand Guidelines v1.0
 - Azure Architecture Reference
 - deploy.sh
-- feedback.tsx
+- design/scripts/cip/generate.py
 - Class to Modern React Migration Guide
 - Design
 - Design
@@ -146,8 +146,8 @@
 - Prompt Optimization
 - Penetration Testing
 - beat
-- AdminActivityLogs.tsx
-- ProfilePriceViewSet
+- TestWebStackFreshness
+- pricing/views.py
 - api
 - shadcn/ui Accessibility Patterns
 - Real-Time Communication Alternatives
@@ -169,9 +169,9 @@
 - radius
 - Best Practices
 - Embedding Models
-- custom_exception_handler
+- TestDomainDetection
 - QA Methodology
-- test_core.py
+- design_system.py
 - 11. RFC Output Contract
 - Pagination Patterns
 - Asset Approval Checklist
@@ -225,7 +225,7 @@
 - Lightning Web Components
 - Liquid Templating
 - 7. Multi-Agent Spawning and Concurrency
-- Security Audit Skill — Twodots
+- BM25
 - Tailwind CSS Customization
 - design-system copy/scripts/generate-slide.py
 - MCP Server Setup
@@ -234,7 +234,7 @@
 - design copy/scripts/logo/search.py
 - DesignSystemGenerator
 - JSDoc Typing for Vue
-- auth.tsx
+- BM25
 - .opencode/skills/design-system/scripts/generate-slide.py
 - Integration Patterns
 - Kubernetes Configuration Management
@@ -248,7 +248,7 @@
 - Context Management
 - Apex Development
 - Infrastructure Security
-- matcher.py
+- employees/services.py
 - Capacitor Integration
 - 4. System Design and Technical Contracts
 - 8. SQLAlchemy and Alembic Migration Management
@@ -275,7 +275,7 @@
 - WebSocket Security Reference
 - Security Hardening
 - Plugin Architecture
-- Phase 1 Progress Log — Authentication, Direct Employer Registration, Permissions
+- 5. S3 media bucket
 - 10. Exclusive File Ownership
 - Asset Organization Guide
 - Asset Organization Guide
@@ -297,8 +297,8 @@
 - Capacity Planning
 - 22. Final Reconciliation and Acceptance
 - Models & ORM
-- ViewSets & Views
-- update
+- 9. EC2 instance and storage
+- 18. Deployment and production verification gates
 - test_phase2_pricing.py
 - worker
 - Dialectic Synthesis
@@ -324,7 +324,7 @@
 - Performance Optimization
 - Audit Checklist
 - SubadminInvitation
-- 2026-12-15 follow-up — MinIO discontinuation and full Compose verification
+- 15. Database backups and recovery
 - 9. Interaction with Other Agents
 - 10. Accessibility Requirements
 - Nuxt 3
@@ -436,7 +436,7 @@
 - Spark Engineer
 - Database Dialect Differences
 - TypeScript Pro
-- 7.2 Commands the verification subagent must run (exact, from the repo root)
+- 7. IAM role and instance profile
 - .opencode/skills/design-system/scripts/fetch-background.py
 - Atlassian MCP Expert
 - brand copy/references/update.md
@@ -468,7 +468,7 @@
 - Quick-Start Examples
 - Next.js Developer
 - Debugging & Flaky Tests
-- 12. OQ decisions (OQ-015, OQ-029, OQ-031)
+- 2. Approved deployment baseline
 - PostgreSQL Extensions
 - Prompt Engineer
 - Async Programming Patterns
@@ -587,7 +587,7 @@
 - Vulnerability Patterns
 - Security Reviewer
 - 1. Identity and Mission
-- AuditLogAdmin
+- AuditLog
 - 2. Task Contract Enforcement
 - 5. PostgreSQL and SQL Engineering
 - 9. Indexing and Query Optimization
@@ -663,7 +663,7 @@
 - Terraform Testing Strategies
 - Type Guards and Narrowing
 - Utility Types
-- seeded_catalog
+- 4. Provisioning safety and prerequisites
 - State Management
 - Testing Patterns
 - Composition API
@@ -677,7 +677,7 @@
 - 1. Role and Mission
 - design copy/scripts/logo/core.py
 - 7. Component Hierarchy and Interface Contracts
-- design/scripts/logo/core.py
+- BM25
 - Authentication
 - Configuration & Settings
 - Minimal APIs
@@ -698,11 +698,16 @@
 - Expo Router
 - Input Validation
 - OWASP Top 10 Prevention
+- 6. S3 backup bucket
+- 8. Networking and security group
+- 11. Host access and secrets
+- 19. Decisions and explicit gates
 - Analysis Process
 - EARS Format
 - Query Patterns
 - Terraform Best Practices
 - Terraform Provider Configuration
+- test_sniff_mime_type_recognises_pdf_and_docx
 - main
 - TestTailwindConfigGenerator
 - Component Architecture
@@ -730,6 +735,7 @@
 - Testing Patterns
 - Configuration
 - Page Object Model
+- test_confirm_rechecks_category_active_under_lock
 - React 19 Features
 - Server Components
 - State Management
@@ -743,7 +749,7 @@
 - Performance Testing
 - Security Testing
 - Composables Patterns
-- EmployeeProfile
+- employees/views.py
 - healthcheck
 - Staff Product & Interface Engineer
 - Fast Codebase Intelligence
@@ -786,7 +792,6 @@
 - Specification Template
 - Specification Template
 - Test Reports
-- middleware.py
 - System Design Template
 - 50
 - 800
@@ -813,38 +818,38 @@
 - DevOps and Infrastructure Implementation Specialist
 - Frontend Engineering Specialist
 - Integration Engineering Specialist
-- 11. Phase 1 readiness decisions (G1)
 - design copy/references/slides-create.md
 - .opencode/skills/design/references/slides-create.md
 - .opencode/skills/slides/references/create.md
 - TailwindConfigGenerator
+- .test_full_configuration_typescript
 - core.UploadIntent
 - UserManager
 - fixture
 
 ## God Nodes (most connected - your core abstractions)
-1. `api()` - 88 edges
-2. `record_audit()` - 85 edges
-3. `Button()` - 73 edges
-4. `AuditLog` - 72 edges
-5. `EmployeeProfile` - 66 edges
-6. `Card()` - 63 edges
-7. `Category` - 63 edges
-8. `TwodotsAPIView` - 63 edges
-9. `Subcategory` - 61 edges
-10. `EmployeeCV` - 61 edges
+1. `record_audit()` - 77 edges
+2. `AuditLog` - 70 edges
+3. `EmployeeProfile` - 67 edges
+4. `TwodotsAPIView` - 62 edges
+5. `EmployeeCV` - 61 edges
+6. `Category` - 58 edges
+7. `TailwindConfigGenerator` - 58 edges
+8. `Subcategory` - 55 edges
+9. `ValidationError` - 54 edges
+10. `TwodotsError` - 52 edges
 
 ## Surprising Connections (you probably didn't know these)
-- `15. Frontend` --references--> `App()`  [INFERRED]
-  docs/ENGINEERING_CONTEXT.md → client/src/App.tsx
-- `FRONT-017 — `OtpInput` component not reviewed (referenced but not read)` --references--> `OtpInput()`  [INFERRED]
-  docs/frontend-revamp.md → client/src/components/common/OtpInput.tsx
-- `BUG-037 — Current-tab indicator incomplete vs wireframe` --references--> `roleNavItems()`  [INFERRED]
-  docs/bugs.md → client/src/layouts/RoleShell.tsx
-- `BUG-035 — Settings rendered via AuthSplit split-screen instead of RoleShell app shell` --references--> `MyProfile()`  [INFERRED]
-  docs/bugs.md → client/src/pages/MyProfile.tsx
-- `FRONT-002 — `App.tsx` sets `shell = "bare"` for `/auth/me/profile`` --references--> `MyProfile()`  [INFERRED]
-  docs/frontend-revamp.md → client/src/pages/MyProfile.tsx
+- `Step 2: Read Stack Trace (Bottom-Up)` --references--> `ValidationError`  [INFERRED]
+  .opencode/skills/root-cause-analysis/SKILL.md → server/apps/core/exceptions.py
+- `3. Repository layout and responsibilities` --references--> `AuditLog`  [INFERRED]
+  docs/ENGINEERING_CONTEXT.md → server/apps/audit/models.py
+- `4.2 DRF, authentication, and security` --references--> `TwodotsPagination`  [INFERRED]
+  docs/ENGINEERING_CONTEXT.md → server/apps/core/pagination.py
+- `5.1 `apps.core`` --references--> `AuditLog`  [INFERRED]
+  docs/ENGINEERING_CONTEXT.md → server/apps/audit/models.py
+- `5.1 `apps.core`` --references--> `record_audit()`  [INFERRED]
+  docs/ENGINEERING_CONTEXT.md → server/apps/core/audit.py
 
 ## Import Cycles
 - None detected.
@@ -856,27 +861,27 @@
 - **Icon Sprite Sheet Symbols** — client_public_icons_icon_sprite_sheet, client_public_icons_bluesky_icon, client_public_icons_discord_icon, client_public_icons_documentation_icon, client_public_icons_github_icon, client_public_icons_social_icon, client_public_icons_x_icon [EXTRACTED 1.00]
 - **Core Documentation Suite** — agents, docs_project, docs_business_rules, docs_architecture, docs_implementation_plan, docs_open_questions [EXTRACTED 1.00]
 
-## Communities (849 total, 73 thin omitted)
+## Communities (853 total, 79 thin omitted)
 
 ### Community 0 - "Client Package Dependencies"
 Cohesion: 0.06
-Nodes (37): dependencies, react@^19.3.1, react-dom@^19.3.1, devDependencies, oxlint@^1.94.0, @playwright/test@^1.61.0-alpha-1781023400000, @types/node@^26.6.6, @types/react@^19.3.0 (+29 more)
+Nodes (36): dependencies, react@^19.3.1, react-dom@^19.3.1, devDependencies, oxlint@^1.98.0, @types/node@^26.6.12, @types/react@^19.3.4, @types/react-dom@^19.3.0 (+28 more)
 
-### Community 1 - "employees/views.py"
-Cohesion: 0.02
-Nodes (63): Migration, Migration, Migration, Migration, Migration, Migration, Migration, Migration (+55 more)
+### Community 1 - "django_db"
+Cohesion: 0.03
+Nodes (38): Migration, Migration, Migration, Migration, Migration, Migration, Migration, Migration (+30 more)
 
-### Community 2 - "HasNamedPermission"
-Cohesion: 0.05
-Nodes (38): 10. Known drift between target design and implementation, 13. Task-level prerequisites (Phase 1 tasks 1.1-1.12), 14. AuditLog proposed design (documentation only), 15. Frontend, 16. Docker and infrastructure, 17. Verification performed (executed), 19. Recommended next implementation steps, 1. Architecture overview (+30 more)
+### Community 2 - "EmployerProfile"
+Cohesion: 0.08
+Nodes (12): 5.1 `apps.core`, 5.4 `apps.employees` and `apps.employers`, 5. Backend application inventory — reported implementation, MeProfileSerializer, MeProfileView, assignable_codenames(), IsRole, IsSubadmin (+4 more)
 
 ### Community 3 - "execute_due_deletions"
-Cohesion: 0.04
-Nodes (41): 10.1 Files reviewed (key), 10.2 Methods and limitations, 10.4 Register status and change control, 10. Appendix, 2. Severity and status definitions, 4.1 Critical, 4.3 Medium, 4.4 Low (+33 more)
+Cohesion: 0.18
+Nodes (5): execute_due_deletions(), process_scheduled_deletions(), task_failure_handler(), task_postrun_handler(), task_prerun_handler()
 
-### Community 4 - "test_phase0.py"
-Cohesion: 0.05
-Nodes (63): 2.1–2.8 Coverage Matrix, Assumptions, Implemented deviations (recorded 2026-12-25), Summary, Twodots — Phase 2 Specification: Categories, Skills, Profile Pricing, and Platform Settings, Unresolved / Open items (kept open, not resolved by this spec), Exit criteria verification, Tests added (+7, now 30 passing) (+55 more)
+### Community 4 - "ValidationError"
+Cohesion: 0.11
+Nodes (31): ValidationError, PlatformSetting, Meta, _normalize_cv_extensions(), _permitted_cv_mime_types(), _resolve_allowed_cv_extensions(), sniff_mime_type(), validate_cv_extension() (+23 more)
 
 ### Community 5 - "minio"
 Cohesion: 0.17
@@ -886,21 +891,21 @@ Nodes (12): MINIO_ROOT_PASSWORD, MINIO_ROOT_USER, command, container_name, envir
 Cohesion: 0.10
 Nodes (19): compilerOptions, allowArbitraryExtensions, allowImportingTsExtensions, erasableSyntaxOnly, jsx, lib, module, moduleDetection (+11 more)
 
-### Community 8 - "Twodots — Design Suggestions (SaaS Alignment)"
-Cohesion: 0.09
-Nodes (21): 0. Prototype intent — read this first, 10. Decision log, 1. Findings at a glance, 2. Review guidance: what to judge, what to ignore, 3. Missing screens — build during development (prototype additions optional), 4.1 Admin: Subadmin (9) + Superadmin (10) → one `/admin/*`, 4.2 Support ×4 → one tickets component, 4.3 Settings ×4 → shared shell, role sections (+13 more)
+### Community 8 - "discovery/views.py"
+Cohesion: 0.04
+Nodes (40): NotFoundError, TimeStampedModel, Meta, TwodotsPagination, IsEmployer, Cart, Meta, CartItem (+32 more)
 
-### Community 9 - "Phase 0 Progress Log"
-Cohesion: 0.14
-Nodes (13): 2026-12-15 follow-up 2 — remaining Phase 0 clean-up completed, 2026-12-17 — Phase 0 remediation, Documentation updated, Documentation updated, Issues found and fixed, Limitations / notes, Phase 0 Progress Log, Task status (+5 more)
+### Community 9 - "record_audit"
+Cohesion: 0.04
+Nodes (37): 5.2 `apps.accounts`, SubadminProfileAdmin, UserAdmin, PasswordResetToken, Meta, SubadminProfile, Meta, User (+29 more)
 
 ### Community 10 - "storage.py"
 Cohesion: 0.12
 Nodes (16): compilerOptions, allowImportingTsExtensions, erasableSyntaxOnly, lib, module, moduleDetection, noEmit, noFallthroughCasesInSwitch (+8 more)
 
 ### Community 11 - "PlatformSettingViewSet"
-Cohesion: 0.05
-Nodes (14): 4.5 URL routing (actual), SubadminProfileAdmin, UserAdmin, PlatformSettingSerializer, Meta, PlatformSettingUpdateSerializer, SettingRevisionSerializer, Meta (+6 more)
+Cohesion: 0.07
+Nodes (11): PlatformSettingSerializer, Meta, PlatformSettingUpdateSerializer, SettingRevisionSerializer, Meta, ApiRootView, healthz(), healthz_payload() (+3 more)
 
 ### Community 12 - "views.py"
 Cohesion: 0.17
@@ -914,9 +919,9 @@ Nodes (9): AccountsConfig, AuditConfig, CatalogConfig, CoreConfig, DiscoveryConf
 Cohesion: 0.27
 Nodes (10): depends_on, depends_on, minio, postgres, redis, condition, depends_on, condition (+2 more)
 
-### Community 15 - "api.ts"
-Cohesion: 0.06
-Nodes (67): AdminCategory, adminCreateCategory(), adminCreateProfilePrice(), adminCreateSkill(), adminCreateSubcategory(), adminGetCategory(), adminGetProfilePrice(), adminGetSkill() (+59 more)
+### Community 15 - "test_phase4_discovery.py"
+Cohesion: 0.18
+Nodes (38): _discoverable_employee(), _email(), _make_category(), _make_current_cv(), _make_employee(), _make_employer(), _make_employer_client(), _make_entitlement() (+30 more)
 
 ### Community 16 - "base.py"
 Cohesion: 0.25
@@ -967,32 +972,32 @@ Cohesion: 0.67
 Nodes (3): Client HTML Entry Point, Main Module Entry (/src/main.tsx), Root Mount Point (#root)
 
 ### Community 40 - "test_phase4_payments.py"
-Cohesion: 0.06
-Nodes (91): CartItem, Meta, PurchaseEntitlement, Meta, PurchaseEntitlementSerializer, Meta, _is_authorized_event(), _discoverable_employee() (+83 more)
+Cohesion: 0.10
+Nodes (53): authorize_download(), Order, Meta, Status, Payment, Meta, _is_authorized_event(), _add_order_item() (+45 more)
 
 ### Community 53 - "Category"
-Cohesion: 0.04
-Nodes (56): 2. Repository layout and module responsibilities, 4.3 `apps.catalog` / `apps.pricing`, 8. Database and data model (implemented), Deletion behavior (Phase 0 remediation decision), 1. Problem & Constraints, 2.1 Data models, Fixed in this pass, Fixes (+48 more)
+Cohesion: 0.10
+Nodes (27): 5.3 `apps.catalog` and `apps.pricing`, 8.1 Reported database constraints, 8.2 Reported deletion behavior, 8.3 Migration discipline, 8. Database and model state — snapshot claim, Command, Category, Meta (+19 more)
 
 ### Community 54 - "TestWebStackFreshness"
-Cohesion: 0.05
-Nodes (7): _rows(), TestNativeDesktopStackFreshness, TestFixtureValidation, TestMetricMath, TestThresholdGate, _rows(), TestWebStackFreshness
+Cohesion: 0.06
+Nodes (5): _rows(), TestNativeDesktopStackFreshness, TestFixtureValidation, TestMetricMath, TestThresholdGate
 
 ### Community 55 - "EmployeeCV"
-Cohesion: 0.10
-Nodes (35): EmployeeCV, ExtractionStatus, Meta, _create_cv(), _make_employee(), _run_real_extract(), test_category_override_rejected_for_inactive_category(), test_category_override_rejected_for_nonexistent_category() (+27 more)
+Cohesion: 0.11
+Nodes (34): EmployeeCV, ExtractionStatus, Meta, _create_cv(), _make_employee(), _run_real_extract(), test_category_override_rejected_for_inactive_category(), test_category_override_rejected_for_nonexistent_category() (+26 more)
 
 ### Community 59 - "accounts/views.py"
-Cohesion: 0.02
-Nodes (115): 10.3 Terminology, 1. Executive summary, 3. Findings summary table, 4.2 High, 8. Prioritized recommendations, Additional follow-up IDs BUG-032/033/034 — not received in this thread, BUG-002 — Subadmin privilege escalation via group/permission creation and assignment, BUG-004 — Password-reset OTP consumed for an inactive user (+107 more)
+Cohesion: 0.03
+Nodes (58): BanSerializer, ChangePasswordSerializer, DeletionCancelSerializer, DeletionStatusSerializer, EmailOTPVerifySerializer, LoginSerializer, MeDeletionRequestSerializer, MeSerializer (+50 more)
 
-### Community 60 - "Twodots Wireframes — Guide"
-Cohesion: 0.22
-Nodes (8): Design decisions (why it looks the way it does), File inventory, How to navigate, Known gaps in this prototype (not redesigned here), Open decisions honoured (not invented), Porting to React, Responsive & overflow contract, Twodots Wireframes — Guide
+### Community 60 - "test_phase0.py"
+Cohesion: 0.08
+Nodes (25): format_inr_paise(), paise_to_rupees(), rupees_to_paise(), cleanup_expired_uploads(), health_check_task(), send_notification_email(), test_format_inr_paise(), test_paise_to_rupees() (+17 more)
 
 ### Community 63 - "re"
 Cohesion: 0.04
-Nodes (33): apply_color(), apply_viewbox_size(), extract_svgs(), generate_batch(), generate_icon(), generate_sizes(), load_env(), main() (+25 more)
+Nodes (34): apply_color(), apply_viewbox_size(), extract_svgs(), generate_batch(), generate_icon(), generate_sizes(), load_env(), main() (+26 more)
 
 ### Community 64 - "test_phase1.py"
 Cohesion: 0.04
@@ -1000,11 +1005,7 @@ Nodes (94): create_email_otp(), generate_otp(), invite_subadmin(), _catalogue_pe
 
 ### Community 66 - "payments/views.py"
 Cohesion: 0.03
-Nodes (54): 18. Issue register, PermissionDeniedError, TimeStampedModel, Meta, TwodotsPagination, CVDownload, Meta, CVDownloadSerializer (+46 more)
-
-### Community 67 - "design/scripts/cip/core.py"
-Cohesion: 0.12
-Nodes (7): BM25, detect_domain(), get_cip_brief(), _load_csv(), search(), search_all(), _search_csv()
+Nodes (37): OrderSerializer, Meta, OrderItem, Meta, WebhookEvent, Meta, CheckoutRequestSerializer, CheckoutResponseSerializer (+29 more)
 
 ### Community 68 - ".opencode/skills/ui-ux-pro-max/scripts/core.py"
 Cohesion: 0.06
@@ -1012,39 +1013,39 @@ Nodes (31): BM25, _contains_phrase(), detect_domain(), _domain_keywords(), _exac
 
 ### Community 69 - "json"
 Cohesion: 0.03
-Nodes (46): test_sync_parses_bundled_starter_template(), test_sync_parses_bundled_starter_template(), build_cip_prompt(), check_logo_required(), generate_cip_set(), generate_with_nano_banana(), load_env(), load_logo_image() (+38 more)
+Nodes (40): test_sync_parses_bundled_starter_template(), test_sync_parses_bundled_starter_template(), build_cip_prompt(), check_logo_required(), generate_cip_set(), generate_with_nano_banana(), load_env(), load_logo_image() (+32 more)
 
 ### Community 70 - "test_phase2_catalog.py"
 Cohesion: 0.08
-Nodes (40): AuditLog, Meta, _names(), _seed_active_inactive_catalog(), _slugs(), test_catalog_create_rolls_back_when_audit_persistence_fails(), test_categories_list_includes_only_active_and_public_fields(), test_categories_list_requires_authentication() (+32 more)
+Nodes (41): Skill, Meta, _names(), _seed_active_inactive_catalog(), seeded_catalog(), _slugs(), test_catalog_create_rolls_back_when_audit_persistence_fails(), test_categories_list_includes_only_active_and_public_fields() (+33 more)
 
 ### Community 71 - "test_deletion_grace.py"
 Cohesion: 0.15
 Nodes (34): EmailOTP, Meta, Purpose, UserDeletionRequest, Meta, Status, api(), _assert_generic_otp_failure() (+26 more)
 
 ### Community 72 - "design_system.py"
-Cohesion: 0.04
-Nodes (26): ansi_ljust(), _contrast_ratio(), _derive_dark_palette(), _detect_page_type(), _filter_anti_patterns_for_mode(), format_ascii_box(), format_master_md(), format_page_override_md() (+18 more)
+Cohesion: 0.07
+Nodes (14): _contrast_ratio(), _derive_dark_palette(), _filter_anti_patterns_for_mode(), _palette_is_dark(), _query_wants_dark(), _relative_luminance(), _resolve_color_mode(), _select_palette_for_mode() (+6 more)
 
 ### Community 73 - "Streaming Patterns"
 Cohesion: 0.04
 Nodes (47): Aggregations (Built-in State), Append Mode (Default), Available Trigger Types, Best Practices Summary, Checkpointing, Common Anti-Patterns, Complete Mode, Custom Sink (foreachBatch) (+39 more)
 
-### Community 74 - "Twodots AWS Production Infrastructure --- Mumbai (`ap-south-1`)"
-Cohesion: 0.04
-Nodes (48): 10. Caddy and HTTPS, 11. CI/CD with GitHub Actions, 12.1 Backup script, 12.2 Schedule daily backups, 12.3 Recovery requirements, 12. Database Backups and Recovery, 13. Monitoring, Logging and Security, 14. Cost Planning (+40 more)
+### Community 74 - "Twodots — AWS Production Infrastructure"
+Cohesion: 0.15
+Nodes (12): 10. Elastic IP and DNS, 12. Docker Compose production requirements, 13.1 Django proxy and browser security settings, 13. Caddy and HTTPS, 14. CI/CD deployment, 16. Monitoring, logging, and security operations, 17. Cost management, 1.1 Status vocabulary (+4 more)
 
 ### Community 75 - "test_phase3_cv.py"
 Cohesion: 0.09
-Nodes (29): _build_docx_zip(), _create_cv(), _FakeS3Client, _make_employee(), _make_intent(), _minimal_docx_bytes(), test_confirm_upload_belongs_to_owner(), test_confirm_upload_creates_cv_record() (+21 more)
+Nodes (27): _build_docx_zip(), _create_cv(), _FakeS3Client, _make_employee(), _make_intent(), test_confirm_upload_belongs_to_owner(), test_confirm_upload_creates_cv_record(), test_confirm_upload_docx_zip_branch_accepted() (+19 more)
 
 ### Community 76 - "Tailwind CSS Utility Reference"
 Cohesion: 0.05
 Nodes (43): Arbitrary Values, Aspect Ratio, Background Colors, Border Color, Border Radius, Border Style, Border Width, Borders (+35 more)
 
-### Community 77 - "ensureCsrf"
-Cohesion: 0.07
-Nodes (41): ensureCsrf(), BanDialog(), saveGroups(), savePermissions(), ConfirmDialog(), useDialogFocus(), OtpInput(), BadgeVariant (+33 more)
+### Community 77 - "EmployeeProfile"
+Cohesion: 0.09
+Nodes (31): Education, Meta, EmployeeProfile, CategorySource, JobStatus, Meta, Visibility, _create_cv() (+23 more)
 
 ### Community 78 - "with"
 Cohesion: 0.06
@@ -1054,25 +1055,25 @@ Nodes (42): defaults, name, runs-on, steps, run, name, needs, runs-on (+34 more)
 Cohesion: 0.05
 Nodes (41): 1. Over-engineering Simple Applications, 2. Not Understanding Dependency Injection Lifecycle, 3. Mixing Middleware and Guards Incorrectly, 4. Ignoring Validation Pipes, 5. Not Leveraging Module Imports/Exports, 6. Forgetting to Enable CORS, 7. Incorrect Exception Handling, 8. Not Configuring ValidationPipe Globally (+33 more)
 
-### Community 80 - "AdminUserDetail.tsx"
-Cohesion: 0.06
-Nodes (35): ApiError, confirmProfile(), ActivityItem, ActivityResponse, Cursor, formatDateTime(), formatMetadata(), UserActivityTab() (+27 more)
+### Community 80 - "test_phase2_regressions.py"
+Cohesion: 0.10
+Nodes (15): _catalog_fixture(), _create_price(), test_b1_resolve_category_scope_response_unchanged(), test_b1_resolve_subcategory_scope_returns_parent_category_label(), test_b1_resolve_subcategory_wins_with_both_params_and_still_labels_parent(), test_b3_migrated_database_seed_serves_platform_settings_read(), test_b3_platform_setting_orm_default_allowed_cv_types(), test_b4_authenticated_non_manager_can_read_catalog_details() (+7 more)
 
-### Community 81 - "3.2 High"
-Cohesion: 0.05
-Nodes (37): roleNavItems(), 1. Executive Summary, 2. Severity & Status Definitions, 3.1 Critical, 3.2 High, 3.3 Medium, 3.4 Low, 3. Findings Detail (+29 more)
+### Community 81 - "test_phase2_settings.py"
+Cohesion: 0.20
+Nodes (16): SettingRevision, Meta, _patch_settings(), test_platform_settings_404_when_uninitialized(), test_platform_settings_get_requires_authentication(), test_platform_settings_get_returns_non_secret_fields(), test_platform_settings_patch_accepts_boundary_values(), test_platform_settings_patch_allowed_cv_types_and_sla_note() (+8 more)
 
-### Community 82 - "App.tsx"
-Cohesion: 0.08
-Nodes (68): addToCart(), CandidatePreview, Cart, CartItem, checkout(), CVDownload, downloadCV(), getCandidatePreview() (+60 more)
+### Community 82 - "conftest.py"
+Cohesion: 0.13
+Nodes (13): api(), catalog_manager_client(), employee(), employee_client(), employer(), employer_client(), platform_setting(), price_manager_client() (+5 more)
 
 ### Community 83 - "Merging and Joining"
 Cohesion: 0.05
 Nodes (38): Advanced Merge Patterns, Anti-Join (Rows Not in Other), Anti-Patterns to Avoid, Basic Merge, Best Practices Summary, Combine and Update, combine_first() - Fill Gaps, Common Merge Patterns (+30 more)
 
-### Community 84 - "api"
-Cohesion: 0.11
-Nodes (34): api(), confirmCVUpload(), createCVUploadIntent(), createEducation(), createExperience(), CV, Dashboard, deleteEducation() (+26 more)
+### Community 84 - "design-system copy/scripts/fetch-background.py"
+Cohesion: 0.16
+Nodes (9): generate_css_for_background(), get_background_image(), get_curated_images(), get_overlay_css(), get_pexels_search_url(), load_backgrounds_config(), load_brand_colors(), main() (+1 more)
 
 ### Community 86 - "GCP Architecture Reference"
 Cohesion: 0.05
@@ -1110,9 +1111,9 @@ Nodes (37): Architecture Patterns, Azure AD Best Practices, Azure Architecture R
 Cohesion: 0.16
 Nodes (20): authorize_ingress(), aws_cmd(), AWS_DEFAULT_REGION, confirm(), die(), dryrun(), error(), info() (+12 more)
 
-### Community 95 - "feedback.tsx"
-Cohesion: 0.11
-Nodes (46): laterArr(), LaterItem, RegisterWizard(), showErrors(), submitAccount(), validate(), RegisterWizardProps, Field() (+38 more)
+### Community 95 - "design/scripts/cip/generate.py"
+Cohesion: 0.19
+Nodes (7): build_cip_prompt(), check_logo_required(), generate_cip_set(), generate_with_nano_banana(), load_env(), load_logo_image(), main()
 
 ### Community 96 - "Class to Modern React Migration Guide"
 Cohesion: 0.05
@@ -1171,8 +1172,8 @@ Cohesion: 0.06
 Nodes (32): 1. Async/Await Mistakes, 2. Missing `from_attributes` (orm_mode), 3. Session Management, 4. Relationship Loading, 5. Transaction Handling, Authentication: SimpleJWT → FastAPI JWT, Common Pitfalls, Concept Mapping: Django/DRF → FastAPI (+24 more)
 
 ### Community 110 - "real_extract_deps"
-Cohesion: 0.12
-Nodes (5): _FakeExtractTask, mock_extract_failure(), mock_extract_success(), fake(), real_extract_deps()
+Cohesion: 0.11
+Nodes (6): category(), _FakeExtractTask, mock_extract_failure(), mock_extract_success(), fake(), real_extract_deps()
 
 ### Community 111 - "docker.sh"
 Cohesion: 0.30
@@ -1279,7 +1280,7 @@ Cohesion: 0.07
 Nodes (28): Alert, Anatomy, Anatomy, Anatomy, Anatomy, Anatomy, Badge, Button (+20 more)
 
 ### Community 138 - "design-system copy/scripts/html-token-validator.py"
-Cohesion: 0.11
+Cohesion: 0.12
 Nodes (12): get_context(), is_allowed_exception(), is_allowed_rgba(), is_inside_block(), load_css_variables(), main(), print_result(), print_summary() (+4 more)
 
 ### Community 139 - "Component Specifications"
@@ -1318,13 +1319,9 @@ Nodes (28): Active Scanning, Android, API Security Testing, Authentication & Aut
 Cohesion: 0.18
 Nodes (13): depends_on, command, container_name, depends_on, networks, restart, volumes, postgres (+5 more)
 
-### Community 148 - "AdminActivityLogs.tsx"
-Cohesion: 0.21
-Nodes (9): AdminActivityLogs(), AdminUserRow, AuditLogItem, AuditLogsResponse, formatMetadata(), loadErrorLabel(), TARGET_LABELS, targetTypeLabel() (+1 more)
-
-### Community 149 - "ProfilePriceViewSet"
-Cohesion: 0.09
-Nodes (15): 2.2 API contracts, 2.3 Async contracts (Celery), 2.4 Permissions & audit, 2. System Design & Contracts, 3. Compatibility, 4. Trade-offs & Rejected Alternatives, 5. Phased Implementation Plan with Ownership, 6. Acceptance Criteria & Rollback (+7 more)
+### Community 149 - "pricing/views.py"
+Cohesion: 0.06
+Nodes (14): ConflictError, PaymentError, ProfilePriceCreateSerializer, ProfilePriceResolveQuerySerializer, ProfilePriceResolveSerializer, Meta, ProfilePriceSerializer, Meta (+6 more)
 
 ### Community 150 - "api"
 Cohesion: 0.22
@@ -1355,12 +1352,12 @@ Cohesion: 0.07
 Nodes (27): Anti-Pattern: Reversed Parameters, Basic Query Structure, Bug Tracking, Bulk Operations, Common Anti-Patterns, Common Operators, Creating Issues, Error Handling (+19 more)
 
 ### Community 157 - "design-system copy/scripts/slide_search_core.py"
-Cohesion: 0.08
-Nodes (14): BM25, calculate_pattern_break(), detect_domain(), get_background_config(), get_color_for_emotion(), get_layout_for_goal(), get_typography_for_slide(), _load_csv() (+6 more)
+Cohesion: 0.12
+Nodes (13): calculate_pattern_break(), detect_domain(), get_background_config(), get_color_for_emotion(), get_layout_for_goal(), get_typography_for_slide(), _load_csv(), _load_decision_csv() (+5 more)
 
 ### Community 158 - ".opencode/skills/design-system/scripts/slide_search_core.py"
-Cohesion: 0.08
-Nodes (14): BM25, calculate_pattern_break(), detect_domain(), get_background_config(), get_color_for_emotion(), get_layout_for_goal(), get_typography_for_slide(), _load_csv() (+6 more)
+Cohesion: 0.12
+Nodes (13): calculate_pattern_break(), detect_domain(), get_background_config(), get_color_for_emotion(), get_layout_for_goal(), get_typography_for_slide(), _load_csv(), _load_decision_csv() (+5 more)
 
 ### Community 159 - "Deployment & Production"
 Cohesion: 0.07
@@ -1410,17 +1407,13 @@ Nodes (26): 1. Descriptive Names and Descriptions, 2. Input Validation, 3. Error
 Cohesion: 0.07
 Nodes (26): Batching Strategy, BGE / E5 (Open Source), BGE-M3 (Multi-lingual, Multi-granularity), Caching Embeddings, Cohere embed-v3, Cohere Embeddings, Cohere Input Types, Dimension Trade-offs (+18 more)
 
-### Community 171 - "custom_exception_handler"
-Cohesion: 0.24
-Nodes (8): 2026-12-15 — audit and fixes, Documentation updates, Fixed in this pass, 6. Data Leakage (Privacy), custom_exception_handler(), _detail_message(), _error_body(), _normalize_fields()
-
 ### Community 172 - "QA Methodology"
 Cohesion: 0.07
 Nodes (26): Accessibility Testing (WCAG 2.1 AA), Compatibility Matrix, Continuous Testing & Shift-Left, Defect Management, Defect Report Template, Environment Strategy, Exploratory Testing, Feedback Cycle Targets (+18 more)
 
-### Community 173 - "test_core.py"
+### Community 173 - "design_system.py"
 Cohesion: 0.05
-Nodes (7): format_markdown(), generate_design_system(), TestBm25CoreBehavior, TestDiagnosticsContracts, TestDomainDetection, TestPersistence, TestTokenizer
+Nodes (18): ansi_ljust(), _detect_page_type(), format_ascii_box(), format_markdown(), format_master_md(), format_page_override_md(), generate_design_system(), _generate_intelligent_overrides() (+10 more)
 
 ### Community 174 - "11. RFC Output Contract"
 Cohesion: 0.18
@@ -1634,17 +1627,13 @@ Nodes (22): AJAX Cart Updates, Avoiding Common Mistakes, Cart and Checkout Integ
 Cohesion: 0.25
 Nodes (8): 7.1 Duplicate Execution Prevention, 7.2 Controlled Multi-Agent Investigation, 7.3 Controlled Redundant Implementation, 7.4 Spawn Decision Checklist, 7.5 Concurrency Strategy, 7.6 Parallel Implementation Eligibility, 7.7 Sequential Execution, 7. Multi-Agent Spawning and Concurrency
 
-### Community 228 - "Security Audit Skill — Twodots"
-Cohesion: 0.25
-Nodes (7): Assets to Protect, Attack Vectors, Output Format, Quick Commands, Security Audit Skill — Twodots, Twodots-Specific Threat Model, When to Use
-
 ### Community 229 - "Tailwind CSS Customization"
 Cohesion: 0.09
 Nodes (22): @apply Directive, Best Practices, Color Customization, Complete Tailwind Config, Configuration Examples, Content Configuration, Custom Color Palette, Custom Font Sizes (+14 more)
 
 ### Community 230 - "design-system copy/scripts/generate-slide.py"
-Cohesion: 0.14
-Nodes (11): _e(), generate_chart_slide(), generate_cta_slide(), generate_deck(), generate_metrics_slide(), generate_problem_slide(), generate_solution_slide(), generate_testimonial_slide() (+3 more)
+Cohesion: 0.13
+Nodes (10): _e(), generate_chart_slide(), generate_cta_slide(), generate_deck(), generate_metrics_slide(), generate_problem_slide(), generate_solution_slide(), generate_testimonial_slide() (+2 more)
 
 ### Community 231 - "MCP Server Setup"
 Cohesion: 0.09
@@ -1666,12 +1655,8 @@ Nodes (13): DesignSystemGenerator, apply_decision_rules(), _object_without_dupli
 Cohesion: 0.09
 Nodes (21): Async Composable, Basic Composable, Basic Emits, Basic JSDoc with Vue, Basic Props, Complex Props, Composable with Options, Composables with JSDoc (+13 more)
 
-### Community 237 - "auth.tsx"
-Cohesion: 0.15
-Nodes (9): AuthContext, AuthCtx, AuthProvider(), AuthStatus, MeResponse, postLoginNavigate(), User, submit() (+1 more)
-
 ### Community 238 - ".opencode/skills/design-system/scripts/generate-slide.py"
-Cohesion: 0.13
+Cohesion: 0.14
 Nodes (10): _e(), generate_chart_slide(), generate_cta_slide(), generate_deck(), generate_metrics_slide(), generate_problem_slide(), generate_solution_slide(), generate_testimonial_slide() (+2 more)
 
 ### Community 239 - "Integration Patterns"
@@ -1722,9 +1707,9 @@ Nodes (20): Apex Class Structure, Apex Development, Asynchronous Apex Patterns, 
 Cohesion: 0.10
 Nodes (20): AWS Security Hardening, Azure Security, CI/CD Security Pipeline, CIS Benchmark Scanning, Cloud Security Controls, Compliance as Code (InSpec), Compliance Automation, Container Security (+12 more)
 
-### Community 251 - "matcher.py"
-Cohesion: 0.38
-Nodes (3): load_model(), match_categories(), _softmax()
+### Community 251 - "employees/services.py"
+Cohesion: 0.11
+Nodes (10): load_model(), match_categories(), _softmax(), _is_docx_zip(), _iter_body_chunks(), validate_uploaded_object(), _validation_failure(), extract_cv() (+2 more)
 
 ### Community 252 - "Capacitor Integration"
 Cohesion: 0.10
@@ -1830,9 +1815,9 @@ Nodes (19): Asset Optimization, Backup Strategy, Best Practices Summary, Capabil
 Cohesion: 0.10
 Nodes (19): Activation & Deactivation, Activator Class, Best Practices, Custom Post Types & Taxonomies, Deactivator Class, Do, Do Not, Full Plugin Structure (Enterprise) (+11 more)
 
-### Community 278 - "Phase 1 Progress Log — Authentication, Direct Employer Registration, Permissions"
-Cohesion: 0.07
-Nodes (25): Group, Baseline verification (executed 2026-12-23), Container/deployment (self-migrating), Development loop (uses docker Postgres), Docker stack verification (2026-12-23), Email backend, Exit criteria status, Feature summary (+17 more)
+### Community 278 - "5. S3 media bucket"
+Cohesion: 0.29
+Nodes (7): 5.1 Create the bucket, 5.2 Block public access and disable ACLs, 5.3 Enable versioning and encryption, 5.4 CORS — only for direct browser uploads, 5.5 Lifecycle and retention, 5.6 Object access pattern, 5. S3 media bucket
 
 ### Community 279 - "10. Exclusive File Ownership"
 Cohesion: 0.29
@@ -1848,7 +1833,7 @@ Nodes (18): Asset Entry (manifest.json), Asset Organization Guide, By Campaign, 
 
 ### Community 282 - "Interactive API Documentation"
 Cohesion: 0.10
-Nodes (19): Configuration, Error Handling, Go, GraphQL Schema Documentation, gRPC Documentation, Interactive API Documentation, Interactive Documentation Portals, Methods (+11 more)
+Nodes (20): `client.users.create(data)`, Configuration, Error Handling, Go, GraphQL Schema Documentation, gRPC Documentation, Interactive API Documentation, Interactive Documentation Portals (+12 more)
 
 ### Community 283 - "Primary Color Meanings"
 Cohesion: 0.11
@@ -1867,7 +1852,7 @@ Cohesion: 0.11
 Nodes (18): 1. Wordmark (Logotype), 2. Lettermark (Monogram), 3. Pictorial Mark (Brand Mark), 4. Abstract Mark, 5. Mascot, 6. Emblem, 7. Combination Mark, Aesthetic Styles (+10 more)
 
 ### Community 287 - "SkillViewSet"
-Cohesion: 0.05
+Cohesion: 0.06
 Nodes (18): CategoryCreateSerializer, CategorySerializer, Meta, CategoryUpdateSerializer, SkillCreateSerializer, SkillSerializer, Meta, SkillUpdateSerializer (+10 more)
 
 ### Community 288 - "gray"
@@ -1915,20 +1900,20 @@ Cohesion: 0.29
 Nodes (7): 22.1 Execution, 22.2 Implementation, 22.3 Verification, 22.4 Approval, 22.5 Documentation, 22.6 Reporting, 22. Final Reconciliation and Acceptance
 
 ### Community 299 - "Models & ORM"
-Cohesion: 0.29
-Nodes (6): Bulk Operations, Custom Manager, Efficient Queries, Model Design, Models & ORM, Query Optimization
+Cohesion: 0.25
+Nodes (7): Bulk Operations, Custom Manager, Efficient Queries, Model Design, Models & ORM, Query Optimization, Quick Reference
 
-### Community 300 - "ViewSets & Views"
+### Community 300 - "9. EC2 instance and storage"
 Cohesion: 0.29
-Nodes (6): Django 5.0 Async Views, Generic Views, ModelViewSet, Pagination, URL Configuration, ViewSets & Views
+Nodes (7): 9.1 Instance sizing, 9.2 AMI selection, 9.3 EBS, 9.4 Instance metadata, 9.5 User data, 9.6 Launch, 9. EC2 instance and storage
 
-### Community 301 - "update"
+### Community 301 - "18. Deployment and production verification gates"
 Cohesion: 0.33
-Nodes (5): update(), Quick Reference, Quick Reference, Quick Reference, 2. Authorization (Critical)
+Nodes (6): 18.1 AWS and network, 18.2 EC2 and Docker, 18.3 Application and deployment, 18.4 Data protection and recovery, 18.5 End-to-end product verification, 18. Deployment and production verification gates
 
 ### Community 302 - "test_phase2_pricing.py"
-Cohesion: 0.05
-Nodes (54): SettingRevision, Meta, api(), catalog_manager_client(), employee(), employee_client(), employer(), employer_client() (+46 more)
+Cohesion: 0.14
+Nodes (26): _create_price(), _iso(), priced(), scope(), test_price_create_assigns_version_one_and_records_actor(), test_price_create_duplicate_effective_from_is_conflict(), test_price_create_requires_manage_profile_prices(), test_price_create_second_version_is_max_plus_one_and_history_immutable() (+18 more)
 
 ### Community 303 - "worker"
 Cohesion: 0.33
@@ -2019,16 +2004,16 @@ Cohesion: 0.11
 Nodes (17): B-tree Indexes (Default), BRIN Indexes (Large, naturally ordered tables), Configuration Tuning, Connection Pooling, EXPLAIN ANALYZE Fundamentals, GIN Indexes (JSONB, arrays, full-text), GiST Indexes (Spatial, ranges, nearest neighbor), Index Strategies (+9 more)
 
 ### Community 325 - "Audit Checklist"
-Cohesion: 0.22
-Nodes (9): 10. Dependencies, 1. Authentication & Session, 3. Input Validation, 4. Injection Prevention, 5. Secrets Management, 7. Financial Integrity, 8. Razorpay Security, 9. Infrastructure (+1 more)
+Cohesion: 0.05
+Nodes (33): 4.1 Settings modules, 4.2 DRF, authentication, and security, 4.3 Environment variables reported by the snapshot, 4. Django configuration — reported snapshot, Django 5.0 Async Views, Generic Views, ModelViewSet, Pagination (+25 more)
 
 ### Community 326 - "SubadminInvitation"
-Cohesion: 0.33
-Nodes (4): BUG-022 — Subadmin invitation OTP has no attempt counter/limit, SubadminInvitation, Meta, Purpose
+Cohesion: 0.40
+Nodes (3): SubadminInvitation, Meta, Purpose
 
-### Community 327 - "2026-12-15 follow-up — MinIO discontinuation and full Compose verification"
-Cohesion: 0.33
-Nodes (6): 2026-12-15 follow-up — MinIO discontinuation and full Compose verification, Additional fixes in this follow-up, Decision (local development only), Discrepancies corrected in this follow-up, Root cause (evidence), Verification (executed 2026-12-15)
+### Community 327 - "15. Database backups and recovery"
+Cohesion: 0.40
+Nodes (5): 15.1 Backup design, 15.2 Example backup script, 15.3 Scheduling and alerting, 15.4 Restore procedure, 15. Database backups and recovery
 
 ### Community 328 - "9. Interaction with Other Agents"
 Cohesion: 0.33
@@ -2043,8 +2028,8 @@ Cohesion: 0.11
 Nodes (17): Composables, Configuration, Custom SSR with Fastify (Non-Nuxt), Data Fetching, File-based Routing, Hydration Mismatch Prevention, Hydration Patterns, Layouts (+9 more)
 
 ### Community 331 - "DRF Serializers"
-Cohesion: 0.29
-Nodes (6): DRF Serializers, Field-Level Validation, ModelSerializer, Nested Serializers, Object-Level Validation, SerializerMethodField
+Cohesion: 0.25
+Nodes (7): DRF Serializers, Field-Level Validation, ModelSerializer, Nested Serializers, Object-Level Validation, Quick Reference, SerializerMethodField
 
 ### Community 332 - "Dataset Preparation for Fine-Tuning"
 Cohesion: 0.12
@@ -2455,8 +2440,8 @@ Cohesion: 0.40
 Nodes (5): 19.1 Context Discipline, 19.2 Delegation Efficiency, 19.3 Avoid Unnecessary Orchestration, 19.4 Critical-Path Optimization, 19. Context, Token, and Resource Efficiency
 
 ### Community 434 - "csv"
-Cohesion: 0.05
-Nodes (19): BM25, detect_domain(), get_cip_brief(), _load_csv(), search(), search_all(), _search_csv(), generate_css_for_background() (+11 more)
+Cohesion: 0.04
+Nodes (21): BM25, detect_domain(), get_cip_brief(), _load_csv(), search(), search_all(), _search_csv(), detect_domain() (+13 more)
 
 ### Community 435 - "Layout Patterns"
 Cohesion: 0.14
@@ -2474,9 +2459,9 @@ Nodes (13): Auto-Incrementing Primary Keys, Boolean Data Type, Data Type Mapping
 Cohesion: 0.14
 Nodes (13): Branded Types, Code Examples, Constraints, Core Workflow, Custom Utility Types, Discriminated Unions & Type Guards, Knowledge Reference, MUST DO (+5 more)
 
-### Community 439 - "7.2 Commands the verification subagent must run (exact, from the repo root)"
-Cohesion: 0.50
-Nodes (4): 7.1a Resolution notes (TD-docs-bugs-update-001), 7.2 Commands the verification subagent must run (exact, from the repo root), 7.3 Known untested behaviors / risks, 7. Test/verification status
+### Community 439 - "7. IAM role and instance profile"
+Cohesion: 0.40
+Nodes (5): 7.1 EC2 trust policy, 7.2 Example least-privilege S3 policy, 7.3 Systems Manager, 7.4 Create the instance profile, 7. IAM role and instance profile
 
 ### Community 440 - ".opencode/skills/design-system/scripts/fetch-background.py"
 Cohesion: 0.16
@@ -2602,9 +2587,9 @@ Nodes (12): Code Examples, Constraints, Core Workflow, generateMetadata for dyna
 Cohesion: 0.15
 Nodes (12): 1. Race Conditions, 2. Animation/Transitions, 3. Network Timing, 4. Test Isolation, Common Flaky Test Causes, Debugging & Flaky Tests, Debugging Output, Debugging Tools (+4 more)
 
-### Community 471 - "12. OQ decisions (OQ-015, OQ-029, OQ-031)"
+### Community 471 - "2. Approved deployment baseline"
 Cohesion: 0.50
-Nodes (4): 12.1 OQ-015 — Email backend (recommended decision), 12.2 OQ-029 — Terms and Privacy (recommended decision), 12.3 OQ-031 — Session expiry and saved drafts (recommended decision), 12. OQ decisions (OQ-015, OQ-029, OQ-031)
+Nodes (4): 2.1 Frontend hosting decision, 2.2 Topology, 2.3 Availability limitation, 2. Approved deployment baseline
 
 ### Community 472 - "PostgreSQL Extensions"
 Cohesion: 0.15
@@ -3074,6 +3059,10 @@ Nodes (10): Constraints, Core Workflow, Example Finding Entry, Knowledge Referen
 Cohesion: 0.50
 Nodes (4): 1.1 Authority and Responsibility, 1.2 Non-Implementation Boundary, 1. Identity and Mission, Core operating principle
 
+### Community 590 - "AuditLog"
+Cohesion: 0.04
+Nodes (41): 10. Known contradictions and drift requiring explicit verification, 11.1 Candidate preview and privacy, 11.2 Session, CSRF, and proxy behavior, 11.3 Permission catalogue, 11.4 API error contract, 11.5 Design-system ownership, 11. Future-phase contracts and readiness notes, 12.1 Email delivery (+33 more)
+
 ### Community 591 - "2. Task Contract Enforcement"
 Cohesion: 0.67
 Nodes (3): 2. Task Contract Enforcement, Contract validation, Scope enforcement
@@ -3239,8 +3228,8 @@ Cohesion: 0.20
 Nodes (9): Constraints, Core Workflow, Feature Forge, MUST DO, MUST NOT DO, Output Templates, Reference Guide, Role Definition (+1 more)
 
 ### Community 632 - "Common Optimizations"
-Cohesion: 0.20
-Nodes (9): Common Optimizations, Compute for Heavy Operations, Const Widgets, DevTools Metrics, Image Optimization, Performance Optimization, Profiling Commands, RepaintBoundary (+1 more)
+Cohesion: 0.18
+Nodes (10): Common Optimizations, Compute for Heavy Operations, Const Widgets, DevTools Metrics, Image Optimization, Performance Checklist, Performance Optimization, Profiling Commands (+2 more)
 
 ### Community 633 - "Common Patterns"
 Cohesion: 0.20
@@ -3374,6 +3363,10 @@ Nodes (9): Advanced Narrowing Patterns, Assertion Functions, Branded Types, Buil
 Cohesion: 0.20
 Nodes (9): Advanced Custom Utilities, Built-in Utility Types, Custom Utility Types, Function Utilities, Quick Reference, String Utilities, Tuple Utilities, Type Extraction Utilities (+1 more)
 
+### Community 666 - "4. Provisioning safety and prerequisites"
+Cohesion: 0.50
+Nodes (4): 4.1 Local tools, 4.2 Resource variables, 4.3 Pre-provisioning checklist, 4. Provisioning safety and prerequisites
+
 ### Community 667 - "State Management"
 Cohesion: 0.20
 Nodes (9): Options Store Syntax, Persistence, Quick Reference, Setup, Setup Store Syntax (Composition API), State Management, Store Composition, Testing Stores (+1 more)
@@ -3415,10 +3408,6 @@ Cohesion: 0.22
 Nodes (8): Common Debugging Commands, Constraints, Core Workflow, Debugging Wizard, MUST DO, MUST NOT DO, Output Templates, Reference Guide
 
 ### Community 678 - "design copy/scripts/logo/core.py"
-Cohesion: 0.12
-Nodes (6): BM25, detect_domain(), _load_csv(), search(), search_all(), _search_csv()
-
-### Community 680 - "design/scripts/logo/core.py"
 Cohesion: 0.13
 Nodes (6): BM25, detect_domain(), _load_csv(), search(), search_all(), _search_csv()
 
@@ -3502,6 +3491,22 @@ Nodes (8): Command Injection Prevention, File Upload Validation, Input Validatio
 Cohesion: 0.22
 Nodes (8): A01: Injection Prevention, A02: Broken Authentication, A03: Sensitive Data Exposure, A05: Broken Access Control, A07: XSS Prevention, OWASP Top 10 Prevention, OWASP Top 10 Quick Reference, Quick Reference
 
+### Community 706 - "6. S3 backup bucket"
+Cohesion: 0.50
+Nodes (4): 6.1 Create and secure the bucket, 6.2 Backup retention, 6.3 Backup isolation, 6. S3 backup bucket
+
+### Community 707 - "8. Networking and security group"
+Cohesion: 0.50
+Nodes (4): 8.1 Identify the VPC, 8.2 Create a security group, 8.3 Inbound rules, 8. Networking and security group
+
+### Community 708 - "11. Host access and secrets"
+Cohesion: 0.67
+Nodes (3): 11.1 Administrative access, 11.2 Application secrets, 11. Host access and secrets
+
+### Community 709 - "19. Decisions and explicit gates"
+Cohesion: 0.67
+Nodes (3): 19.1 Provisioning gate, 19.2 Production-readiness gate, 19. Decisions and explicit gates
+
 ### Community 710 - "Analysis Process"
 Cohesion: 0.22
 Nodes (8): Analysis Process, Quick Reference, Step 1: Project Structure, Step 2: Data Models, Step 3: Business Logic, Step 4: Authentication & Security, Step 5: External Integrations, Step 6: Configuration
@@ -3521,10 +3526,6 @@ Nodes (8): Best Practices Checklist, Code Organization, Cost Optimization, DRY P
 ### Community 714 - "Terraform Provider Configuration"
 Cohesion: 0.22
 Nodes (8): AWS Provider, Azure Provider (azurerm), Best Practices, GCP Provider, Helm Provider, Kubernetes Provider, Provider Version Constraints, Terraform Provider Configuration
-
-### Community 716 - "main"
-Cohesion: 0.14
-Nodes (3): main(), _strip_to_object(), TestGeneratedConfigIsValidJs
 
 ### Community 718 - "Component Architecture"
 Cohesion: 0.22
@@ -3678,9 +3679,9 @@ Nodes (7): Authentication Tests, Authorization Tests, Input Validation Tests, Qu
 Cohesion: 0.25
 Nodes (7): Async with Cancellation, Basic Composable Structure, Composables Patterns, Lifecycle Hooks, Quick Reference, Ref vs Reactive, Shared State (Singleton)
 
-### Community 758 - "EmployeeProfile"
-Cohesion: 0.03
-Nodes (75): Command, generate_presigned_upload_url(), get_s3_client(), PresignedUpload, Education, Meta, EmployeeProfile, CategorySource (+67 more)
+### Community 758 - "employees/views.py"
+Cohesion: 0.06
+Nodes (39): IsEmployee, EmployeeSkill, Meta, Source, Experience, Meta, CVExtractionSerializer, CVUploadIntentSerializer (+31 more)
 
 ### Community 759 - "healthcheck"
 Cohesion: 0.57
@@ -3954,33 +3955,29 @@ Nodes (28): 10. Skills and Documentation, 11. Blockers and Scope Changes, 12. Im
 Cohesion: 0.07
 Nodes (29): 10. Integration Testing and Verification, 11. File Ownership and Change Management, 12. Skills and Documentation, 13. Blockers and Scope Changes, 14. Implementation Completion Report, 15. Mandatory Hard Rules, 16. Operating Philosophy, 1. Role and Mission (+21 more)
 
-### Community 842 - "11. Phase 1 readiness decisions (G1)"
-Cohesion: 0.33
-Nodes (6): 11.1 OQ-022 — Candidate preview API (recommended decision), 11.2 OQ-023 — Vercel rewrite, sessions, CSRF and ALB, 11.3 Permission catalogue, 11.4 E-code error contract mapping, 11.5 Design-system token ownership, 11. Phase 1 readiness decisions (G1)
-
 ### Community 962 - "fixture"
 Cohesion: 0.50
 Nodes (3): api(), superadmin(), superadmin_client()
 
 ## Knowledge Gaps
 - **33 isolated node(s):** `AWS_DEFAULT_REGION`, `Oxc`, `React Compiler`, `SWC`, `Type-Aware Lint Rules` (+28 more)
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 9197 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
-- **73 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 9018 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+- **79 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `Twodots — Engineering Context` connect `HasNamedPermission` to `11. Phase 1 readiness decisions (G1)`, `Category`, `payments/views.py`, `12. OQ decisions (OQ-015, OQ-029, OQ-031)`?**
-  _High betweenness centrality (0.009) - this node is a cross-community bridge._
-- **Are the 10 inferred relationships involving `record_audit()` (e.g. with `3. Findings summary table` and `6.1 BUG-030 — Engineering/architecture docs describe unimplemented auth and contain internal contradictions`) actually correct?**
-  _`record_audit()` has 10 INFERRED edges - model-reasoned connections that need verification._
+- **Why does `ValidationError` connect `ValidationError` to `EmployerProfile`, `discovery/views.py`, `record_audit`, `Category`, `accounts/views.py`, `test_phase0.py`, `EmployeeProfile`, `pricing/views.py`, `employees/services.py`, `Root Cause Analysis Skill — Twodots`, `Interactive API Documentation`, `SkillViewSet`, `employees/views.py`?**
+  _High betweenness centrality (0.005) - this node is a cross-community bridge._
+- **Are the 2 inferred relationships involving `record_audit()` (e.g. with `5.1 `apps.core`` and `AuditLog`) actually correct?**
+  _`record_audit()` has 2 INFERRED edges - model-reasoned connections that need verification._
 - **What connects `AWS_DEFAULT_REGION`, `Oxc`, `React Compiler` to the rest of the system?**
   _33 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `Client Package Dependencies` be split into smaller, more focused modules?**
-  _Cohesion score 0.06090808416389812 - nodes in this community are weakly interconnected._
-- **Why does `App()` connect `App.tsx` to `HasNamedPermission`, `auth.tsx`, `api.ts`, `AdminUserDetail.tsx`, `AdminActivityLogs.tsx`, `api`, `feedback.tsx`?**
-  _High betweenness centrality (0.009) - this node is a cross-community bridge._
-- **Are the 58 inferred relationships involving `AuditLog` (e.g. with `7.2 Commands the verification subagent must run (exact, from the repo root)` and `GAP-005 — AuditLog append-only is documented but not DB-enforced`) actually correct?**
-  _`AuditLog` has 58 INFERRED edges - model-reasoned connections that need verification._
-- **Should `employees/views.py` be split into smaller, more focused modules?**
-  _Cohesion score 0.02337441563960901 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.06060606060606061 - nodes in this community are weakly interconnected._
+- **Why does `record_audit()` connect `record_audit` to `EmployerProfile`, `execute_due_deletions`, `discovery/views.py`, `PlatformSettingViewSet`, `accounts/views.py`, `test_phase1.py`, `payments/views.py`, `test_phase2_regressions.py`, `pricing/views.py`, `employees/services.py`, `SkillViewSet`, `AuditLog`, `employees/views.py`?**
+  _High betweenness centrality (0.003) - this node is a cross-community bridge._
+- **Are the 56 inferred relationships involving `AuditLog` (e.g. with `10. Known contradictions and drift requiring explicit verification` and `14. Audit and operational event design`) actually correct?**
+  _`AuditLog` has 56 INFERRED edges - model-reasoned connections that need verification._
+- **Should `django_db` be split into smaller, more focused modules?**
+  _Cohesion score 0.03240058910162003 - nodes in this community are weakly interconnected._

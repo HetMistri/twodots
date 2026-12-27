@@ -32,6 +32,7 @@ x-backend-environment: &backend-environment
   SECURE_SSL_REDIRECT: "true"
   ALLOWED_HOSTS: ${ALLOWED_HOSTS:-api.twodots.com}
   ALLOW_CONSOLE_EMAIL: "false"
+  REDIS_PASSWORD: ${REDIS_PASSWORD}
   RAZORPAY_KEY_ID: ${RAZORPAY_KEY_ID}
   RAZORPAY_KEY_SECRET: ${RAZORPAY_KEY_SECRET}
   RAZORPAY_WEBHOOK_SECRET: ${RAZORPAY_WEBHOOK_SECRET}
@@ -65,12 +66,13 @@ services:
       - twodots_network
 
   # Redis — Celery broker and cache. Not published on a host port.
+  # Persists data via a named volume and requires a password (REDIS_PASSWORD).
   redis:
     image: redis:7-alpine
     container_name: twodots_redis
-    command: redis-server --maxmemory 256mb --maxmemory-policy allkeys-lru
+    command: redis-server --appendonly yes --requirepass ${REDIS_PASSWORD} --maxmemory 256mb --maxmemory-policy allkeys-lru
     healthcheck:
-      test: ["CMD", "redis-cli", "ping"]
+      test: ["CMD-SHELL", "redis-cli --no-auth-warning -a \"${REDIS_PASSWORD}\" ping"]
       interval: 10s
       timeout: 3s
       retries: 5
@@ -81,6 +83,8 @@ services:
       options:
         max-size: "10m"
         max-file: "3"
+    volumes:
+      - redis_data:/data
     networks:
       - twodots_network
 
@@ -161,12 +165,9 @@ services:
       <<: *backend-environment
     volumes:
       - model_cache:/app/.cache/huggingface
-    healthcheck:
-      test: ["CMD-SHELL", "celery -A server inspect ping"]
-      interval: 30s
-      timeout: 10s
-      retries: 3
-      start-period: 10s
+    # No healthcheck: Celery Beat is a scheduler, not a network service, so
+    # `celery inspect ping` does not apply. Container run status is the
+    # operational signal for Beat.
     restart: unless-stopped
     depends_on:
       postgres:
@@ -213,6 +214,7 @@ services:
 
 volumes:
   postgres_data:
+  redis_data:
   caddy_data:
   caddy_config:
   staticfiles:

@@ -1,5 +1,6 @@
 """Private S3/MinIO storage helpers."""
 
+import urllib.parse
 from dataclasses import dataclass
 
 import boto3
@@ -26,13 +27,58 @@ def get_s3_client():
     )
 
 
+def _sanitize_filename(filename: str | None) -> str | None:
+    """Sanitize a filename for the Content-Disposition header.
+
+    Returns ``None`` when no filename should be sent (``None`` or empty
+    input). Strips quotes, semicolons, backslashes and control characters
+    that can break or inject the disposition header. Rejects path traversal
+    / absolute-path remnants by raising ``ValueError``.
+    """
+    if filename is None:
+        return None
+    name = filename.strip()
+    if not name:
+        return None
+    # Drop control characters (and DEL).
+    name = "".join(ch for ch in name if 32 <= ord(ch) < 127)
+    # Drop characters that can break or inject the disposition header.
+    name = name.replace('"', "").replace(";", "").replace("\\", "")
+    name = name.strip()
+    if not name:
+        return None
+    # Reject traversal / absolute-path remnants and path separators.
+    if "/" in name or name in (".", "..") or name.startswith("/"):
+        raise ValueError("Unsafe filename.")
+    return name
+
+
+def _is_ascii(name: str) -> bool:
+    try:
+        name.encode("ascii")
+        return True
+    except UnicodeEncodeError:
+        return False
+
+
 def generate_presigned_download_url(
     key: str, expires_in: int = 3600, filename: str | None = None
 ) -> str:
     client = get_s3_client()
     params = {"Bucket": settings.MINIO_BUCKET, "Key": key}
     if filename:
-        params["ResponseContentDisposition"] = f'attachment; filename="{filename}"'
+        clean = _sanitize_filename(filename)
+        if clean is not None:
+            # Prefer RFC 5987 for non-ASCII or altered names; keep the legacy
+            # quoted form for already-safe ASCII input so behavior is unchanged
+            # for already-sanitized callers (e.g. upstream-sanitized CV names).
+            if clean != filename or not _is_ascii(clean):
+                params["ResponseContentDisposition"] = (
+                    "attachment; filename*=UTF-8''"
+                    + urllib.parse.quote(clean, safe="")
+                )
+            else:
+                params["ResponseContentDisposition"] = f'attachment; filename="{clean}"'
     return client.generate_presigned_url(
         "get_object", Params=params, ExpiresIn=expires_in
     )

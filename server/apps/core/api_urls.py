@@ -14,6 +14,7 @@ urlpatterns = [
     path("employees/", include("apps.employees.api_urls")),
     path("discovery/", include("apps.discovery.api_urls")),
     path("payments/", include("apps.payments.api_urls")),
+    path("tickets/", include("apps.tickets.urls")),
     path(
         "platform/settings",
         PlatformSettingViewSet.as_view({"get": "get", "patch": "patch"}),

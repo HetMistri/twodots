@@ -37,6 +37,12 @@ class OrderItem(TimeStampedModel):
 class Payment(TimeStampedModel):
     """Razorpay payment record for an order."""
 
+    class Status(models.TextChoices):
+        CREATED = "created", "Created"
+        AUTHORIZED = "authorized", "Authorized"
+        CAPTURED = "captured", "Captured"
+        FAILED = "failed", "Failed"
+
     order = models.OneToOneField(
         "employees.Order",
         on_delete=models.PROTECT,
@@ -46,7 +52,11 @@ class Payment(TimeStampedModel):
     razorpay_signature = models.CharField(max_length=255, blank=True)
     amount_paise = models.PositiveBigIntegerField()
     currency = models.CharField(max_length=3, default="INR")
-    status = models.CharField(max_length=20, default="created")
+    status = models.CharField(
+        max_length=20,
+        choices=Status.choices,
+        default=Status.CREATED,
+    )
     verified_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
@@ -71,3 +81,65 @@ class WebhookEvent(TimeStampedModel):
 
     def __str__(self):
         return f"WebhookEvent {self.event_id} ({self.event_type})"
+
+
+class RefundRecord(TimeStampedModel):
+    """Record of a refund initiated against a payment (record only, no money movement).
+
+    Refund eligibility policy (OBR-024) remains open; this model only records
+    refund intent and outcome.
+
+    NOTE: The Ticket FK is listed in the approved findings (F4) but the Ticket
+    model does not yet exist in the codebase (no ``tickets`` app in
+    INSTALLED_APPS). The ``ticket`` FK field is omitted here pending creation
+    of the Ticket model; add it as a nullable FK once that model exists.
+    """
+
+    class Status(models.TextChoices):
+        PENDING = "pending", "Pending"
+        SUCCEEDED = "succeeded", "Succeeded"
+        FAILED = "failed", "Failed"
+
+    payment = models.ForeignKey(
+        "employees.Order",
+        on_delete=models.PROTECT,
+        related_name="refund_records",
+    )
+    order = models.ForeignKey(
+        "employees.Order",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="refund_records_order",
+    )
+    razorpay_refund_id = models.CharField(max_length=100, unique=True)
+    amount_paise = models.PositiveBigIntegerField()
+    status = models.CharField(
+        max_length=20,
+        choices=Status.choices,
+        default=Status.PENDING,
+    )
+    reason = models.TextField(blank=True)
+    initiated_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="initiated_refunds",
+    )
+
+    class Meta:
+        db_table = "payments_refundrecord"
+        indexes = [
+            models.Index(
+                fields=["payment"],
+                name="pay_refrec_payment_idx",
+            ),
+            models.Index(
+                fields=["order"],
+                name="pay_refrec_order_idx",
+            ),
+        ]
+
+    def __str__(self):
+        return f"RefundRecord {self.razorpay_refund_id} status={self.status}"

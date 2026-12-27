@@ -1,6 +1,6 @@
 # docker-compose.yml
 # Twodots - Local development and production-like stack
-# Services: PostgreSQL, Redis, MinIO, Django API, Celery Worker, Celery Beat, React Client
+# Services: PostgreSQL, Redis, MinIO, Django API, Celery Worker, Celery Beat
 
 services:
   # PostgreSQL 16 Database
@@ -99,12 +99,13 @@ services:
       context: ./server
       dockerfile: Dockerfile
     container_name: twodots_api
+    # Migrations are NOT run automatically on startup. Apply them manually
+    # after the containers are up: ./docker.sh migrate
     command: >
-      sh -c "python manage.py migrate --noinput &&
-             python manage.py collectstatic --noinput &&
+      sh -c "python manage.py collectstatic --noinput &&
              gunicorn server.wsgi:application --bind 0.0.0.0:8000 --workers 3 --timeout 90"
     environment:
-      - DJANGO_SETTINGS_MODULE=server.settings.prod
+      - DJANGO_SETTINGS_MODULE=server.settings.dev
       - DATABASE_URL=postgres://${POSTGRES_USER:-twodots}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-twodots}
       - REDIS_URL=redis://redis:6379/0
       - CELERY_BROKER_URL=redis://redis:6379/0
@@ -152,7 +153,7 @@ services:
     container_name: twodots_worker
     command: celery -A server worker -l INFO --concurrency=2 --max-tasks-per-child=1000
     environment:
-      - DJANGO_SETTINGS_MODULE=server.settings.prod
+      - DJANGO_SETTINGS_MODULE=server.settings.dev
       - DATABASE_URL=postgres://${POSTGRES_USER:-twodots}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-twodots}
       - REDIS_URL=redis://redis:6379/0
       - CELERY_BROKER_URL=redis://redis:6379/0
@@ -193,7 +194,7 @@ services:
     container_name: twodots_beat
     command: celery -A server beat -l INFO --schedule=/tmp/celerybeat-schedule
     environment:
-      - DJANGO_SETTINGS_MODULE=server.settings.prod
+      - DJANGO_SETTINGS_MODULE=server.settings.dev
       - DATABASE_URL=postgres://${POSTGRES_USER:-twodots}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-twodots}
       - REDIS_URL=redis://redis:6379/0
       - CELERY_BROKER_URL=redis://redis:6379/0
@@ -209,22 +210,6 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
-    restart: unless-stopped
-    networks:
-      - twodots_network
-
-  # React Client (Nginx + Vite build)
-  client:
-    build:
-      context: ./client
-      dockerfile: Dockerfile
-    container_name: twodots_client
-    ports:
-      - "3000:80"
-    volumes:
-      - staticfiles:/app/staticfiles:ro
-    depends_on:
-      - api
     restart: unless-stopped
     networks:
       - twodots_network

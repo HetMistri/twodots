@@ -1,3 +1,4 @@
+from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
@@ -173,3 +174,48 @@ class SettingRevision(models.Model):
         raise ValueError(
             "SettingRevision rows are append-only; they cannot be deleted."
         )
+
+
+class UploadIntent(TimeStampedModel):
+    """Records an intent to upload a file (e.g. CV) to object storage.
+
+    Validated metadata (key, hash, size, mime) is populated after the upload
+    completes. The intent expires after ``expires_at``.
+    """
+
+    class Status(models.TextChoices):
+        INITIATED = "initiated", "Initiated"
+        VALIDATED = "validated", "Validated"
+        FAILED = "failed", "Failed"
+        EXPIRED = "expired", "Expired"
+
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="upload_intents",
+    )
+    purpose = models.CharField(max_length=100)
+    object_key = models.CharField(max_length=500)
+    expected_mime = models.CharField(max_length=100)
+    max_size = models.PositiveBigIntegerField()
+    status = models.CharField(
+        max_length=20,
+        choices=Status.choices,
+        default=Status.INITIATED,
+    )
+    validated_key = models.CharField(max_length=500, blank=True)
+    validated_hash = models.CharField(max_length=64, blank=True)
+    validated_size = models.PositiveBigIntegerField(null=True, blank=True)
+    validated_mime = models.CharField(max_length=100, blank=True)
+    expires_at = models.DateTimeField()
+
+    class Meta:
+        db_table = "core_uploadintent"
+        indexes = [
+            models.Index(fields=["user"], name="core_uploadintent_user_idx"),
+            models.Index(fields=["status"], name="core_uploadintent_status_idx"),
+            models.Index(fields=["expires_at"], name="core_uploadintent_expires_idx"),
+        ]
+
+    def __str__(self):
+        return f"UploadIntent {self.object_key} ({self.status}) for user {self.user_id}"

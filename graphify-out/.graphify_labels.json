@@ -1,7 +1,6 @@
 {
   "0": "Client Package Dependencies",
   "7": "NPM Scripts",
-  "8": "Twodots — Design Suggestions (SaaS Alignment)",
   "10": "storage.py",
   "12": "views.py",
   "13": "Bluesky Icon",
@@ -43,7 +42,6 @@
   "56": "employees/migrations/__init__.py",
   "57": "employers/__init__.py",
   "58": "employers/migrations/__init__.py",
-  "60": "Twodots Wireframes — Guide",
   "61": "core/management/commands/__init__.py",
   "62": "core/management/__init__.py"
 }

@@ -9,7 +9,7 @@ from django.views.decorators.csrf import csrf_exempt
 from rest_framework import status
 from rest_framework.response import Response
 
-from apps.core.exceptions import NotFoundError, PermissionDeniedError
+from apps.core.exceptions import NotFoundError, PermissionDeniedError, TwodotsError
 from apps.core.pagination import TwodotsPagination
 from apps.core.permissions import IsEmployer
 from apps.core.views import TwodotsAPIView
@@ -78,8 +78,22 @@ class RazorpayWebhookView(TwodotsAPIView):
     """POST /payments/razorpay/webhook
 
     Razorpay webhook endpoint. AllowAny with CSRF exemption because Razorpay
-    sends server-to-server callbacks. Always returns 200 to acknowledge
-    receipt (even for duplicates); processing errors are logged, not surfaced.
+    sends server-to-server callbacks.
+
+    Lifecycle (F7):
+      1. Verify the Razorpay webhook signature (400 on invalid).
+      2. Record the WebhookEvent with ``processing_status='received'`` (not
+         ``processed``) so a crash before handling is distinguishable from a
+         fully processed event.
+      3. Idempotent replay: if the same ``event_id`` was already
+         ``processed``, return 200 without re-handling.
+      4. Handle the event inside ``transaction.atomic()``. On success promote
+         the event to ``'processed'`` and return 200. On failure mark the
+         event ``'failed'`` (with ``error_code``) and return 500 so Razorpay
+         retries; WebhookEvent dedup plus order-level idempotency prevents
+         duplicate fulfillment.
+    Broad exception swallowing is removed; failures are logged with
+    ``exc_info``.
     """
 
     permission_classes = []
@@ -99,25 +113,48 @@ class RazorpayWebhookView(TwodotsAPIView):
         event_id = payload.get("id") or hashlib.sha256(raw_body).hexdigest()
         event_type = payload.get("event", "")
 
-        record_webhook_event(
+        event, created = record_webhook_event(
             event_id=event_id,
             event_type=event_type,
             raw_body=raw_body,
         )
+
+        # Idempotent replay: an already-processed event is acknowledged
+        # without re-handling (prevents duplicate fulfillment on retry).
+        if not created and event.processing_status == "processed":
+            return Response(status=status.HTTP_200_OK)
 
         try:
             handle_webhook_event(
                 event_id=event_id,
                 event_type=event_type,
                 payload=payload,
+                webhook_event=event,
             )
-        except Exception as exc:  # pragma: no cover - webhook must not 500
-            logger.warning(
+        except TwodotsError as exc:
+            event.processing_status = "failed"
+            event.error_code = exc.code
+            event.save(update_fields=["processing_status", "error_code", "updated_at"])
+            logger.error(
                 "webhook handling failed for event %s (%s): %s",
                 event_id,
                 event_type,
                 exc,
+                exc_info=True,
             )
+            return Response(status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+        except Exception as exc:  # internal failure: mark failed, 500 for retry
+            event.processing_status = "failed"
+            event.error_code = "webhook_processing_failed"
+            event.save(update_fields=["processing_status", "error_code", "updated_at"])
+            logger.error(
+                "webhook handling failed for event %s (%s): %s",
+                event_id,
+                event_type,
+                exc,
+                exc_info=True,
+            )
+            return Response(status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
         return Response(status=status.HTTP_200_OK)
 
