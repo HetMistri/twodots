@@ -13,6 +13,7 @@ from apps.employees.views import (
     EmployeeProfileView,
     ExperienceDetailView,
     ExperienceListView,
+    OrderCheckoutView,
     ProfileConfirmView,
     VisibilityView,
 )
@@ -38,4 +39,9 @@ urlpatterns = [
     path("me/profile/confirm", ProfileConfirmView.as_view(), name="profile-confirm"),
     path("me/dashboard", EmployeeDashboardView.as_view(), name="employee-dashboard"),
     path("me/visibility", VisibilityView.as_view(), name="employee-visibility"),
+    path(
+        "me/orders/checkout",
+        OrderCheckoutView.as_view(),
+        name="order-checkout",
+    ),
 ]

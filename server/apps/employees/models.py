@@ -70,7 +70,7 @@ class EmployeeProfile(TimeStampedModel):
     visibility = models.CharField(
         max_length=10,
         choices=Visibility.choices,
-        default=Visibility.PUBLIC,
+        default=Visibility.PRIVATE,
     )
     completion_percent = models.PositiveSmallIntegerField(default=0)
     confirmed_at = models.DateTimeField(null=True, blank=True)
@@ -262,3 +262,48 @@ class EmployeeCV(TimeStampedModel):
 
     def __str__(self):
         return f"CV v{self.version} for {self.employee_id}"
+
+
+class Order(TimeStampedModel):
+    """A Razorpay-backed order for an employer's candidate-profile cart.
+
+    One cart (employer + cart contents) maps to exactly one order, enforced
+    by the unique, indexed ``idempotency_key``. Monetary values are integer
+    paise (INR only).
+    """
+
+    class Status(models.TextChoices):
+        CREATED = "created", "Created"
+        PAID = "paid", "Paid"
+        FAILED = "failed", "Failed"
+        CANCELLED = "cancelled", "Cancelled"
+
+    employer = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        related_name="orders",
+        limit_choices_to={"role": "employer"},
+    )
+    idempotency_key = models.CharField(max_length=255, unique=True)
+    cart_contents_hash = models.CharField(max_length=64)
+    total_paise = models.PositiveBigIntegerField()
+    currency = models.CharField(max_length=3, default="INR")
+    status = models.CharField(
+        max_length=20,
+        choices=Status.choices,
+        default=Status.CREATED,
+    )
+    razorpay_order_id = models.CharField(max_length=100, blank=True, null=True)
+    razorpay_payment_id = models.CharField(max_length=100, blank=True, null=True)
+
+    class Meta:
+        db_table = "employees_order"
+        indexes = [
+            models.Index(
+                fields=["employer", "-created_at"],
+                name="employees_order_employer_idx",
+            ),
+        ]
+
+    def __str__(self):
+        return f"Order {self.id} ({self.status}) for employer {self.employer_id}"

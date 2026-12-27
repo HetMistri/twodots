@@ -1,119 +1,182 @@
-# Twodots AWS Production Infrastructure --- Mumbai (`ap-south-1`)
+# Twodots — AWS Production Infrastructure
 
-**Status:** Planning and configuration document\
-**Architecture:** Single EC2 instance running Docker Compose, with
-private S3 buckets for media and database backups\
-**AWS Region:** Asia Pacific (Mumbai) --- `ap-south-1`
+**Document:** `docs/INFRASTRUCTURE.md`  
+**Project:** Twodots Recruitment & Talent Discovery Platform  
+**Status:** Target architecture and controlled provisioning runbook  
+**AWS Region:** Asia Pacific (Mumbai), `ap-south-1`  
+**Last reconciled:** 2026-12-27
 
-This document is a production-oriented revision of the original Twodots
-infrastructure plan. It deliberately avoids RDS, ElastiCache, ECS, EKS
-and an Application Load Balancer. PostgreSQL, Redis, Django, Celery,
-React/Nginx and Caddy run on one EC2 instance using Docker Compose.
+---
 
-> **Important:** These commands provision real AWS resources and may
-> incur charges. Review names, CIDRs, instance sizing, retention periods
-> and IAM permissions before running them. The examples assume a default
-> VPC exists; adapt networking if it does not.
+## 1. Purpose and authority
 
-------------------------------------------------------------------------
+This document defines the initial AWS production topology, infrastructure security controls, deployment model, backup strategy, operational requirements, and provisioning sequence for Twodots.
 
-## 1. Architecture
+It is an infrastructure plan. It is not evidence that resources have been provisioned, that the application is production-ready, or that a recovery procedure has been tested.
 
-``` text
+Use the other project documents for their respective areas:
+
+| Document | Authority |
+|---|---|
+| `docs/PROJECT.md` | Product definition, roles, workflows, and scope |
+| `docs/BUSINESS_RULES.md` | Business invariants and edge cases |
+| `docs/ARCHITECTURE.md` | Application architecture, API boundaries, data ownership, and security design |
+| `docs/IMPLEMENTATION_PLAN.md` | Delivery phases, acceptance criteria, and implementation evidence |
+| `docs/OPEN_QUESTIONS.md` | Decisions not yet approved |
+| `docs/RAZORPAY.md` | Razorpay integration and operational details |
+| `docs/` deployment/runbook documents | Environment-specific deployment and operations |
+
+If this document conflicts with an approved architecture or product decision, stop and record the conflict. Do not silently provision infrastructure based on a stale diagram or copied command.
+
+### 1.1 Status vocabulary
+
+Use these terms precisely:
+
+- **Target:** intended design, not necessarily provisioned.
+- **Configured:** settings or resources have been created, but may not be fully verified.
+- **Verified:** an explicit check has passed and evidence is recorded.
+- **Tested:** behavior has been exercised, including relevant failure paths.
+- **Production-ready:** required security, operational, recovery, and application gates have passed.
+
+A checked box is not proof by itself. Record the date, environment, operator, command or test, and result in the deployment record.
+
+---
+
+## 2. Approved deployment baseline
+
+The initial production architecture is intentionally small:
+
+- AWS region: Mumbai (`ap-south-1`).
+- One EC2 instance runs Docker Compose.
+- Django/Gunicorn, PostgreSQL, Redis, and required Celery services run on that instance.
+- Caddy is the public reverse proxy and TLS endpoint for the API.
+- S3 stores private user-uploaded media such as CVs.
+- A separate private S3 bucket stores database backups.
+- EC2 accesses AWS services through an attached IAM instance profile.
+- Systems Manager Session Manager is the preferred administrative access path.
+- GitHub Actions deploys an approved, pinned release to EC2.
+- The React SPA is planned for Vercel after the client-approved design and frontend implementation are ready. The API remains on EC2.
+
+**Do not introduce these services as part of this baseline:** RDS, ElastiCache, ECS/Fargate, EKS, Application Load Balancer (ALB), or an ECR-to-ECS deployment path. They require an explicit architecture decision and updates to the architecture, implementation, cost, and operations documents.
+
+### 2.1 Frontend hosting decision
+
+The current target is:
+
+- React SPA: Vercel.
+- API: `api.twodots.com`, routed to the EC2 Elastic IP and Caddy.
+- Vercel `/api/*` rewrite/proxy: if retained as the frontend integration pattern, its destination must be the EC2 API origin—not an ALB.
+
+The current `client/` directory is a fresh Vite project. Frontend implementation remains deferred until explicit client design approval and the final frontend phase. Do not treat the presence of `client/vercel.json` or `client/Dockerfile` as proof that the frontend is deployable or that its production routing is verified.
+
+The EC2-hosted React/Nginx pattern is a fallback only if the owner explicitly changes the frontend hosting decision. Do not configure Vercel and an EC2-hosted frontend as competing production origins.
+
+### 2.2 Topology
+
+```text
                          Users
                            |
-                     DNS / Domain
+                    DNS / Vercel SPA
                            |
-                      Elastic IP
+                 Vercel frontend origin
                            |
-                    EC2 (ap-south-1)
+                 optional /api/* proxy
                            |
-                    Caddy (80 / 443)
+                    api.twodots.com
                            |
-                    Docker networks
-       +-------------------+--------------------+
-       |          |        |        |            |
-     client      api       db     redis        worker
-    Nginx      Django   PostgreSQL          Celery/Beat
-                  |
-           EC2 instance profile
-                  |
-          Private S3 media bucket
+                    EC2 Elastic IP
+                           |
+                      Caddy :443
+                           |
+                   Docker Compose network
+             +-------------+-------------------+
+             |             |          |        |
+           Django       PostgreSQL   Redis    Celery
+          /Gunicorn                 worker / beat
+             |
+       EC2 instance profile
+          /          \
+  Private media S3   Private backup S3
+       bucket             bucket
 
-       Backup job on EC2 --------> Private S3 backup bucket
+         EC2 EBS volumes
+    (PostgreSQL data, logs,
+      Caddy state/config)
 ```
 
-### Services
+If the Vercel rewrite is not used, the browser calls `api.twodots.com` directly and Django must be configured for the actual frontend CORS and CSRF origins. These are separate controls; an S3 CORS policy does not configure Django.
 
--   **EC2:** One Ubuntu LTS instance running Docker Engine and Docker
-    Compose.
--   **Caddy:** Public reverse proxy and automatic HTTPS.
--   **Frontend:** React production build served by Nginx.
--   **Backend:** Django served by Gunicorn.
--   **Database:** PostgreSQL with persistent EBS-backed Docker volume.
--   **Cache/broker:** Redis.
--   **Background jobs:** Celery worker and Celery Beat, if required by
-    the application.
--   **Media storage:** Private S3 bucket; Django issues short-lived
-    presigned URLs.
--   **Backups:** Separate private S3 bucket for database backups.
--   **Access:** EC2 instance profile; use Systems Manager Session
-    Manager where possible.
--   **Deployment:** GitHub Actions deploying a pinned commit to EC2.
+### 2.3 Availability limitation
 
-This is a single-instance design and therefore has a single point of
-failure. It is appropriate only while the business accepts that
-availability limitation and has tested recovery procedures.
+This is a single-instance architecture and has a single point of failure. An EC2 failure, host maintenance, EBS issue, Docker failure, or resource exhaustion can make the application unavailable.
 
-------------------------------------------------------------------------
+This topology is acceptable only while the business explicitly accepts that limitation and the team has tested database restore and instance recovery. It is not a highly available design.
 
-## 2. Prerequisites
+---
 
-### 2.1 Local tools
+## 3. Architecture responsibilities
 
-Install AWS CLI v2 and configure credentials for an IAM identity used
-for infrastructure provisioning. Do not use root-account access keys.
+| Component | Responsibility | Exposure |
+|---|---|---|
+| EC2 | Runs the production Compose stack | Public only through required web ports |
+| Caddy | TLS termination and API reverse proxy | Public TCP 80/443; UDP 443 optional |
+| Django/Gunicorn | Application and API | Internal Docker network only |
+| PostgreSQL | Persistent application database | Internal Docker network only |
+| Redis | Cache and Celery broker, if used | Internal Docker network only |
+| Celery worker/beat | Background processing and scheduled jobs, if required | Internal Docker network only |
+| S3 media bucket | Private CV and approved user-upload storage | No public access |
+| S3 backup bucket | Database backup objects | No public access |
+| EBS | Persistent database and host data | Attached to EC2 |
+| IAM instance profile | Temporary AWS credentials for EC2 workloads | No static application access keys |
+| Systems Manager | Administrative access and session management | No inbound SSH required |
+| CloudWatch | Metrics, logs, alarms, and operational visibility | AWS-managed |
+| GitHub Actions | Tests and controlled deployment | Restricted CI identity |
+
+Celery, Celery Beat, Redis, and any ML processing worker must be deployed only if the approved application architecture requires them. Do not add services simply because they appear in an old Compose example.
+
+---
+
+## 4. Provisioning safety and prerequisites
+
+AWS commands create billable resources and may change live infrastructure. Do not run the commands below against an account or environment until the owner has approved the resource names, region, instance size, network, IAM permissions, retention, and expected monthly cost.
+
+### 4.1 Local tools
 
 On Arch Linux:
 
-``` bash
+```bash
 sudo pacman -S aws-cli
 aws --version
 ```
 
-Configure a named profile:
+Install and use a current AWS CLI v2 release. Use a named IAM identity with only the permissions needed to provision the approved resources. Do not use root-account access keys.
 
-``` bash
+Configure a profile:
+
+```bash
 aws configure --profile twodots-setup
 
 export AWS_PROFILE=twodots-setup
 export AWS_REGION=ap-south-1
 export AWS_DEFAULT_REGION="$AWS_REGION"
 
-export AWS_ACCOUNT_ID=$(
-  aws sts get-caller-identity --query Account --output text
-)
-```
-
-Verify the identity and region:
-
-``` bash
 aws sts get-caller-identity
 aws configure get region
 ```
 
-### 2.2 Project variables
+The provisioning identity is separate from the EC2 runtime role. Do not copy provisioning credentials to the EC2 instance.
 
-Choose globally unique S3 bucket names. S3 bucket names are global
-across AWS accounts and regions.
+### 4.2 Resource variables
 
-``` bash
+Choose globally unique bucket names. Replace every placeholder before running commands.
+
+```bash
 export PROJECT=twodots
 export ENV=prod
 export AWS_REGION=ap-south-1
 
-export MEDIA_BUCKET=twodots-prod-media-REPLACE_WITH_UNIQUE_SUFFIX
-export BACKUP_BUCKET=twodots-prod-backups-REPLACE_WITH_UNIQUE_SUFFIX
+export MEDIA_BUCKET="twodots-prod-media-REPLACE_WITH_UNIQUE_SUFFIX"
+export BACKUP_BUCKET="twodots-prod-backups-REPLACE_WITH_UNIQUE_SUFFIX"
 
 export INSTANCE_NAME="${PROJECT}-${ENV}-app"
 export ROLE_NAME="${PROJECT}-${ENV}-ec2-role"
@@ -121,82 +184,93 @@ export PROFILE_NAME="${PROJECT}-${ENV}-ec2-profile"
 export SG_NAME="${PROJECT}-${ENV}-sg"
 ```
 
-Do not put literal placeholder names into production commands. Replace
-the suffix with a unique value and keep the final names consistent in
-IAM policies and application configuration.
+Validate variables before provisioning:
 
-------------------------------------------------------------------------
+```bash
+: "${MEDIA_BUCKET:?Set MEDIA_BUCKET}"
+: "${BACKUP_BUCKET:?Set BACKUP_BUCKET}"
 
-## 3. S3 Media Bucket
+test "$MEDIA_BUCKET" != "$BACKUP_BUCKET"
+test "$AWS_REGION" = "ap-south-1"
+```
 
-The media bucket stores private user uploads such as CVs. It must not be
-publicly accessible.
+Keep final names consistent in IAM policies, backup scripts, monitoring, and deployment configuration. Do not commit environment-specific secrets or credentials.
 
-### 3.1 Create the bucket
+### 4.3 Pre-provisioning checklist
 
-For `ap-south-1`, provide the region location constraint:
+Before creating resources, confirm:
 
-``` bash
+- [ ] AWS account and billing owner are correct.
+- [ ] Region is `ap-south-1`.
+- [ ] Production domain and DNS ownership are confirmed.
+- [ ] Frontend hosting is Vercel; no ALB is part of the target.
+- [ ] EC2 instance family/size and EBS capacity are approved.
+- [ ] VPC/subnet and public-IP strategy are approved.
+- [ ] Media and backup bucket names are unique and approved.
+- [ ] IAM access is least-privilege and reviewed.
+- [ ] CV/media retention and backup retention are approved.
+- [ ] RPO/RTO and acceptable single-instance downtime are documented.
+- [ ] Estimated cost has been checked in the AWS Pricing Calculator.
+
+---
+
+## 5. S3 media bucket
+
+The media bucket stores private employee CVs and other explicitly approved user-uploaded files. It must not be publicly accessible.
+
+### 5.1 Create the bucket
+
+For `ap-south-1`, specify the location constraint:
+
+```bash
 aws s3api create-bucket \
   --bucket "$MEDIA_BUCKET" \
   --region "$AWS_REGION" \
   --create-bucket-configuration LocationConstraint="$AWS_REGION"
 ```
 
-### 3.2 Block all public access
+### 5.2 Block public access and disable ACLs
 
-``` bash
+```bash
 aws s3api put-public-access-block \
   --bucket "$MEDIA_BUCKET" \
   --public-access-block-configuration \
   'BlockPublicAcls=true,IgnorePublicAcls=true,BlockPublicPolicy=true,RestrictPublicBuckets=true'
-```
 
-### 3.3 Disable ACL-based ownership
-
-``` bash
 aws s3api put-bucket-ownership-controls \
   --bucket "$MEDIA_BUCKET" \
   --ownership-controls 'Rules=[{ObjectOwnership=BucketOwnerEnforced}]'
 ```
 
-### 3.4 Enable versioning
+Do not use public-read ACLs or public bucket policies.
 
-``` bash
+### 5.3 Enable versioning and encryption
+
+```bash
 aws s3api put-bucket-versioning \
   --bucket "$MEDIA_BUCKET" \
   --versioning-configuration Status=Enabled
-```
-
-### 3.5 Enable default encryption
-
-SSE-S3 does not require `BucketKeyEnabled`; that setting is for SSE-KMS.
-
-``` bash
-cat > /tmp/media-encryption.json <<'EOF'
-{
-  "Rules": [
-    {
-      "ApplyServerSideEncryptionByDefault": {
-        "SSEAlgorithm": "AES256"
-      }
-    }
-  ]
-}
-EOF
 
 aws s3api put-bucket-encryption \
   --bucket "$MEDIA_BUCKET" \
-  --server-side-encryption-configuration file:///tmp/media-encryption.json
+  --server-side-encryption-configuration '{
+    "Rules": [{
+      "ApplyServerSideEncryptionByDefault": {
+        "SSEAlgorithm": "AES256"
+      }
+    }]
+  }'
 ```
 
-### 3.6 Configure CORS
+SSE-S3 (`AES256`) provides server-side encryption at rest. Use SSE-KMS only if key-management requirements justify the additional configuration, permissions, and cost.
 
-Use the exact browser origins that upload directly to S3. Do not leave
-example domains in production.
+### 5.4 CORS — only for direct browser uploads
 
-``` bash
-cat > /tmp/media-cors.json <<'EOF'
+If the browser uploads directly to S3 using short-lived presigned PUT requests, configure CORS for the exact production frontend origin(s). If all uploads pass through Django, S3 browser CORS may not be required.
+
+Example only; replace origins with the actual Vercel production domain and any approved custom domain:
+
+```json
 {
   "CORSRules": [
     {
@@ -204,75 +278,70 @@ cat > /tmp/media-cors.json <<'EOF'
         "https://twodots.com",
         "https://www.twodots.com"
       ],
-      "AllowedMethods": ["GET", "PUT", "HEAD"],
+      "AllowedMethods": ["PUT", "GET", "HEAD"],
       "AllowedHeaders": ["*"],
       "ExposeHeaders": ["ETag"],
       "MaxAgeSeconds": 3000
     }
   ]
 }
-EOF
-
-aws s3api put-bucket-cors \
-  --bucket "$MEDIA_BUCKET" \
-  --cors-configuration file:///tmp/media-cors.json
 ```
 
-If the frontend is hosted on Vercel, add its actual production origin.
-Avoid wildcard origins for production.
+Apply only after confirming the upload flow:
 
-### 3.7 Lifecycle policy
+```bash
+aws s3api put-bucket-cors \
+  --bucket "$MEDIA_BUCKET" \
+  --cors-configuration file://media-cors.json
+```
 
-Start conservatively. Do not transition CV versions to Glacier until
-restore requirements, access patterns and retrieval delays have been
-agreed.
+Do not use wildcard origins in production. S3 CORS does not authorize an object read; bucket policy, IAM, object privacy, and application authorization remain decisive.
 
-The following example aborts incomplete multipart uploads after seven
-days and expires noncurrent versions after 180 days. Change the
-retention period to match legal, business and recovery requirements.
+### 5.5 Lifecycle and retention
 
-``` bash
-cat > /tmp/media-lifecycle.json <<'EOF'
+Do not automatically expire noncurrent CV versions after 180 days unless that period has been approved against the product's CV-version history, account-deletion, legal retention, and audit requirements.
+
+The current business baseline requires the application to preserve historical context and serve the current CV to an entitled employer. S3 versioning supports recovery but does not itself define the application's retention policy.
+
+A conservative initial rule may abort incomplete multipart uploads after seven days:
+
+```json
 {
   "Rules": [
     {
       "ID": "abort-incomplete-multipart",
       "Status": "Enabled",
-      "Filter": {"Prefix": ""},
+      "Filter": {},
       "AbortIncompleteMultipartUpload": {
         "DaysAfterInitiation": 7
-      }
-    },
-    {
-      "ID": "expire-noncurrent-versions",
-      "Status": "Enabled",
-      "Filter": {"Prefix": ""},
-      "NoncurrentVersionExpiration": {
-        "NoncurrentDays": 180
       }
     }
   ]
 }
-EOF
-
-aws s3api put-bucket-lifecycle-configuration \
-  --bucket "$MEDIA_BUCKET" \
-  --lifecycle-configuration file:///tmp/media-lifecycle.json
 ```
 
-Lifecycle expiration is permanent for the affected object versions.
-Confirm the retention policy before applying it.
+Apply lifecycle rules only after review. Expiration is destructive and must not contradict account deletion, CV version retention, or backup requirements.
 
-------------------------------------------------------------------------
+### 5.6 Object access pattern
 
-## 4. S3 Backup Bucket
+- Keep the bucket private.
+- Use opaque, non-guessable object keys; do not use candidate names or email addresses in keys.
+- Validate uploads in the backend, including size, extension, detected content type, and file safety controls.
+- Store object metadata and version references in the application database.
+- Authorize every protected download in Django before issuing a short-lived presigned URL.
+- Never expose permanent public URLs or raw storage keys in candidate search/preview responses.
+- Log the employer, candidate, entitlement/order context, timestamp, and exact CV version for authorized downloads.
+- Do not treat a presigned URL as a replacement for entitlement checks. Its expiry should be short enough for the approved use case.
 
-Use a separate bucket for database backups. This isolates media access
-from backup access and allows different retention policies.
+---
 
-### 4.1 Create and secure the bucket
+## 6. S3 backup bucket
 
-``` bash
+Use a separate bucket for PostgreSQL backups. The application media bucket and backup bucket must have distinct access requirements.
+
+### 6.1 Create and secure the bucket
+
+```bash
 aws s3api create-bucket \
   --bucket "$BACKUP_BUCKET" \
   --region "$AWS_REGION" \
@@ -302,143 +371,112 @@ aws s3api put-bucket-encryption \
   }'
 ```
 
-Consider enabling S3 Object Lock only if you have a defined immutability
-and retention requirement. Object Lock must be enabled at bucket
-creation and requires deliberate retention configuration; it is not a
-casual toggle.
+### 6.2 Backup retention
 
-### 4.2 Backup lifecycle
+Define retention from approved RPO/RTO, legal requirements, expected database size, and restore testing. Do not assume that 30 or 90 days is correct without approval.
 
-Example: retain noncurrent backup versions for 365 days. Define
-current-version expiration separately only after deciding the required
-backup retention.
+A lifecycle policy may expire old backup versions only after the retention period has been approved and restore points have been validated. Consider S3 Object Lock only if immutable/WORM retention is an explicit requirement; enabling it has operational consequences.
 
-``` bash
-cat > /tmp/backup-lifecycle.json <<'EOF'
-{
-  "Rules": [
-    {
-      "ID": "abort-incomplete-multipart",
-      "Status": "Enabled",
-      "Filter": {"Prefix": ""},
-      "AbortIncompleteMultipartUpload": {
-        "DaysAfterInitiation": 7
-      }
-    },
-    {
-      "ID": "expire-noncurrent-backup-versions",
-      "Status": "Enabled",
-      "Filter": {"Prefix": ""},
-      "NoncurrentVersionExpiration": {
-        "NoncurrentDays": 365
-      }
-    }
-  ]
-}
-EOF
+### 6.3 Backup isolation
 
-aws s3api put-bucket-lifecycle-configuration \
-  --bucket "$BACKUP_BUCKET" \
-  --lifecycle-configuration file:///tmp/backup-lifecycle.json
-```
+The application needs media-object access; it does not need broad read/delete access to database backups. Restrict backup permissions to the backup prefix and required actions.
 
-A lifecycle policy is not a substitute for a documented backup-retention
-and restore plan.
+A single EC2 instance profile is a shared host-level trust boundary. Any process/container that can access instance metadata may potentially obtain the role's credentials. Reduce this risk by:
 
-------------------------------------------------------------------------
+- requiring IMDSv2 and using a hop limit appropriate to the container network;
+- blocking unnecessary container access to instance metadata;
+- granting only the actions required by the application and backup process;
+- considering a separately controlled backup execution identity if the threat model requires stronger isolation;
+- never mounting AWS credentials into containers as static files.
 
-## 5. IAM Role and EC2 Instance Profile
+Do not claim that separate IAM policies create process-level isolation when all processes can obtain the same instance-profile credentials.
 
-Do not create static AWS access keys for the application. EC2 should
-obtain temporary credentials through its instance profile.
+---
 
-Use separate permissions for media and backups. The following is a
-starting policy; refine prefixes and actions to match the application.
+## 7. IAM role and instance profile
 
-### 5.1 EC2 trust policy
+EC2 should use temporary credentials from an instance profile. Do not create static AWS access keys for Django, Celery, or backup scripts.
 
-``` bash
-cat > /tmp/trust-ec2.json <<'EOF'
+### 7.1 EC2 trust policy
+
+```json
 {
   "Version": "2012-10-17",
-  "Statement": [
-    {
-      "Effect": "Allow",
-      "Principal": {"Service": "ec2.amazonaws.com"},
-      "Action": "sts:AssumeRole"
-    }
-  ]
+  "Statement": [{
+    "Effect": "Allow",
+    "Principal": {"Service": "ec2.amazonaws.com"},
+    "Action": "sts:AssumeRole"
+  }]
 }
-EOF
+```
 
+Create the role only after checking whether it already exists:
+
+```bash
 aws iam create-role \
   --role-name "$ROLE_NAME" \
-  --assume-role-policy-document file:///tmp/trust-ec2.json
+  --assume-role-policy-document file://trust-ec2.json
 ```
 
-If the role already exists, inspect and update it rather than blindly
-rerunning `create-role`.
+If it already exists, inspect its trust policy and attached/inline policies. Do not blindly recreate or overwrite it.
 
-### 5.2 S3 policy
+### 7.2 Example least-privilege S3 policy
 
-``` bash
-cat > /tmp/ec2-s3-policy.json <<EOF
+This is a starting point, not a final policy. Adjust actions to the actual upload/download implementation. If the application does not list objects or delete objects, do not grant those actions.
+
+```json
 {
   "Version": "2012-10-17",
   "Statement": [
     {
-      "Sid": "ListMediaBucket",
-      "Effect": "Allow",
-      "Action": ["s3:ListBucket"],
-      "Resource": "arn:aws:s3:::$MEDIA_BUCKET"
-    },
-    {
-      "Sid": "ManageMediaObjects",
+      "Sid": "MediaObjectAccess",
       "Effect": "Allow",
       "Action": [
         "s3:GetObject",
         "s3:PutObject"
       ],
-      "Resource": "arn:aws:s3:::$MEDIA_BUCKET/*"
+      "Resource": "arn:aws:s3:::REPLACE_MEDIA_BUCKET/*"
     },
     {
       "Sid": "WriteDatabaseBackups",
       "Effect": "Allow",
-      "Action": ["s3:PutObject"],
-      "Resource": "arn:aws:s3:::$BACKUP_BUCKET/postgres/*"
+      "Action": [
+        "s3:PutObject"
+      ],
+      "Resource": "arn:aws:s3:::REPLACE_BACKUP_BUCKET/postgres/*"
     }
   ]
 }
-EOF
+```
 
+If bucket listing is required, add `s3:ListBucket` on the bucket ARN with a prefix condition. If multipart upload is used, add only the multipart actions required by the SDK flow. Add delete permissions only for a documented deletion workflow.
+
+Attach the reviewed policy:
+
+```bash
 aws iam put-role-policy \
   --role-name "$ROLE_NAME" \
   --policy-name "${PROJECT}-${ENV}-s3-policy" \
-  --policy-document file:///tmp/ec2-s3-policy.json
+  --policy-document file://ec2-s3-policy.json
 ```
 
-Add `s3:DeleteObject` only if the application has a legitimate deletion
-workflow. Add `s3:AbortMultipartUpload` if the application uses
-multipart uploads. If listing is not required, remove `ListBucket`.
+Do not leave `REPLACE_*` values in the deployed policy.
 
-For production hardening, consider separate roles or narrowly scoped
-credentials for backup operations. Do not grant the application
-unnecessary access to backup objects.
+### 7.3 Systems Manager
 
-### 5.3 Systems Manager permissions
+Attach the AWS-managed `AmazonSSMManagedInstanceCore` policy so the instance can register with Systems Manager:
 
-Attach the AWS-managed `AmazonSSMManagedInstanceCore` policy so the
-instance can register with Systems Manager:
-
-``` bash
+```bash
 aws iam attach-role-policy \
   --role-name "$ROLE_NAME" \
   --policy-arn arn:aws:iam::aws:policy/AmazonSSMManagedInstanceCore
 ```
 
-### 5.4 Create the instance profile
+Confirm the instance can register and open a Session Manager session before removing any temporary SSH access.
 
-``` bash
+### 7.4 Create the instance profile
+
+```bash
 aws iam create-instance-profile \
   --instance-profile-name "$PROFILE_NAME"
 
@@ -447,52 +485,57 @@ aws iam add-role-to-instance-profile \
   --role-name "$ROLE_NAME"
 ```
 
-IAM changes can take time to propagate. Verify the instance profile
-exists before launching EC2.
+If either resource already exists, inspect it and reconcile it rather than blindly rerunning the command. Allow for IAM propagation and verify the profile contains the intended role.
 
-------------------------------------------------------------------------
+---
 
-## 6. EC2 Networking and Security Group
+## 8. Networking and security group
 
-This plan assumes a default VPC exists. For a more controlled production
-environment, create a dedicated VPC and subnet design before deployment.
+A default VPC can be used for an initial deployment only after its subnets, route tables, internet gateway, and network ACLs have been inspected. A dedicated VPC may be preferable as the environment matures. Do not assume that a default VPC exists or is correctly configured.
 
-### 6.1 Find the default VPC
+### 8.1 Identify the VPC
 
-``` bash
-export VPC_ID=$(
+```bash
+export VPC_ID="$(
   aws ec2 describe-vpcs \
+    --region "$AWS_REGION" \
     --filters Name=isDefault,Values=true \
     --query 'Vpcs[0].VpcId' \
     --output text
-)
+)"
 
 if [ -z "$VPC_ID" ] || [ "$VPC_ID" = "None" ]; then
-  echo "Default VPC not found. Create or select a VPC first."
+  echo "No default VPC found. Select or create an approved VPC first."
   exit 1
 fi
 ```
 
-### 6.2 Create the security group
+Inspect subnets and routes before choosing a subnet. The instance needs outbound connectivity for package updates, container image pulls, SSM, and AWS APIs. If outbound access is restricted, design the required VPC endpoints and egress controls explicitly.
 
-``` bash
-export SG_ID=$(
+### 8.2 Create a security group
+
+```bash
+export SG_ID="$(
   aws ec2 create-security-group \
     --group-name "$SG_NAME" \
-    --description "Twodots production application" \
+    --description "Twodots production API host" \
     --vpc-id "$VPC_ID" \
     --query GroupId \
     --output text
-)
-
-echo "Security group: $SG_ID"
+)"
 ```
 
-### 6.3 Add inbound rules
+If the group already exists, retrieve and inspect it rather than creating a duplicate.
 
-Public ingress should be limited to HTTP and HTTPS:
+### 8.3 Inbound rules
 
-``` bash
+For the API host, public ingress is limited to:
+
+- TCP 80 for HTTP-to-HTTPS redirect and ACME HTTP challenge, if used.
+- TCP 443 for HTTPS.
+- UDP 443 only if enabling HTTP/3 in Caddy.
+
+```bash
 aws ec2 authorize-security-group-ingress \
   --group-id "$SG_ID" \
   --protocol tcp \
@@ -506,48 +549,40 @@ aws ec2 authorize-security-group-ingress \
   --cidr 0.0.0.0/0
 ```
 
-Do not expose PostgreSQL (5432), Redis (6379), Django/Gunicorn (8000),
-Celery or internal Nginx ports publicly.
+Add IPv6 ingress only if the VPC, DNS, host, and application are deliberately configured for IPv6. Do not assume IPv4 rules cover IPv6.
 
-Prefer Systems Manager Session Manager for administration. If SSH is
-temporarily required, restrict port 22 to a trusted fixed IP using
-`/32`, and remove the rule when no longer needed. Never use `0.0.0.0/0`
-for SSH.
+Do not expose PostgreSQL (5432), Redis (6379), Django/Gunicorn (8000), Celery, or internal service ports publicly.
 
-The security group is stateful; response traffic for allowed connections
-is automatically permitted.
+Prefer Session Manager for administration. If SSH is temporarily required, allow TCP 22 only from a trusted fixed IP using `/32`, document the exception, and remove it after Session Manager is verified. Never expose SSH to `0.0.0.0/0`.
 
-------------------------------------------------------------------------
+Security groups are stateful; response traffic for allowed connections is automatically permitted.
 
-## 7. EC2 Instance
+---
 
-### 7.1 Instance sizing
+## 9. EC2 instance and storage
 
-Start with a workload-tested size, not an assumption that swap makes a
-small instance adequate.
+### 9.1 Instance sizing
 
-  Instance        RAM Guidance
-  ----------- ------- ----------------------------------------
-  t3.small      2 GiB Too constrained for the full stack
-  t3.medium     4 GiB Initial minimum; monitor closely
-  t3.large      8 GiB More headroom for database and workers
+Select instance size from measured resource demand, not from a fixed assumption. The stack may include Django, PostgreSQL, Redis, Celery, and CV-processing workloads on one host.
 
-A `t3.medium` is a starting point, not a guarantee. CV processing,
-concurrent requests, database activity and Celery workloads can require
-more memory or CPU. Monitor CPU credit balance and burst behavior for
-T-family instances.
+Indicative starting points only:
 
-Consider a compute or general-purpose instance family based on measured
-workload. Check current `ap-south-1` availability and pricing before
-selecting an instance type.
+| Instance size | RAM | Assessment |
+|---|---:|---|
+| `t3.small` | 2 GiB | Not suitable for the full production stack |
+| `t3.medium` | 4 GiB | Possible low-traffic starting point; tight memory headroom |
+| `t3.large` | 8 GiB | More practical headroom, still requires measurement |
 
-### 7.2 Find an Ubuntu LTS AMI in Mumbai
+A T-family instance is burstable. Monitor CPU credit balance and sustained CPU behavior. CV processing and background jobs may require more memory/CPU or separate workers later.
 
-This query finds the latest Canonical Ubuntu 24.04 LTS amd64 image
-published in the region:
+Before launch, verify current instance availability and pricing in `ap-south-1`. Do not describe `t3.medium` as a guaranteed production minimum.
 
-``` bash
-export AMI_ID=$(
+### 9.2 AMI selection
+
+Use a supported Ubuntu LTS image from Canonical in the target region. The following query selects the latest matching Ubuntu 24.04 amd64 image; inspect owner, architecture, creation date, and root-device metadata before using it:
+
+```bash
+export AMI_ID="$(
   aws ec2 describe-images \
     --region "$AWS_REGION" \
     --owners 099720109477 \
@@ -556,51 +591,49 @@ export AMI_ID=$(
       "Name=state,Values=available" \
     --query 'Images | sort_by(@, &CreationDate) | [-1].ImageId' \
     --output text
-)
+)"
 
-echo "AMI: $AMI_ID"
+test -n "$AMI_ID"
+test "$AMI_ID" != "None"
 ```
 
-Verify the returned AMI, architecture, owner and root device before
-launch. AMI naming can change; do not rely on an unverified ID copied
-from another region.
+Pin the selected AMI ID in the provisioning record so that the exact base image is reproducible.
 
-### 7.3 EBS configuration
+### 9.3 EBS
 
-Use encrypted gp3 storage. Size the volume based on database growth,
-Docker images, logs and operational headroom.
+Use encrypted gp3 EBS volumes. Size storage for PostgreSQL growth, Docker images, logs, temporary files, and recovery headroom.
 
-Example root volume:
+For the root volume, confirm the AMI's actual root device name before using a block-device mapping. Do not assume `/dev/sda1` is correct for every AMI.
 
-``` bash
---block-device-mappings \
-  '[{
-    "DeviceName":"/dev/sda1",
-    "Ebs":{
-      "VolumeSize":40,
-      "VolumeType":"gp3",
-      "Encrypted":true,
-      "DeleteOnTermination":false
-    }
-  }]'
+For production, prefer a dedicated encrypted EBS data volume for PostgreSQL when operationally feasible. This separates database capacity/lifecycle from the root filesystem, but does not make the database highly available. A named Docker volume on the root EBS volume is simpler but shares the root disk's failure and capacity boundary.
+
+Set `DeleteOnTermination` deliberately. Retaining a volume after instance termination can aid recovery but may leave orphaned billable storage and sensitive data. It does not replace backups.
+
+Enable EBS encryption and define snapshot retention. Restrict snapshot sharing and permissions.
+
+### 9.4 Instance metadata
+
+Require IMDSv2:
+
+```bash
+--metadata-options \
+  "HttpEndpoint=enabled,HttpTokens=required,HttpPutResponseHopLimit=1"
 ```
 
-Confirm the AMI's actual root device name before using `/dev/sda1`.
-`DeleteOnTermination=false` reduces accidental loss of the root volume
-when an instance is terminated, but it does not replace backups or
-snapshots.
+The hop limit must be tested with the chosen Docker networking and AWS SDK access pattern. If containers need instance-profile credentials, a hop limit of 1 may prevent access; do not increase it without reviewing the threat model. Prefer an architecture that limits which containers can reach the metadata endpoint.
 
-### 7.4 User data: Docker installation
+### 9.5 User data
 
-Save as `/tmp/userdata.sh`:
+User data should perform only base host setup. Do not put application secrets, private keys, or long-lived AWS credentials in user data; user data can be retrieved from instance metadata/management interfaces and is not a secret store.
 
-``` bash
-#!/bin/bash
+Example Ubuntu setup script:
+
+```bash
+#!/usr/bin/env bash
 set -Eeuo pipefail
 
 exec > >(tee -a /var/log/twodots-userdata.log) 2>&1
 
-# Install Docker Engine and Compose plugin.
 apt-get update
 apt-get install -y ca-certificates curl
 
@@ -625,63 +658,49 @@ apt-get install -y \
   awscli
 
 systemctl enable --now docker
-
-# Application directory.
 install -d -o ubuntu -g ubuntu /opt/twodots
-
-# Optional 2 GiB swap. Do not treat swap as a replacement for RAM.
-if [ ! -e /swapfile ]; then
-  fallocate -l 2G /swapfile
-  chmod 600 /swapfile
-  mkswap /swapfile
-fi
-
-if ! swapon --show=NAME --noheadings | grep -qx '/swapfile'; then
-  swapon /swapfile
-fi
-
-grep -q '^/swapfile ' /etc/fstab || \
-  echo '/swapfile none swap sw 0 0' >> /etc/fstab
 
 docker --version
 docker compose version
 aws --version
 ```
 
-Check cloud-init output after launch:
+Swap may be configured as an emergency buffer if appropriate, but it is not a substitute for adequate RAM. Do not silently use swap to mask an undersized instance.
 
-``` bash
+After launch, inspect:
+
+```bash
 sudo tail -n 200 /var/log/cloud-init-output.log
 sudo tail -n 200 /var/log/twodots-userdata.log
 ```
 
-Do not assume user data completed successfully just because the instance
-is running.
+A running EC2 state does not prove user data completed successfully.
 
-### 7.5 Launch the instance
+### 9.6 Launch
 
-Create or select an SSH key pair only if SSH access is required. With
-Session Manager, a key pair is not necessary for routine administration.
+Before running `run-instances`, confirm the AMI, instance type, subnet, security group, IAM profile, root device mapping, and user-data script. Use explicit subnet selection and tag all resources consistently.
 
-``` bash
+Example command shape (replace the subnet, instance type, and device name with approved values):
+
+```bash
 aws ec2 run-instances \
   --region "$AWS_REGION" \
   --image-id "$AMI_ID" \
-  --instance-type t3.medium \
+  --instance-type REPLACE_WITH_APPROVED_INSTANCE_TYPE \
+  --subnet-id REPLACE_WITH_APPROVED_SUBNET_ID \
   --iam-instance-profile "Name=$PROFILE_NAME" \
   --security-group-ids "$SG_ID" \
-  --block-device-mappings \
-    '[{"DeviceName":"/dev/sda1","Ebs":{"VolumeSize":40,"VolumeType":"gp3","Encrypted":true,"DeleteOnTermination":false}}]' \
-  --metadata-options \
-    "HttpEndpoint=enabled,HttpTokens=required,HttpPutResponseHopLimit=1" \
-  --user-data file:///tmp/userdata.sh \
+  --metadata-options "HttpEndpoint=enabled,HttpTokens=required,HttpPutResponseHopLimit=1" \
+  --user-data file://userdata.sh \
   --tag-specifications \
     "ResourceType=instance,Tags=[{Key=Name,Value=$INSTANCE_NAME},{Key=Project,Value=$PROJECT},{Key=Environment,Value=$ENV}]"
 ```
 
-Capture the returned instance ID and wait for instance status checks:
+Add the reviewed encrypted EBS block-device mapping after confirming the AMI root device. Do not paste an incomplete JSON fragment as a standalone shell command.
 
-``` bash
+Capture the instance ID and wait for status checks:
+
+```bash
 export INSTANCE_ID=i-REPLACE_WITH_INSTANCE_ID
 
 aws ec2 wait instance-status-ok \
@@ -689,20 +708,22 @@ aws ec2 wait instance-status-ok \
   --instance-ids "$INSTANCE_ID"
 ```
 
-------------------------------------------------------------------------
+Then verify SSM registration, user-data completion, Docker, storage mounts, and security-group rules.
 
-## 8. Elastic IP and DNS
+---
 
-Allocate a static public IPv4 address:
+## 10. Elastic IP and DNS
 
-``` bash
-export EIP_ALLOC=$(
+Allocate and associate an Elastic IP if the API host needs a stable public IPv4 address:
+
+```bash
+export EIP_ALLOC="$(
   aws ec2 allocate-address \
     --region "$AWS_REGION" \
     --domain vpc \
     --query AllocationId \
     --output text
-)
+)"
 
 aws ec2 associate-address \
   --region "$AWS_REGION" \
@@ -710,134 +731,118 @@ aws ec2 associate-address \
   --allocation-id "$EIP_ALLOC"
 ```
 
-Retrieve the public IP:
+Retrieve the address:
 
-``` bash
-export EC2_PUBLIC_IP=$(
+```bash
+export EC2_PUBLIC_IP="$(
   aws ec2 describe-addresses \
     --region "$AWS_REGION" \
     --allocation-ids "$EIP_ALLOC" \
     --query 'Addresses[0].PublicIp' \
     --output text
-)
+)"
 
-echo "$EC2_PUBLIC_IP"
+printf '%s\n' "$EC2_PUBLIC_IP"
 ```
 
-Create DNS records at your DNS provider:
+DNS target model:
 
-  -----------------------------------------------------------------------
-  Record                  Type                    Value
-  ----------------------- ----------------------- -----------------------
-  `twodots.com`           A                       EC2 Elastic IP, if
-                                                  frontend is on EC2
+| Hostname | Target |
+|---|---|
+| `api.twodots.com` | EC2 Elastic IP |
+| `twodots.com` | Vercel domain target, after Vercel project/domain setup |
+| `www.twodots.com` | Vercel domain target or canonical redirect, according to the approved domain setup |
 
-  `www.twodots.com`       CNAME or A              Root domain, according
-                                                  to DNS provider
+Do not point the root frontend domain at EC2 when the production SPA is hosted on Vercel. Follow the exact DNS records supplied by Vercel for the configured domain; do not guess A/CNAME values.
 
-  `api.twodots.com`       A                       EC2 Elastic IP
-  -----------------------------------------------------------------------
+An Elastic IP/public IPv4 address may incur charges. Include it in the regional cost estimate.
 
-An Elastic IP is not free merely because it is attached to a running
-instance. Include public IPv4 charges in the budget.
+---
 
-------------------------------------------------------------------------
+## 11. Host access and secrets
 
-## 9. Deploy the Application
+### 11.1 Administrative access
 
-Connect through Systems Manager Session Manager where possible. If using
-SSH, use a restricted source IP and verify the host key.
+Use Systems Manager Session Manager for routine administration. Confirm:
 
-``` bash
-sudo install -d -o ubuntu -g ubuntu /opt/twodots
-cd /opt/twodots
-```
+- the instance profile has SSM permissions;
+- the SSM agent is installed and running;
+- the instance can reach required SSM endpoints;
+- operator IAM permissions are restricted to the intended instances.
 
-Clone the repository using a read-only deploy key or another controlled
-GitHub authentication method:
+Do not expose SSH solely for convenience. If SSH is temporarily enabled, restrict source IP, use key-based access, verify host keys, and remove the rule when SSM access is established.
 
-``` bash
-git clone YOUR_PRIVATE_REPOSITORY_URL .
-```
+### 11.2 Application secrets
 
-Prepare production configuration:
+Use AWS Systems Manager Parameter Store `SecureString` or AWS Secrets Manager for production secrets where appropriate. Restrict read permissions to the workload that needs each secret. Do not print secret values in shell history, CI logs, application logs, or support output.
 
-``` bash
-cp .env.example .env
-chmod 600 .env
-```
+Examples of secrets/configuration requiring controlled storage:
 
-Populate production secrets securely. Do not commit `.env`, print
-secrets in CI logs, or bake secrets into container images.
+- Django `SECRET_KEY`;
+- database credentials;
+- Razorpay key secret and webhook secret;
+- email provider credentials;
+- any ML provider/API credentials;
+- application-specific encryption or signing keys.
 
-Deploy using the production Compose file:
+The Razorpay key ID may be public configuration for the checkout client; the key secret and webhook secret must remain server-side.
 
-``` bash
-docker compose -f docker-compose.prod.yml config
-docker compose -f docker-compose.prod.yml pull
-docker compose -f docker-compose.prod.yml up -d
-```
+Do not bake secrets into Docker images or commit `.env` files. A local `.env` file on EC2 must be owner-restricted and excluded from Git, but it is not a replacement for a managed secret store.
 
-The actual release process should use a pinned commit or immutable image
-tag rather than deploying an uncontrolled moving branch.
+---
 
-### 9.1 Compose requirements
+## 12. Docker Compose production requirements
 
-The production Compose file should:
+The production Compose configuration must reflect the actual repository and approved application architecture. Do not assume service names or paths from this example.
 
--   Persist PostgreSQL data in a named volume or dedicated EBS-backed
-    path.
--   Persist Caddy certificate data and configuration.
--   Keep PostgreSQL and Redis off public host ports.
--   Avoid publishing Django's internal port publicly.
--   Expose only Caddy on host ports 80 and 443.
--   Use restart policies and health checks.
--   Configure Docker log rotation.
--   Use non-root container users where supported.
--   Avoid embedding secrets in the Compose file.
--   Use pinned image versions.
--   Define health-based dependencies where appropriate.
+Minimum requirements:
 
-Example volume declarations:
+- PostgreSQL data is persisted on encrypted EBS.
+- Caddy certificate state and configuration are persisted.
+- Only Caddy publishes host ports 80/443 (and UDP 443 only if enabled).
+- PostgreSQL, Redis, Django/Gunicorn, Celery, and internal services have no public host ports.
+- Services use private Compose networks.
+- Health checks reflect real readiness, not merely process existence.
+- Restart policies are set deliberately.
+- Container images are pinned to immutable tags or digests for releases.
+- Containers run as non-root where supported.
+- Secrets are injected securely and not embedded in images.
+- Docker logs are rotated or sent to a bounded logging service.
+- Resource use is monitored; memory limits must not be set so low that normal database or worker operation becomes unstable.
+- Database migrations run as a controlled, single deployment step, not concurrently in every web container.
+- The deployment process prevents overlapping production releases.
 
-``` yaml
+Example named volumes:
+
+```yaml
 volumes:
   postgres_data:
   caddy_data:
   caddy_config:
 ```
 
-A named Docker volume on the EC2 root EBS volume is persistent across
-container replacement, but it is not independent of that EBS volume. For
-stronger separation, mount a dedicated encrypted EBS data volume for
-PostgreSQL and bind-mount its filesystem into the database container.
+A named volume persists across container replacement but remains on the underlying EBS filesystem. It is not a backup and is not independent of the host disk.
 
-------------------------------------------------------------------------
+---
 
-## 10. Caddy and HTTPS
+## 13. Caddy and HTTPS
 
-If Caddy runs inside Compose, use Docker service names, not `localhost`,
-to reach other containers.
+Caddy runs on EC2 in Docker Compose and terminates TLS for the API.
 
-Example `Caddyfile` when the frontend is on EC2:
+Example API-only `Caddyfile`:
 
-``` caddyfile
-twodots.com {
-    reverse_proxy client:80
-}
-
-www.twodots.com {
-    redir https://twodots.com{uri} permanent
-}
-
+```caddyfile
 api.twodots.com {
+    encode zstd gzip
     reverse_proxy api:8000
 }
 ```
 
+Replace `api:8000` with the actual Django/Gunicorn Compose service name and internal port. Do not publish that port on the EC2 host.
+
 Example Caddy service:
 
-``` yaml
+```yaml
 services:
   caddy:
     image: caddy:2
@@ -845,304 +850,337 @@ services:
     ports:
       - "80:80"
       - "443:443"
-      - "443:443/udp"
+      # Enable only if HTTP/3 is intentionally supported:
+      # - "443:443/udp"
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy_data:/data
       - caddy_config:/config
     depends_on:
-      - client
-      - api
+      api:
+        condition: service_healthy
 ```
 
-Ensure the `client` and `api` services are reachable on the same Docker
-network as Caddy. Persist `/data` so certificate state survives
-container recreation.
+The API and Caddy services must share a Docker network. Persist `/data` so certificate state survives container recreation. Pin the Caddy image to a tested version or digest rather than relying indefinitely on a floating tag.
 
-If React is hosted on Vercel, remove the frontend route from Caddy and
-point the frontend DNS records to Vercel. Keep `api.twodots.com` routed
-to EC2.
+If the frontend is hosted on Vercel, do not configure a `client:80` Caddy route. Vercel owns the frontend origin; Caddy serves the API hostname only.
 
-Django production settings must correctly configure:
+### 13.1 Django proxy and browser security settings
 
--   `ALLOWED_HOSTS`
--   `CSRF_TRUSTED_ORIGINS`
--   CORS allowed origins, if cross-origin browser requests are used
--   Secure session and CSRF cookies
--   HTTPS redirect behavior
--   `SECURE_PROXY_SSL_HEADER` when correctly configured behind Caddy
+Configure Django for the actual production topology:
 
-S3 CORS, Django CORS and Django CSRF trusted origins are separate
-controls.
+- `ALLOWED_HOSTS` includes the API hostname.
+- `CSRF_TRUSTED_ORIGINS` contains the actual browser origin(s) that submit state-changing requests.
+- CORS allowed origins are exact and only needed when browser requests are cross-origin.
+- Session and CSRF cookie `Secure` settings are enabled under HTTPS.
+- `SameSite` cookie policy matches the actual authentication and Vercel/API routing model.
+- `SECURE_PROXY_SSL_HEADER` is set only when Caddy is configured to send the expected trusted proxy header.
+- HTTPS redirect and HSTS are enabled only after HTTPS and proxy behavior are verified.
+- Forwarded host/protocol headers are trusted only from the controlled proxy path.
 
-------------------------------------------------------------------------
+If Vercel proxies `/api/*` to EC2, test the actual forwarded `Host`, `Origin`, `X-Forwarded-Host`, and `X-Forwarded-Proto` behavior. Do not assume the rewrite automatically solves CSRF or cookie-domain behavior.
 
-## 11. CI/CD with GitHub Actions
+S3 CORS, Django CORS, and Django CSRF trusted origins are separate controls.
 
-SSH-based deployment is acceptable for this single-instance
-architecture. ECR and ECS are not prerequisites.
+---
 
-Recommended pipeline:
+## 14. CI/CD deployment
 
-1.  Trigger only from a protected production branch or approved release.
-2.  Run linting, tests and security checks.
-3.  Prevent concurrent production deployments using GitHub Actions
-    concurrency.
-4.  Connect to EC2 using a controlled deployment identity.
-5.  Fetch the exact approved commit or immutable image tag.
-6.  Build or pull images.
-7.  Run database migrations once as a controlled step.
-8.  Deploy services.
-9.  Run health checks.
-10. Report success or failure and execute the documented recovery
-    procedure.
+GitHub Actions deploys an approved release to the single EC2 host. ECS and ECR are not required by this architecture.
 
-GitHub secrets or environment variables may include:
+Recommended release sequence:
 
--   `EC2_HOST`
--   `EC2_USER`, if SSH is used
--   `EC2_SSH_KEY`, if SSH is used
--   Any required deployment configuration
+1. Trigger only from a protected production branch or approved release.
+2. Run linting, unit/integration tests, dependency checks, and security checks.
+3. Prevent concurrent production deployments.
+4. Authenticate to AWS using GitHub OIDC where the workflow needs AWS APIs; do not store long-lived AWS access keys in GitHub.
+5. Connect to EC2 through a controlled deployment path (prefer SSM where practical; otherwise use restricted SSH and verified host keys).
+6. Fetch the exact approved commit or pull immutable image tags/digests.
+7. Verify the release artifact and production configuration.
+8. Run database migrations once in a controlled step.
+9. Deploy services.
+10. Run health checks and a minimal smoke test.
+11. Record release commit, migration result, operator/workflow, and deployment outcome.
+12. On failure, follow the documented recovery procedure.
 
-Verify the EC2 SSH host key using a trusted, pre-established
-`known_hosts` entry. Do not disable host-key checking.
+For SSH deployments, use a dedicated restricted deploy identity, verify the host key against a trusted `known_hosts` entry, and do not disable host-key checking.
 
-Do not store AWS long-lived access keys on EC2 or in GitHub merely to
-make deployment work. Prefer GitHub OIDC for AWS access if the workflow
-needs to call AWS APIs. For SSH deployment, use a dedicated, restricted
-deployment credential and rotate it appropriately.
+Keep the previous known-good release available. Application rollback does not automatically reverse a database schema migration. Use expand/contract migrations and maintain backward compatibility across the deployment window.
 
-Keep the previous known-good release available. Database migrations must
-be designed with rollback compatibility in mind; rolling back
-application code does not automatically roll back a database schema
-safely.
+Do not let the CI workflow run destructive production commands without explicit approval and a tested recovery path.
 
-------------------------------------------------------------------------
+---
 
-## 12. Database Backups and Recovery
+## 15. Database backups and recovery
 
-### 12.1 Backup script
+A backup is useful only if it can be restored. The team must define RPO/RTO, automate backups, alert on failures, and regularly perform restore drills.
 
-The following is a starting example. Confirm the Compose service name,
-database name and authentication method against the actual production
-configuration.
+### 15.1 Backup design
 
-Save as `/opt/twodots/scripts/backup-db.sh`:
+At minimum:
 
-``` bash
+- Take a daily logical PostgreSQL backup.
+- Upload it to the private backup bucket under a controlled prefix.
+- Encrypt the object at rest.
+- Verify the backup file is non-empty and passes compression/archive integrity checks.
+- Record backup timestamp, database version, application release, and result.
+- Alert when a backup is missing or fails.
+- Keep backup retention separate from media retention.
+- Consider WAL archiving or more frequent backups if a 24-hour data-loss window is unacceptable.
+- Take EBS snapshots according to an approved schedule.
+- Test recovery from both logical backups and EBS snapshots.
+
+A logical backup and an EBS snapshot protect against different failure modes. Neither replaces the other.
+
+### 15.2 Example backup script
+
+This example assumes the Compose service is named `db`, the database is `twodots`, and the container has a usable authentication configuration. Adapt it to the real production Compose file and credential method. Do not put passwords in the script.
+
+```bash
 #!/usr/bin/env bash
 set -Eeuo pipefail
+umask 077
 
 PROJECT_DIR="/opt/twodots"
 COMPOSE_FILE="docker-compose.prod.yml"
-BACKUP_BUCKET="REPLACE_WITH_BACKUP_BUCKET_NAME"
+BACKUP_BUCKET="REPLACE_WITH_BACKUP_BUCKET"
 TIMESTAMP="$(date -u +%Y-%m-%dT%H-%M-%SZ)"
-BACKUP_FILE="/tmp/twodots-${TIMESTAMP}.sql.gz"
+TMP_DIR="$(mktemp -d)"
+BACKUP_FILE="${TMP_DIR}/twodots-${TIMESTAMP}.dump"
 
 cleanup() {
-  rm -f "$BACKUP_FILE"
+  rm -rf "$TMP_DIR"
 }
 trap cleanup EXIT
 
 cd "$PROJECT_DIR"
 
 docker compose -f "$COMPOSE_FILE" exec -T db \
-  pg_dump -U twodots -d twodots \
-  | gzip > "$BACKUP_FILE"
+  pg_dump -U twodots -d twodots -Fc > "$BACKUP_FILE"
 
 test -s "$BACKUP_FILE"
-gzip -t "$BACKUP_FILE"
+pg_restore --list "$BACKUP_FILE" >/dev/null
 
 aws s3 cp "$BACKUP_FILE" \
-  "s3://${BACKUP_BUCKET}/postgres/${TIMESTAMP}.sql.gz" \
-  --region ap-south-1
+  "s3://${BACKUP_BUCKET}/postgres/${TIMESTAMP}.dump" \
+  --region ap-south-1 \
+  --only-show-errors
 
 echo "Backup uploaded: ${TIMESTAMP}"
 ```
 
-Secure the script and ensure it does not contain database passwords.
-Prefer `.pgpass`, a protected secret file or another secure
-authentication method if password authentication is required.
+The host must have the matching PostgreSQL client tools for `pg_restore --list`, or the validation must run using a compatible container image. Ensure the script does not log credentials. If `pg_dump` prompts for a password, configure a protected credential mechanism such as a restricted `.pgpass` file or a managed secret injection method.
 
-``` bash
+Set ownership and permissions:
+
+```bash
+sudo chown root:root /opt/twodots/scripts/backup-db.sh
 sudo chmod 750 /opt/twodots/scripts/backup-db.sh
 ```
 
-### 12.2 Schedule daily backups
+Use a temporary directory with restrictive permissions; do not leave plaintext database dumps in `/tmp` after execution.
 
-Example cron entry:
+### 15.3 Scheduling and alerting
 
-``` cron
-0 2 * * * /opt/twodots/scripts/backup-db.sh >> /var/log/twodots-backup.log 2>&1
-```
+Schedule backups using a controlled systemd timer or cron job. Document the timezone (UTC is recommended), execution identity, log destination, and failure notification path.
 
-Use UTC or explicitly document the server timezone. Configure alerts for
-failed backups; a log file alone is not monitoring.
+A log file alone is not monitoring. Emit a success/failure signal that can be alerted on, and alert when no successful backup has arrived within the expected window.
 
-### 12.3 Recovery requirements
+### 15.4 Restore procedure
 
--   Regularly restore a backup into an isolated PostgreSQL instance.
--   Verify schema, expected records and application compatibility.
--   Document the restore procedure and credentials.
--   Define recovery point objective (RPO) and recovery time objective
-    (RTO).
--   Consider PostgreSQL WAL archiving or more frequent backups if losing
-    up to 24 hours of transactions is unacceptable.
--   Take automated EBS snapshots and test recovery from them.
--   Keep backup access separate from application media access.
+The restore runbook must cover:
 
-S3 versioning does not replace database backups. EBS snapshots do not
-replace logical database backups.
+1. Selecting a known-good backup and verifying its integrity.
+2. Creating an isolated recovery environment.
+3. Provisioning encrypted storage with sufficient capacity.
+4. Restoring PostgreSQL using a compatible database version.
+5. Applying any required recovery steps.
+6. Verifying schema, row counts/sanity checks, and application compatibility.
+7. Recording the recovered backup timestamp and estimated data loss.
+8. Switching production traffic only after approval and validation.
+9. Preserving the failed environment for investigation where appropriate.
 
-------------------------------------------------------------------------
+Do not test restore procedures against the live production database.
 
-## 13. Monitoring, Logging and Security
+---
 
-Minimum operational controls:
+## 16. Monitoring, logging, and security operations
 
-  Area          Requirement
-  ------------- -------------------------------------------------
-  EC2           CloudWatch CPU and status-check alarms
-  Memory        CloudWatch Agent or equivalent
-  Disk          Monitor filesystem usage and inode exhaustion
-  Docker        Configure container log rotation
-  Application   Centralized or durable application logs
-  Database      Monitor storage, connections and backup health
-  Backups       Alert on failed or missing backups
-  Security      IMDSv2 required; least-privilege IAM
-  Access        Systems Manager Session Manager
-  Secrets       Parameter Store SecureString or Secrets Manager
-  Recovery      Tested restore and instance-recovery procedure
-  Cost          AWS Budget and billing alerts
+Minimum monitoring:
 
-Docker's default `json-file` logging can consume disk indefinitely if
-not bounded. Configure `max-size` and `max-file`, or use a suitable
-logging driver.
+| Area | Required control |
+|---|---|
+| EC2 | Status checks, CPU, network, and instance health alarms |
+| Memory | CloudWatch Agent or equivalent host metrics |
+| Disk | Filesystem capacity, inode use, and EBS burst/performance metrics where applicable |
+| Docker | Container restarts, health, and bounded log storage |
+| Django | Error rate, latency, failed jobs, and application exceptions |
+| PostgreSQL | Connections, storage growth, slow queries, and backup health |
+| Redis/Celery | Memory, queue depth, worker health, and task failures if used |
+| S3 | Access errors, storage growth, and lifecycle/backup verification |
+| Backups | Missing/failed backup alerts and restore-drill evidence |
+| Security | IMDSv2, IAM review, dependency/image scanning, and access review |
+| Access | SSM session/audit records |
+| Secrets | Rotation and access monitoring |
+| Recovery | Tested restore and host-recovery procedure |
+| Cost | AWS Budget and billing alerts |
 
-Do not expose Docker's remote API. Treat membership in the Docker group
-as root-equivalent access.
+Configure Docker log rotation. The default `json-file` driver can fill the disk if unbounded. Set `max-size` and `max-file` or use a suitable logging driver.
 
-------------------------------------------------------------------------
+Do not expose the Docker remote API. Membership in the Docker group is effectively root-level access and must be restricted accordingly.
 
-## 14. Cost Planning
+Logs must not contain passwords, OTPs, Razorpay secrets, authorization headers, private presigned URLs, or unnecessary candidate personal data.
 
-Costs vary by instance family, purchase option, storage, data transfer,
-public IPv4 usage and current regional pricing. Verify all figures in
-the AWS Pricing Calculator for `ap-south-1`.
+---
 
-Budget for:
+## 17. Cost management
 
-  -----------------------------------------------------------------------
-  Component                           Cost behavior
-  ----------------------------------- -----------------------------------
-  EC2                                 Instance-hours; varies by type and
-                                      purchase option
+Do not rely on an old fixed monthly estimate. Cost depends on instance family, purchase option, EBS capacity/performance, public IPv4, S3 storage and requests, snapshots, data transfer, monitoring, and traffic.
 
-  EBS gp3                             Provisioned storage and any
-                                      additional provisioned performance
+Estimate the exact design in the AWS Pricing Calculator for `ap-south-1`.
 
-  Public IPv4 / Elastic IP            Hourly public IPv4 charge
+| Component | Cost drivers |
+|---|---|
+| EC2 | Instance-hours and purchase option |
+| EBS gp3 | Provisioned storage and additional performance |
+| Public IPv4 / Elastic IP | Public IPv4 hourly charges |
+| S3 media | Storage, requests, versioning, and egress |
+| S3 backups | Storage, requests, retention, and retrieval |
+| EBS snapshots | Incremental snapshot storage |
+| Data transfer | Internet egress and applicable regional transfer |
+| CloudWatch | Metrics, logs, alarms, and ingestion |
+| Domain | Registrar and DNS provider |
+| Secrets services | Parameter Store/Secrets Manager usage and requests |
 
-  S3 media                            Storage, requests and data transfer
+Create a monthly budget and billing alerts. Review S3 noncurrent-version growth, database volume growth, snapshots, and log ingestion. The lowest-cost configuration is not acceptable if it removes required backup, security, or recovery controls.
 
-  S3 backups                          Storage, requests and retention
+---
 
-  EBS snapshots                       Incremental snapshot storage
+## 18. Deployment and production verification gates
 
-  Data transfer                       Internet egress and applicable
-                                      transfer charges
+### 18.1 AWS and network
 
-  Domain                              Registrar-dependent annual fee
+- [ ] Correct AWS account and `ap-south-1` region verified.
+- [ ] VPC, subnet, route table, and outbound path reviewed.
+- [ ] Media and backup buckets created in the intended region.
+- [ ] Public access blocked on both buckets.
+- [ ] Bucket ownership controls set to `BucketOwnerEnforced`.
+- [ ] Versioning and default encryption enabled.
+- [ ] CORS configured only if direct browser uploads are used, with exact origins.
+- [ ] Lifecycle and retention rules reviewed and approved.
+- [ ] IAM role and instance profile reviewed.
+- [ ] S3 permissions are scoped to the required bucket/prefix/actions.
+- [ ] SSM access verified.
+- [ ] Security group exposes only required ports.
+- [ ] No public PostgreSQL, Redis, Django, Celery, or Docker ports.
+- [ ] IMDSv2 required and container metadata access reviewed.
+- [ ] EBS encryption enabled.
+- [ ] Elastic IP and DNS verified.
+- [ ] IPv6 is either deliberately configured or not exposed.
 
-  Monitoring                          CloudWatch metrics, logs, alarms
-                                      and ingestion
-  -----------------------------------------------------------------------
+### 18.2 EC2 and Docker
 
-Do not treat the original `$20–30/month` estimate as a reliable Mumbai
-production budget. A 4 GiB or 8 GiB EC2 instance, public IPv4, EBS,
-backups and traffic can push the total higher. Calculate using the exact
-instance type and expected storage/traffic before provisioning.
+- [ ] EC2 status checks pass.
+- [ ] Cloud-init/user data completed successfully.
+- [ ] SSM session works.
+- [ ] Docker Engine and Compose plugin installed.
+- [ ] Application directory permissions reviewed.
+- [ ] PostgreSQL data persists on encrypted EBS.
+- [ ] Caddy data/config persists.
+- [ ] Container restart policies and health checks configured.
+- [ ] Docker log rotation configured.
+- [ ] No unnecessary host ports published.
+- [ ] Host disk, memory, and CPU monitoring active.
+- [ ] Reboot behavior tested.
 
-------------------------------------------------------------------------
+### 18.3 Application and deployment
 
-## 15. Verification Checklist
+- [ ] Production secrets are configured through approved secret handling.
+- [ ] Django production settings reviewed.
+- [ ] Caddy routes only to the API service.
+- [ ] HTTPS certificate issued and survives container recreation.
+- [ ] Vercel-to-API routing and forwarded headers tested when frontend is ready.
+- [ ] CORS, CSRF, cookie, and allowed-host settings tested against real origins.
+- [ ] CI/CD deploys a pinned release.
+- [ ] Concurrent deployments prevented.
+- [ ] Migrations run once in a controlled step.
+- [ ] Health checks and smoke tests pass.
+- [ ] Rollback/recovery procedure documented and exercised.
+- [ ] Application containers cannot access unnecessary host services or secrets.
 
-### AWS and networking
+### 18.4 Data protection and recovery
 
--   [ ] AWS CLI identity and region verified (`ap-south-1`)
--   [ ] S3 media bucket created in Mumbai
--   [ ] S3 backup bucket created in Mumbai
--   [ ] Public access blocked on both buckets
--   [ ] Bucket ownership controls set to `BucketOwnerEnforced`
--   [ ] Versioning enabled
--   [ ] Default encryption enabled
--   [ ] CORS contains only actual frontend origins
--   [ ] Lifecycle retention reviewed and approved
--   [ ] IAM role and instance profile created
--   [ ] S3 permissions scoped to required resources
--   [ ] SSM permissions attached
--   [ ] Security group exposes only required public ports
--   [ ] No public PostgreSQL, Redis or Django ports
--   [ ] IMDSv2 required
--   [ ] EBS encryption enabled
--   [ ] Elastic IP allocated and associated
--   [ ] DNS records point to the correct destination
+- [ ] CV uploads are private and validated.
+- [ ] Protected downloads require backend entitlement checks.
+- [ ] Presigned URLs are short-lived.
+- [ ] Media access is logged with exact CV version.
+- [ ] Database backup uploads successfully.
+- [ ] Backup integrity check passes.
+- [ ] Restore into an isolated environment tested.
+- [ ] EBS snapshot policy configured and restore path tested.
+- [ ] Backup retention matches approved policy.
+- [ ] RPO and RTO are documented and met in a drill.
 
-### EC2 and Docker
+### 18.5 End-to-end product verification
 
--   [ ] EC2 status checks pass
--   [ ] Cloud-init completed successfully
--   [ ] Docker Engine installed and running
--   [ ] Docker Compose plugin installed
--   [ ] AWS CLI available for backup jobs
--   [ ] Swap configured only as an emergency buffer, if used
--   [ ] Application directory permissions reviewed
--   [ ] PostgreSQL data persisted on EBS
--   [ ] Caddy data/config persisted
--   [ ] Container restart policies configured
--   [ ] Health checks configured
--   [ ] Docker log rotation configured
--   [ ] No unnecessary host ports published
+When the frontend and relevant product features are ready, test the full critical path:
 
-### Application and operations
+Employee registration and email verification → profile and CV upload → employee review/confirmation of extracted data and classification → employer registration and email verification → candidate discovery → cart → Razorpay checkout → backend payment verification → employer-scoped entitlement → authorized protected profile access and CV download.
 
--   [ ] Production environment secrets configured securely
--   [ ] Django production settings reviewed
--   [ ] Caddy routes to Compose service names
--   [ ] HTTPS certificate issued and survives container recreation
--   [ ] GitHub Actions deployment works
--   [ ] Concurrent deployments prevented
--   [ ] Migrations run once in a controlled deployment step
--   [ ] Deployment health checks pass
--   [ ] Rollback/recovery procedure documented
--   [ ] Database backup uploads successfully
--   [ ] Backup restore tested
--   [ ] EBS snapshot policy configured
--   [ ] Monitoring and alerts configured
--   [ ] Budget alerts configured
--   [ ] End-to-end flow tested: employee registration → CV upload →
-    employer checkout → entitlement verification → authorized CV
-    download
+Also test negative cases: unverified payment, replayed webhook, duplicate callback, cross-employer order/idempotency access, missing entitlement, expired presigned URL, and revoked/disabled account behavior as defined by the approved business rules.
 
-------------------------------------------------------------------------
+Infrastructure completion alone does not satisfy these application acceptance criteria.
 
-## 16. Decisions to Confirm Before Provisioning
+---
 
-1.  **Frontend hosting:** React/Nginx on EC2, or React on Vercel with
-    Django on EC2? Do not configure both routes accidentally.
-2.  **Instance size:** Start with t3.medium only if load testing and
-    memory monitoring support it; otherwise select a larger instance.
-3.  **Database storage:** Named Docker volume on root EBS, or a
-    dedicated encrypted EBS data volume?
-4.  **Access:** Systems Manager Session Manager preferred, or restricted
-    SSH?
-5.  **Backup retention:** How many daily backups must remain
-    recoverable, and is 24-hour RPO acceptable?
-6.  **Domain:** Confirm actual production domain and frontend origins
-    before setting CORS and Caddy.
-7.  **Availability:** Confirm that single-instance downtime is
-    acceptable for the initial production stage.
+## 19. Decisions and explicit gates
 
-**Deployment gate:** Do not run provisioning commands until bucket
-names, domain origins, instance sizing, database persistence, IAM
-permissions and backup retention have been reviewed and approved.
+The following are decisions to confirm or record before production provisioning. Do not leave them as informal assumptions.
+
+| Decision | Current position | Gate |
+|---|---|---|
+| Region | `ap-south-1` | Confirm AWS account and regional availability |
+| Compute | One EC2 + Docker Compose | Approve size from expected workload and cost |
+| Frontend | Vercel after client design approval | Do not deploy frontend before approval |
+| API routing | `api.twodots.com` to EC2/Caddy | Verify Vercel rewrite or direct API/CORS model |
+| ALB | Not in approved baseline | Requires explicit architecture change |
+| Database | PostgreSQL on encrypted EBS | Choose root-volume or dedicated data-volume approach |
+| Redis/Celery | Only if required by approved application architecture | Confirm actual service requirements |
+| Admin access | Systems Manager preferred | Verify SSM before removing SSH exception |
+| Backups | Private S3 bucket + EBS snapshots | Approve frequency, retention, RPO, and RTO |
+| Media retention | No arbitrary 180-day CV version expiry | Align with approved business/legal policy |
+| Availability | Single-instance limitation accepted only provisionally | Owner must accept downtime and recovery objectives |
+| Cost | No fixed monthly estimate | Approve calculator estimate and budget alerts |
+
+### 19.1 Provisioning gate
+
+Do not run production provisioning commands until:
+
+1. The AWS account, region, VPC/subnet, and domain are confirmed.
+2. Bucket names and retention rules are approved.
+3. Instance sizing, EBS layout, and monthly cost are approved.
+4. IAM policies and instance-profile access are reviewed.
+5. The single-instance availability limitation is accepted.
+6. Backup/restore requirements and RPO/RTO are recorded.
+7. The frontend/API routing decision is consistent with the no-ALB baseline.
+
+### 19.2 Production-readiness gate
+
+Do not call the environment production-ready until the application deployment, secret handling, HTTPS, monitoring, backup restore, rollback, and security verification gates have passed with recorded evidence.
+
+---
+
+## 20. Change control and maintenance
+
+Infrastructure changes that affect cost, public exposure, data retention, identity permissions, availability, or recovery require review.
+
+For each material change:
+
+1. State the existing decision and proposed change.
+2. Identify affected resources, services, security boundaries, costs, and failure modes.
+3. Record the decision owner and approval.
+4. Update `ARCHITECTURE.md`, this document, deployment runbooks, and `IMPLEMENTATION_PLAN.md` where relevant.
+5. Test the change in a non-production environment where practical.
+6. Record the execution, verification, and rollback evidence.
+
+Review this document whenever the topology, hosting provider, region, data-retention policy, or deployment model changes. Remove obsolete commands and diagrams rather than leaving conflicting alternatives in the active runbook.

@@ -591,15 +591,13 @@ authorize_ingress() {
     return
   fi
   # Check if rule already exists
-  local exists
-  exists=$(
-    aws ec2 describe-security-group-rules \
-      --region "$AWS_REGION" \
-      --filters "Name=group-id,Values=$SG_ID" "Name=ip-protocol,Values=tcp" "Name=from-port,Values=$port" "Name=to-port,Values=$port" \
-      --query 'length(SecurityGroupRules)' \
-      --output text
-  )
-  if [[ "$exists" != "0" ]]; then
+  local rule_exists
+  rule_exists=$(aws ec2 describe-security-groups \
+    --region "$AWS_REGION" \
+    --group-ids "$SG_ID" \
+    --query "SecurityGroups[0].IpPermissions[?IpProtocol=='tcp' && FromPort==$port && ToPort==$port && contains(IpRanges[].CidrIp, '0.0.0.0/0')] | length(@)" \
+    --output text 2>/dev/null || echo "0")
+  if [[ "$rule_exists" != "0" ]]; then
     info "Ingress tcp/$port already present on $SG_ID — skipping."
     return
   fi
@@ -630,7 +628,7 @@ warn "SSH (port 22) is NOT opened publicly. Use Systems Manager Session Manager,
 # ---------------------------------------------------------------------------
 # Step 7: EC2 instance (Ubuntu 24.04, t3.medium, user data)
 # ---------------------------------------------------------------------------
-step "7 · EC2 instance (Ubuntu 24.04 LTS, t3.medium)"
+step "7 · EC2 instance (Ubuntu 24.04 LTS, $INSTANCE_TYPE)"
 
 # Find latest Ubuntu 24.04 LTS AMI
 if [[ "$DRY_RUN" -eq 0 ]]; then
@@ -654,7 +652,18 @@ else
   dryrun "ec2 describe-images (Ubuntu 24.04 LTS)"
 fi
 
-INSTANCE_TYPE="${INSTANCE_TYPE:-$INSTANCE_TYPE_DEFAULT}"
+# Interactive instance type selection (Free Tier aware)
+if [[ "$DRY_RUN" -eq 0 ]]; then
+  echo ""
+  echo "Instance type options:"
+  echo "  t3.medium   - 4 GiB RAM, recommended for production (~$35-45/mo)"
+  echo "  t3.micro    - 1 GiB RAM, Free Tier eligible (may be too constrained)"
+  echo "  t2.micro    - 1 GiB RAM, Free Tier eligible (may be too constrained)"
+  read -r -p "Instance type [$INSTANCE_TYPE_DEFAULT]: " INSTANCE_TYPE_INPUT
+  INSTANCE_TYPE="${INSTANCE_TYPE_INPUT:-$INSTANCE_TYPE_DEFAULT}"
+else
+  INSTANCE_TYPE="${INSTANCE_TYPE:-$INSTANCE_TYPE_DEFAULT}"
+fi
 if ! valid_instance_type "$INSTANCE_TYPE"; then
   warn "Instance type format may be invalid: $INSTANCE_TYPE (continuing anyway)"
 fi
@@ -746,7 +755,7 @@ USERDATA
 
 # Launch instance
 if [[ "$DRY_RUN" -eq 0 ]]; then
-  info "Launching EC2 instance: $INSTANCE_NAME (t3.medium, $AMI_ID)..."
+  info "Launching EC2 instance: $INSTANCE_NAME ($INSTANCE_TYPE, $AMI_ID)..."
   RUN_OUTPUT=$(
     aws_cmd ec2 run-instances \
       --region "$AWS_REGION" \

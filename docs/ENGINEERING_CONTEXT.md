@@ -1,692 +1,644 @@
 # Twodots — Engineering Context
 
-**Status:** verified snapshot (2026-12-17), updated after the Phase 0 remediation pass.
-This document summarizes the **verified** implementation state of the repository. It is a
-cross-reference summary, not a replacement for the authoritative documents:
+**Document type:** Engineering context and implementation-state register  
+**Revision:** Reconciled replacement  
+**Source basis:** User-supplied Engineering Context snapshot dated 2026-12-17, with later project decisions supplied in the conversation through 2026-12-27.  
+**Verification status:** Documentation reconciliation only. The repository was not inspected during this revision; implementation claims below are attributed to the supplied snapshot unless explicitly marked as requiring verification.
 
-- `AGENTS.md` (engineering rules)
-- `docs/PROJECT.md`, `docs/BUSINESS_RULES.md`, `docs/ARCHITECTURE.md`,
-  `docs/IMPLEMENTATION_PLAN.md`, `docs/OPEN_QUESTIONS.md`
-- The design prototype inventory: `docs/design/WIREFRAME_GUIDE.md`, `docs/design/DESIGN_SYSTEM.md`,
-  `docs/design/SAAS_UI_POLICY.md`
+> **Purpose:** Give engineers and coding agents one internally consistent, carefully qualified view of the intended architecture, reported implementation state, known gaps, and next verification work. This is a cross-reference document, not an authority that overrides product or architecture decisions.
 
-Where this file and another document disagree, the other document's rule
-applies unless this file explicitly marks a verified deviation.
+## Authority and conflict rules
 
----
+Use these sources in this order when resolving conflicts:
 
-## 1. Architecture overview
+1. `AGENTS.md` — engineering workflow, permissions, safety, and agent rules.
+2. `docs/PROJECT.md` — product scope and explicit non-goals.
+3. `docs/BUSINESS_RULES.md` — authoritative business behavior and invariants.
+4. `docs/ARCHITECTURE.md` — approved system architecture and technical decisions.
+5. `docs/IMPLEMENTATION_PLAN.md` — phase boundaries and implementation sequence.
+6. `docs/OPEN_QUESTIONS.md` — unresolved product/technical decisions.
+7. Design specifications under `docs/design/` — approved UX behavior and visual specifications.
+8. This document — implementation snapshot, evidence register, and cross-reference only.
 
-Verified architectural decisions (see `docs/ARCHITECTURE.md` §2 decision register):
-
-- **D1:** Django REST API + React SPA, one public origin; Vercel rewrites
-  `/api/*` to the ALB so session cookies and CSRF stay first-party.
-  `client/vercel.json` now also rewrites `/healthz` to the ALB
-  (`https://api-origin.twodots.com/healthz`), so the canonical health
-  endpoint is reachable through the same proxy.
-- **D2:** Django sessions + CSRF (Django session auth is the only
-  authentication mechanism; SimpleJWT has been removed from the project).
-- **D3:** Custom `accounts.User` with role + Django permission groups;
-  deny by default.
-- **D8/D9:** PostgreSQL; private S3-compatible storage (MinIO locally,
-  AWS S3 in production) with presigned upload/download URLs.
-- **D13:** Celery + Redis for background tasks (current tasks are Phase 0
-  placeholders).
-
-Explicit non-goals (job listings, ATS, AI ranking, manual/QR payments,
-tokens/packages, payment-proof review) are listed in
-`docs/PROJECT.md` §6 and must not be reintroduced without an explicit
-scope decision.
+If this document conflicts with an authority above, follow the higher-ranked document and update this file. A statement in this document is not proof that the repository currently implements it. Verify the code, migrations, tests, and deployed configuration before changing a status to **verified**.
 
 ---
 
-## 2. Repository layout and module responsibilities
+## 1. Current project position
 
-| Path | Responsibility |
+Twodots is a recruitment and talent-discovery platform. The backend is the active engineering focus. The frontend is intentionally deferred until the client approves the design and is then recreated as a new application; do not resume frontend implementation as an incidental part of backend work.
+
+### 1.1 Product behavior that must remain consistent
+
+- Employee and employer accounts are separate roles backed by the custom user model.
+- Employer registration is direct; there is no QR/UPI payment-proof onboarding, subscription package, token wallet, or manual account-approval workflow.
+- Employer account activation follows the current business rule: email verification by OTP is required. Do not interpret “direct registration” as bypassing email verification.
+- Employers purchase access to individual candidate profiles through the approved Razorpay checkout flow. A successful, verified payment creates the corresponding employer-scoped entitlement.
+- Candidate contact details and CV access are protected by backend authorization and entitlement checks, not merely hidden by the frontend.
+- Employees upload CVs; the approved ML workflow extracts/suggests information and a category from administrator-configured categories. The employee reviews and confirms the category. Only the employee-confirmed category is authoritative for downstream pricing and discovery.
+- Category/subcategory pricing follows the precedence and effective-date/version rules in `docs/BUSINESS_RULES.md`. Do not invent a profile-specific price override or restore token pricing.
+- Payment authorization, capture, verification, and entitlement creation are distinct states. Never create an entitlement from an unverified client assertion or an authorization-only event.
+- Refund handling must follow the resolved business rule. Do not automatically revoke an entitlement merely because a refund record exists unless the authoritative business rules explicitly require that outcome.
+
+### 1.2 Current implementation posture
+
+The supplied snapshot reports a Phase 0 backend scaffold and remediation, not a complete product. The actual API surface described in the snapshot is very small. Phase 1 and later product workflows must not be described as implemented until verified in code and tests.
+
+The supplied snapshot is dated 2026-12-17 and contains internal contradictions. Sections below preserve useful reported details but explicitly flag claims that require repository verification.
+
+---
+
+## 2. Architecture overview
+
+### 2.1 Target architecture
+
+- Backend: Django + Django REST Framework.
+- Database: PostgreSQL.
+- Background processing: Celery with Redis as broker/cache where required.
+- File storage: private object storage; MinIO for local development and AWS S3 for production.
+- Authentication: Django session authentication with CSRF protection. SimpleJWT was reported removed and must not be reintroduced without an explicit architecture decision.
+- Authorization: custom user roles, named permissions, object-level ownership checks, and deny-by-default behavior.
+- Frontend: deferred. The planned recreation uses Vite, React, TypeScript, React Router, and TanStack Query, subject to client design approval and pinned versions at implementation time.
+
+### 2.2 Deployment architecture — do not mix historical proposals
+
+The supplied snapshot describes an ALB, Vercel rewrites, and an ECR/ECS deployment proposal in places, while the later infrastructure direction supplied for Twodots is a single EC2 instance running Docker Compose, with S3 for production file storage. The single-EC2 plan explicitly excludes RDS, ElastiCache, ECS, and ALB.
+
+Therefore:
+
+- Treat ALB/Vercel same-origin rewrite details in the 2026-12-17 snapshot as **historical/unverified**, not as the current approved backend topology.
+- Treat GitHub Actions → ECR → ECS as a historical proposal, not an approved deployment path.
+- Use the latest approved infrastructure document as the authority for production topology, networking, secrets, backups, and deployment. The currently supplied direction is single EC2 + Docker Compose + S3.
+- Vercel may remain a future frontend hosting option only if it is explicitly retained in the latest approved architecture. Do not assume an ALB exists or configure a Vercel rewrite to one.
+- Do not introduce RDS, ElastiCache, ECS, ALB, or other managed infrastructure without an explicit scope/architecture decision.
+
+### 2.3 Explicit product non-goals
+
+Unless `docs/PROJECT.md` and the owner explicitly change scope, do not introduce:
+
+- Job listings or an applicant-tracking system (ATS).
+- AI candidate ranking or autonomous hiring recommendations.
+- QR/UPI payment-proof review or manual payment approval.
+- Employer token wallets, profile tokens, or subscription packages.
+- Any retired employer onboarding/payment flow.
+
+---
+
+## 3. Repository layout and responsibilities
+
+The following is the layout reported by the supplied snapshot. It is not a live filesystem listing.
+
+| Path | Reported responsibility / status |
 |---|---|
-| `AGENTS.md` | Engineering rules (must be followed by any agent work). |
-| `docs/` | Product, business, architecture, plan, open questions, design specs. |
-| `docker-compose.yml` | Local stack: postgres 16, redis 7, pinned community `alpine/minio`, minio-init, api, worker, beat, client. |
-| `.env.example` | Committed environment template (placeholders only). |
-| `client/` | React + Vite + TypeScript starter (see §15). Deployment wiring: `vercel.json`, `Dockerfile`, `nginx.conf`. |
-| `server/` | Django project package (`server/`), settings modules, `manage.py`, requirements, pytest/ruff config, Dockerfiles, `init.sql`. |
-| `server/server/` | Project package: `urls.py`, `celery.py`, `wsgi.py`, `asgi.py`, `settings/{base,dev,prod,test}.py`. |
-| `server/apps/core/` | Shared primitives: models base, role/permission DRF classes, exception envelope, money/paise helpers, CV file validators, S3/MinIO presign helpers, audit hook, health view, API root view, pagination class, `ensure_bucket` command. |
-| `server/apps/accounts/` | Custom `User`, `SubadminProfile`, Django admin registration, `seed` command. |
-| `server/apps/catalog/` | `Category`, `Subcategory`, `Skill`. |
-| `server/apps/pricing/` | `ProfilePrice`. |
-| `server/apps/employees/` | `EmployeeProfile` (Phase 1 shell only; full Phase 3 schema deferred). |
-| `server/apps/employers/` | `EmployerProfile`. |
-| `server/apps/discovery/`, `server/apps/payments/` | Empty directories (target apps, no code). |
-| `server/apps/tickets/`, `server/apps/audit/`, `server/apps/ml/` | Do not exist. |
-| `tests/` | Phase 0 pytest suite (`test_phase0.py`, `test_core_primitives.py`, `test_phase0_remediation.py`). |
-| `graphify-out/` | Generated Graphify output (untracked; ignored). |
-| `phase_0_progress.md` | Phase 0 run log. |
+| `AGENTS.md` | Engineering and agent workflow rules. |
+| `docs/` | Product, business rules, architecture, implementation plan, open questions, and design specifications. |
+| `docker-compose.yml` | Local infrastructure and backend services; the `client` service is to be removed while the frontend is deferred. |
+| `.env.example` | Committed environment template; placeholders only. |
+| `client/` | Retired/being removed. Frontend is deferred and will be recreated after design approval. Do not rely on its current files or wiring. |
+| `server/` | Django project, settings, requirements, Dockerfiles, management commands, and tests. |
+| `server/server/` | Django project package: URLs, Celery, WSGI/ASGI, and settings modules. |
+| `server/apps/core/` | Shared models, permissions, exceptions, money helpers, validators, storage helpers, audit integration, health/API-root views, pagination, and management commands. |
+| `server/apps/accounts/` | Custom user, subadmin profile, admin registration, and seed command. |
+| `server/apps/catalog/` | Category, subcategory, and skill models. |
+| `server/apps/pricing/` | Profile pricing model and validation. |
+| `server/apps/employees/` | Employee profile shell in the reported Phase 0 snapshot. Full profile/CV schema is deferred. |
+| `server/apps/employers/` | Employer profile model. |
+| `server/apps/discovery/`, `server/apps/payments/` | Reported as empty target-app directories. Verify before relying on this. |
+| `server/apps/tickets/`, `server/apps/audit/`, `server/apps/ml/` | Reported as absent in one section, but `apps.audit.models.AuditLog` is referenced elsewhere. This is an unresolved inventory contradiction; inspect the repository before asserting presence/absence. |
+| `tests/` | Reported Phase 0 pytest suite. |
+| `graphify-out/` | Generated Graphify output; reported ignored/untracked. |
+| `phase_0_progress.md` | Phase 0 execution log. |
 
-The target layout (with `discovery`, `payments`, `tickets`, `audit`, `ml`
-apps, serializers, views, services) is described in
-`docs/ARCHITECTURE.md` §5. Only part of it exists (see §8).
+The target app layout and future modules are defined by `docs/ARCHITECTURE.md`. Do not create future-phase apps/models merely to make the repository resemble the target tree; respect the implementation plan and current phase boundary.
 
 ---
 
-## 3. Django configuration
+## 4. Django configuration — reported snapshot
 
-### 3.1 Settings modules
+### 4.1 Settings modules
 
-| Module | Selected by | Purpose |
+| Module | Reported selection | Reported purpose |
 |---|---|---|
-| `server.settings.dev` | `manage.py` default, local shell | `DEBUG=True`, dev-only `SECRET_KEY` fallback, permissive `ALLOWED_HOSTS` default, optional local memory cache via `USE_LOCAL_CACHE=true`, Celery eager opt-in via `CELERY_TASK_ALWAYS_EAGER`. |
-| `server.settings.prod` | `server/wsgi.py`, `server/asgi.py`, docker-compose api/worker/beat | `DEBUG=False`; fail-fast on missing `DJANGO_SECRET_KEY`, `DATABASE_URL`, `ALLOWED_HOSTS`; requires `EMAIL_URL` to be SMTP or `ALLOW_CONSOLE_EMAIL=true`; secure cookies, SSL redirect (default on), HSTS. |
-| `server.settings.test` | pytest (`pytest.ini`) | In-memory SQLite, locmem cache, MD5 password hasher, `AXES_ENABLED=False`, Celery eager, file storage rooted at `server/test_media`. |
+| `server.settings.dev` | `manage.py` default/local shell | `DEBUG=True`, development-only secret fallback, permissive development hosts, optional locmem cache, optional Celery eager mode. |
+| `server.settings.prod` | WSGI/ASGI and Compose api/worker/beat | `DEBUG=False`; fail-fast for required secret/database/host settings; requires SMTP unless console email is explicitly allowed; secure cookies, SSL redirect, HSTS. |
+| `server.settings.test` | pytest configuration | In-memory SQLite, locmem cache, fast password hasher, Axes disabled, eager Celery, test media storage. |
 
-`server/settings/__init__.py` intentionally raises `ImproperlyConfigured` if
-`DJANGO_SETTINGS_MODULE` is set to the bare package.
+`server/settings/__init__.py` reportedly rejects the bare package as a settings module. Verify exact behavior before changing settings selection.
 
-### 3.2 DRF / auth / security settings (verified)
+### 4.2 DRF, authentication, and security
 
-All in `server/server/settings/base.py` unless noted:
+The supplied snapshot reports the following configuration in `server/server/settings/base.py`:
 
-- `INSTALLED_APPS`: Django contrib apps; `rest_framework`, `corsheaders`,
-  `django_filters`, `django_celery_results`, `axes`; local apps
-  `apps.core`, `apps.accounts`, `apps.catalog`, `apps.pricing`,
-  `apps.employees`, `apps.employers`. SimpleJWT was removed (see §3.4).
-- `MIDDLEWARE`: Security, Cors, Session, Common, Csrf, Auth, Messages,
-  XFrameOptions, Axes.
-- `REST_FRAMEWORK`:
-  - authentication: `SessionAuthentication` only (JWT removed).
-  - default permission: `IsAuthenticated`.
-  - filter backends: `DjangoFilterBackend`, `SearchFilter`, `OrderingFilter`.
-  - pagination: `apps.core.pagination.TwodotsPagination`
-    (default page size 20, max 50, `?page_size=` query param clamped to 50).
-  - renderer: JSON only; parsers: JSON, MultiPart, Form.
-  - `EXCEPTION_HANDLER = apps.core.exceptions.custom_exception_handler`.
-- Session/CSRF cookie behavior (base.py): `SESSION_COOKIE_SECURE =
-  not DEBUG`, `SESSION_COOKIE_HTTPONLY = True`,
-  `SESSION_COOKIE_SAMESITE = "Lax"`; `CSRF_COOKIE_SECURE = not DEBUG`,
-  `CSRF_COOKIE_HTTPONLY = False` (the SPA reads the CSRF cookie to send
-  the `X-CSRFToken` header; see the decision in §3.6), `CSRF_COOKIE_SAMESITE = "Lax"`.
-- Celery config (base.py:186-196): broker/result backend from env,
-  JSON serializers, task track-started, soft/hard time limits 25/30 min,
-  prefetch multiplier 1, max tasks per child 1000.
-- Caches: Redis backend, key prefix `twodots`, timeout 300 (base.py:198-205).
-  Dev can switch to locmem via `USE_LOCAL_CACHE=true` (dev.py).
-- Storage: `STORAGES["default"]` uses `storages.backends.s3boto3.S3Boto3Storage`
-  (base.py:213-231) with private ACL, `querystring_auth=True`,
-  `querystring_expire=3600`; staticfiles uses `StaticFilesStorage`.
-  `MEDIA_URL` / `MEDIA_ROOT` were removed (vestigial; file access is via
-  presigned S3/MinIO URLs).
-- Axes (base.py:283-291): failure limit 5, cooloff 1 hour, lockout
-  parameters ip_address+user_agent, reset on success; backends:
-  `axes.backends.AxesStandaloneBackend`, `ModelBackend`.
+- Installed apps include Django contrib apps, DRF, CORS headers, django-filter, django-celery-results, Axes, and local core/accounts/catalog/pricing/employees/employers apps.
+- Middleware includes Django security, CORS, sessions, common, CSRF, authentication, messages, clickjacking protection, and Axes.
+- DRF authentication is `SessionAuthentication` only.
+- Default DRF permission is `IsAuthenticated`; public endpoints must explicitly opt into their intended permission class.
+- Filtering uses DjangoFilterBackend, SearchFilter, and OrderingFilter.
+- Pagination uses `TwodotsPagination`, reported as default 20 and maximum 50.
+- JSON renderer; JSON, multipart, and form parsers.
+- Custom exception handler: `apps.core.exceptions.custom_exception_handler`.
+- Session cookie: HttpOnly, SameSite=Lax, Secure outside DEBUG.
+- CSRF cookie: intentionally readable by the SPA (`HttpOnly=False`), SameSite=Lax, Secure outside DEBUG. This does not disable CSRF protection; unsafe session-authenticated requests still require a valid CSRF token.
+- Celery uses JSON serialization, task-start tracking, bounded task time limits, prefetch multiplier 1, and worker child recycling.
+- Redis cache uses the `twodots` key prefix and a reported 300-second default timeout.
+- Default object storage uses S3-compatible storage with private objects and signed URLs; static storage is configured separately.
+- Axes is reported with a five-failure limit and one-hour cooloff. Confirm the active backend/middleware order and production behavior in tests.
 
-### 3.3 Implemented environment variables
+Do not weaken CSRF, cookie, CORS, host, or storage privacy settings to make local requests work. Fix the environment/proxy configuration instead.
 
-From `server/server/settings/base.py` env declarations (base.py:13-35) plus
-dev/prod-only toggles:
+### 4.3 Environment variables reported by the snapshot
 
-Core: `DJANGO_SECRET_KEY`, `DEBUG`, `ALLOWED_HOSTS`, `DATABASE_URL`
-(default `sqlite:///db.sqlite3`), `CORS_ALLOWED_ORIGINS`,
-`CSRF_TRUSTED_ORIGINS`, `EMAIL_URL`, `DEFAULT_FROM_EMAIL`, `SUPPORT_EMAIL`.
+**Application:** `DJANGO_SECRET_KEY`, `DEBUG`, `ALLOWED_HOSTS`, `DATABASE_URL`, `CORS_ALLOWED_ORIGINS`, `CSRF_TRUSTED_ORIGINS`, `EMAIL_URL`, `DEFAULT_FROM_EMAIL`, `SUPPORT_EMAIL`.
 
-Infrastructure: `REDIS_URL`, `CELERY_BROKER_URL`, `CELERY_RESULT_BACKEND`,
-`MINIO_ENDPOINT`, `MINIO_ACCESS_KEY`, `MINIO_SECRET_KEY`, `MINIO_BUCKET`,
-`MINIO_USE_SSL`.
+**Infrastructure:** `REDIS_URL`, `CELERY_BROKER_URL`, `CELERY_RESULT_BACKEND`, `MINIO_ENDPOINT`, `MINIO_ACCESS_KEY`, `MINIO_SECRET_KEY`, `MINIO_BUCKET`, `MINIO_USE_SSL`.
 
-Secrets (server-side only): `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`,
-`RAZORPAY_WEBHOOK_SECRET`.
+**Payment secrets:** `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET`.
 
-ML: `ML_MODEL_NAME`, `ML_MODEL_CACHE_DIR`.
+**ML:** `ML_MODEL_NAME`, `ML_MODEL_CACHE_DIR`.
 
-Dev-only: `USE_LOCAL_CACHE`, `CELERY_TASK_ALWAYS_EAGER`.
-Prod-only: `SECURE_SSL_REDIRECT`, `ALLOW_CONSOLE_EMAIL`.
+**Development/production toggles:** `USE_LOCAL_CACHE`, `CELERY_TASK_ALWAYS_EAGER`, `SECURE_SSL_REDIRECT`, `ALLOW_CONSOLE_EMAIL`.
 
+This list is a reported inventory, not a guarantee that every variable is currently read or required. When modifying settings, inspect actual declarations and update `.env.example`, deployment configuration, and documentation together. Never commit real secrets.
 
 ---
 
-## 4. Backend application inventory (verified)
+## 5. Backend application inventory — reported implementation
 
-### 4.1 `apps.core`
+### 5.1 `apps.core`
 
-| File | Contents |
+| File | Reported contents |
 |---|---|
-| `server/apps/core/models.py` | Abstract `TimeStampedModel` with `created_at`/`updated_at`. |
-| `server/apps/core/permissions.py` | `IsRole`, `IsSuperadmin`, `IsEmployer`, `IsEmployee`, `HasNamedPermission`. |
-| `server/apps/core/exceptions.py` | `TwodotsError` hierarchy (`ValidationError`, `NotFoundError`, `PermissionDeniedError`, `ConflictError`, `PaymentError`) and `custom_exception_handler` (current envelope: `{"error": {...}}`; the target envelope is documented in §11.4). |
-| `server/apps/core/money.py` | `rupees_to_paise`, `paise_to_rupees`, `format_inr_paise` (integer paise only). |
-| `server/apps/core/validators.py` | CV allowlist: `.pdf`/`.docx`, MIME `application/pdf` / OOXML; `validate_file_size`, `validate_cv_extension`, `validate_cv_mime_type`, `sniff_mime_type` (python-magic). |
-| `server/apps/core/storage.py` | `get_s3_client`, `generate_presigned_download_url`, `generate_presigned_upload_url` (boto3 against MinIO/S3 settings). |
-| `server/apps/core/audit.py` | `record_audit()` — persists `AuditLog` (`server/apps/audit/models.py:5`) best-effort by default (logs a warning and swallows persistence failures); `fail_closed=True` opt-in re-raises so admin writes inside `transaction.atomic` roll back (`server/apps/core/audit.py:9-55`). Called from accounts/catalog/pricing/core views and services. |
-| `server/apps/core/pagination.py` | `TwodotsPagination`: default page size 20, max 50, `?page_size=` query param clamped to 50. |
-| `server/apps/core/views.py` | `healthz` (plain Django view), `ApiRootView`. |
-| `server/apps/core/api_urls.py` | Only `""` → `ApiRootView` (the duplicate `healthz` route under `/api/v1/` was removed; `/healthz` is canonical). |
-| `server/apps/core/tasks.py` | Celery tasks: `cleanup_expired_uploads` (no-op placeholder), `send_notification_email`, `health_check_task` (no-op). |
-| `server/apps/core/management/commands/ensure_bucket.py` | Idempotently create the configured bucket. |
+| `models.py` | Abstract timestamp model. |
+| `permissions.py` | Role helpers such as `IsRole`, `IsSuperadmin`, `IsEmployer`, `IsEmployee`, and `HasNamedPermission`. |
+| `exceptions.py` | `TwodotsError` hierarchy and custom exception handler. The reported current envelope is `{"error": {...}}`; target API error contract is documented in the architecture/business documents. |
+| `money.py` | Rupee/paise conversion and INR formatting using integer paise. |
+| `validators.py` | CV extension/MIME/size validation and magic-byte sniffing helper. |
+| `storage.py` | S3/MinIO client and presigned upload/download helpers. |
+| `audit.py` | `record_audit()` integration. Snapshot says best-effort by default and `fail_closed=True` available for transactional admin writes. |
+| `pagination.py` | `TwodotsPagination`, reported default 20/max 50. |
+| `views.py` | Public health view and API root. |
+| `api_urls.py` | API root only; duplicate API health route reportedly removed. |
+| `tasks.py` | Celery placeholders/notification task(s); cleanup and health tasks reportedly no-op placeholders. |
+| `management/commands/ensure_bucket.py` | Idempotent bucket bootstrap command. |
 
-### 4.2 `apps.accounts`
+**Audit caveat:** the snapshot references `server/apps/audit/models.py` while also saying `apps.audit` does not exist and that the AuditLog model is deferred. This cannot all be true. Treat the existence, migration state, and behavior of `AuditLog` as **unverified** until the actual repository is inspected. Do not claim audit persistence is complete based on this document alone.
 
-- `server/apps/accounts/models.py:39` — `User` (custom user; email login,
-  `USERNAME_FIELD="email"`; roles `employee`/`employer`/`subadmin`/
-  `superadmin`; indexes on `email` and `(role, is_active)`). `create_user`
-  defaults to the `employee` role; `create_superuser` forces
-  `is_staff`/`is_superuser`/superadmin role. `User.save()` lowercases the
-  email and forces staff/superuser flags for the superadmin role.
-- `server/apps/accounts/models.py:85` — `SubadminProfile` (user
-  OneToOne, `on_delete=PROTECT`, `created_by` PROTECT, null).
-- `server/apps/accounts/admin.py` — Django admin for `User` and
-  `SubadminProfile`.
-- `server/apps/accounts/management/commands/seed.py` — idempotent seed:
-  superadmin, subadmin (+ `SubadminProfile`), demo employee, demo employer;
-  categories (`engineering`, `design`, `data-science`) with category-scope
-  sample prices; subcategories (`backend`, `frontend`, `ui-ux`, `ml`) with
-  subcategory-scope sample prices; skills (python, django, react, figma,
-  sql, machine-learning).
+### 5.2 `apps.accounts`
 
-### 4.3 `apps.catalog` / `apps.pricing`
+The supplied snapshot reports:
 
-- `server/apps/catalog/models.py:18` — `Category` (name, unique slug, is_active).
-- `server/apps/catalog/models.py:31` — `Subcategory` (name, unique slug, is_active, `category` FK nullable).
-- `server/apps/catalog/models.py:49` — `Skill` (name, unique slug, is_active).
-- `server/apps/pricing/models.py:7` — `ProfilePrice` with `scope_type`
-  (`category`/`subcategory`), `price_paise` (PositiveBigInteger),
-  `currency` (default `INR`), `effective_from`, `is_active`, `version`,
-  `changed_by`; `clean()` enforces scope/price/currency rules; DB-level
-  `CheckConstraint`s enforce the same invariants at the database.
+- Custom `User` model with email as `USERNAME_FIELD` and roles `employee`, `employer`, `subadmin`, `superadmin`.
+- `create_user` defaults to employee; `create_superuser` forces staff/superuser flags and superadmin role.
+- `User.save()` normalizes email and enforces staff/superuser flags for superadmin.
+- `SubadminProfile` has a OneToOne user relation and creator relation, both reported PROTECT.
+- Django admin registrations for user and subadmin profile.
+- Idempotent `seed` command creating sample roles, catalogue entries, prices, and skills.
 
-### 4.4 `apps.employees` / `apps.employers`
+Seed data is development/test support, not production business data. Never assume sample credentials or sample prices are safe production defaults.
 
-- `server/apps/employees/models.py:8` — `EmployeeProfile` (Phase 1 shell):
-  `user` OneToOne (PROTECT), `headline`, `summary`, `city`, `country`,
-  `experience_months`, `expected_salary_paise`, `job_status`
-  (choices: `looking`, `open_to_better`, `not_looking`; default
-  `looking`). Docstring states the full Phase 3 schema (category/ML fields,
-  skills M2M, Experience, Education, EmployeeCV) is deferred.
-- `server/apps/employers/models.py:8` — `EmployerProfile`: `user`
-  OneToOne (PROTECT), `company_name`, `contact_person`, `email`, `phone`,
-  `address`, `website`, `industry`, `description`.
-- Cross-model `clean()` guards require the attached user to have the
-  matching role (`employees/models.py:41`, `employers/models.py:31`).
+### 5.3 `apps.catalog` and `apps.pricing`
 
-### 4.5 URL routing (actual)
+The snapshot reports:
 
-`server/server/urls.py:6-9`:
+- `Category`: name, unique slug, active flag.
+- `Subcategory`: name, unique slug, active flag, nullable category FK.
+- `Skill`: name, unique slug, active flag.
+- `ProfilePrice`: scope type (`category`/`subcategory`), integer `price_paise`, INR currency, effective date, active flag, version, and changer metadata.
+- Model validation and database constraints for price/scope/currency invariants.
 
-| Route | View | Auth |
+The authoritative pricing precedence, effective-date behavior, immutable historical reference requirements, and cart/checkout price revalidation rules belong in `docs/BUSINESS_RULES.md` and `docs/ARCHITECTURE.md`. This inventory does not redefine them.
+
+### 5.4 `apps.employees` and `apps.employers`
+
+The snapshot reports:
+
+- `EmployeeProfile` is only a Phase 1 shell with a user relation and basic headline/summary/location/experience/salary/job-status fields. The full employee schema is deferred to its planned phase.
+- `EmployerProfile` contains company/contact/profile fields and a user relation.
+- Model-level validation checks the linked user's role.
+
+The employee shell must not be mistaken for the final profile schema. Category confirmation, skills, experiences, education, CV versioning, visibility, completion, upload intents, and ML metadata must be implemented only in their approved phases.
+
+---
+
+## 6. Actual API surface — snapshot claim
+
+The supplied snapshot reports only these routes:
+
+| Route | View | Reported access |
 |---|---|---|
-| `admin/` | Django admin | Django auth |
-| `/healthz` | `healthz` (`server/apps/core/views.py:25`) | none (DB probe; 200/503) |
-| `/api/v1/` | `ApiRootView` (`server/apps/core/views.py:30`) | none (`AllowAny`) |
+| `/admin/` | Django admin | Django admin authentication/permissions |
+| `/healthz` | Health view | Public infrastructure endpoint; database probe reportedly returns 200/503 |
+| `/api/v1/` | API root | Public (`AllowAny`) |
 
-No routers, ViewSets, serializers, or per-app URL modules exist. The former
-`/api/v1/healthz` duplicate was removed (E-13 resolved).
+It reports no implemented app routers, ViewSets, serializers, or per-app API URL modules at the time of the snapshot. All planned auth, employee, catalogue, pricing, discovery, cart, checkout, payment, ticket, and admin endpoints must be treated as **not implemented unless current repository evidence proves otherwise**.
 
----
-
-## 5. Actual API surface
-
-Only the routes in §4.5 exist. Everything in the endpoint catalogue of
-`docs/ARCHITECTURE.md` §11.2 (auth, employee, catalog, pricing, cart,
-checkout, payments, discovery, tickets, admin APIs) is **not implemented**.
+Do not infer an endpoint exists because it appears in an architecture document, OpenAPI draft, frontend prototype, or implementation plan.
 
 ---
 
-## 6. Authentication and authorization (current state)
+## 7. Authentication and authorization — snapshot claim and required invariants
 
-- Authentication: DRF `SessionAuthentication` only (SimpleJWT removed in
-  the Phase 0 remediation; there is no login endpoint that issues tokens
-  yet).
-- Authorization: DRF default `IsAuthenticated`; role helpers exist in
-  `server/apps/core/permissions.py` (`IsRole`, `IsSuperadmin`, `IsEmployer`,
-  `IsEmployee`, `HasNamedPermission`).
-- The documented permission codename catalogue
-  (`docs/ARCHITECTURE.md` §7.2) is not declared via `Meta.permissions`
-  anywhere; `HasNamedPermission` cannot match any codename. The catalogue
-  itself is documented as a Phase 1 readiness decision (§11.3).
-- Axes is active for login (standalone backend + middleware).
-- Custom user model replaces the default; `AUTH_USER_MODEL = "accounts.User"`.
+### 7.1 Reported implementation state
 
----
+- DRF `SessionAuthentication` only; SimpleJWT reportedly removed.
+- No application login endpoint was reported in the snapshot.
+- DRF default permission is `IsAuthenticated`.
+- Role helper classes exist.
+- `AUTH_USER_MODEL = "accounts.User"`.
+- Axes is configured for login throttling.
 
-## 7. Implemented business capabilities and gaps
+### 7.2 Required authorization behavior
 
-Implemented (verified):
+- Deny by default.
+- Check role and named permission at the API boundary and again in service-layer operations where sensitive mutations occur.
+- Derive ownership from the authenticated principal. Never trust a client-supplied owner/employer/user ID.
+- Scope every object lookup by the authenticated owner before using a client-provided object identifier.
+- Enforce employer ownership on carts, orders, payments, entitlements, candidate access, and download history.
+- Enforce employee ownership on profile, CV, and profile-edit operations.
+- A hidden UI control is not an authorization control.
+- Superadmin capabilities and subadmin permission assignments must follow the exact allowlist in the authoritative architecture document.
 
-- Custom user model with roles; superadmin role implies Django admin flags.
-- Direct employer/employee profile shells (`EmployerProfile`,
-  `EmployeeProfile`) with role guards.
-- Category, Subcategory, Skill and `ProfilePrice` model layer with
-  validation (`clean()`), seed command, and sample data.
-- Money helpers (integer paise), CV file validators (extension + MIME
-  allowlist, size check, magic-byte sniffing helper), presigned S3/MinIO
-  upload/download URL helpers, Celery task wiring (beat schedule for two
-  placeholder tasks), bucket bootstrap command, health endpoint, API root.
-- Custom error envelope for DRF/Django errors and `TwodotsError` exceptions.
-
-Not implemented (target but absent):
-
-- Auth endpoints (register employee/employer, login, logout, password
-  reset, `GET /auth/me`).
-- Employee profile update endpoints, CV upload-intent flow, extraction,
-  review/confirmation endpoints.
-- Catalog/pricing CRUD endpoints, platform settings models.
-- Discovery, previews, cart, checkout, Razorpay orders/verify/webhook,
-  payments, purchase entitlements, CV download, tickets, audit models/APIs.
-- Any use of the Razorpay SDK, ML libraries, or the ML pipeline (only env
-  settings exist).
-
+**Important consistency correction:** the supplied snapshot alternates between saying the permission catalogue is absent and saying it is already declared in `Meta.permissions`. The actual state is unknown from the supplied text. Verify model declarations, migrations, group assignment code, and tests before marking the catalogue implemented. A permission helper class existing does not prove that the permission codenames exist or are enforced.
 
 ---
 
-## 8. Database and data model (implemented)
+## 8. Database and model state — snapshot claim
 
-Implemented models (one initial migration each; `makemigrations --check`
-reports no missing migrations; five additional `AlterField`/constraint
-migrations were added by the Phase 0 remediation):
+The supplied snapshot reports these implemented models and relations:
 
-| Model | Table | Key relations | Constraints |
-|---|---|---|---|
-| `accounts.User` | `accounts_user` | — | `email` unique; indexes on `email`, `(role, is_active)` |
-| `accounts.SubadminProfile` | `accounts_subadmin_profile` | `user` OneToOne → User (**PROTECT**), `created_by` → User (PROTECT) | — |
-| `catalog.Category` | `catalog_category` | — | `slug` unique |
-| `catalog.Subcategory` | `catalog_subcategory` | `category` → Category (nullable; custom `on_delete` deactivates referencing subcategories and severs the FK) | `slug` unique |
-| `catalog.Skill` | `catalog_skill` | — | `slug` unique |
-| `employees.EmployeeProfile` | `employees_employee_profile` | `user` OneToOne → User (**PROTECT**) | CheckConstraint: `expected_salary_paise` is null or > 0 |
-| `employers.EmployerProfile` | `employers_employer_profile` | `user` OneToOne → User (**PROTECT**) | — |
-| `pricing.ProfilePrice` | `pricing_profileprice` | `category` → Category (**PROTECT**), `subcategory` → Subcategory (**PROTECT**), `changed_by` → User (SET_NULL) | CheckConstraints: scope_type valid; `price_paise > 0`; `currency = 'INR'`; scope/references consistency (see below) |
+| Model | Reported key relations / constraints |
+|---|---|
+| `accounts.User` | Unique email; indexes on email and role/active state. |
+| `accounts.SubadminProfile` | OneToOne to User with PROTECT; creator relation with PROTECT. |
+| `catalog.Category` | Unique slug. |
+| `catalog.Subcategory` | Nullable Category FK; unique slug; custom deletion behavior described below. |
+| `catalog.Skill` | Unique slug. |
+| `employees.EmployeeProfile` | OneToOne to User with PROTECT; positive-or-null expected salary check. |
+| `employers.EmployerProfile` | OneToOne to User with PROTECT. |
+| `pricing.ProfilePrice` | Category/Subcategory references with PROTECT; changer SET_NULL; scope, positive price, INR currency, and reference consistency constraints. |
 
-Database-level constraints on `pricing.ProfilePrice` (added in the Phase 0
-remediation migrations):
+### 8.1 Reported database constraints
 
-- `pricing_profileprice_scope_type_valid`: `scope_type IN ('category', 'subcategory')`.
-- `pricing_profileprice_price_positive`: `price_paise > 0`.
-- `pricing_profileprice_currency_inr`: `currency = 'INR'`.
-- `pricing_profileprice_scope_references`: exactly one of
-  `scope_type='category'` (requires `category` not null, `subcategory` null)
-  or `scope_type='subcategory'` (requires `subcategory` not null, `category`
-  null).
+- Price scope type is restricted to `category` or `subcategory`.
+- Price must be greater than zero.
+- Currency must be `INR`.
+- Scope/reference consistency requires exactly the reference appropriate to the selected scope.
+- Expected salary is null or greater than zero.
 
-No unique constraints beyond the field-level uniques; no other app model
-carries DB constraints yet (future models will, per their phase specs).
+### 8.2 Reported deletion behavior
 
-### Deletion behavior (Phase 0 remediation decision)
+- Deleting a Category reportedly deactivates its referencing Subcategory rows and sets their category FK to NULL rather than cascading their deletion.
+- Category/Subcategory rows referenced by ProfilePrice are protected from deletion.
+- User rows referenced by employee/employer/subadmin profiles are protected.
+- `ProfilePrice.changed_by` is nullable and SET_NULL.
 
-- `Subcategory.category`: the FK is now nullable. Deleting a `Category`
-  deactivates (not deletes) the `Subcategory` rows that referenced it
-  (`is_active=False`) and severs their `category` FK (set to `NULL`).
-  The `Category` row itself is deleted (it is the deletion trigger).
-- `ProfilePrice.category` / `ProfilePrice.subcategory`: `on_delete=PROTECT`
-  (deleting a referenced catalogue row while prices exist raises
-  `ProtectedError`).
-- `SubadminProfile.user`, `EmployeeProfile.user`, `EmployerProfile.user`:
-  `on_delete=PROTECT` (deleting a `User` with profile history raises
-  `ProtectedError`).
-- `ProfilePrice.changed_by`: remains `SET_NULL` (the target spec lists it
-  as nullable metadata).
+These are important historical-data safeguards, but verify the actual `on_delete` implementations and migration behavior. Django's `on_delete` behavior and any custom collector/soft-deactivation logic must be tested at the database/application level; do not infer it from a model comment.
+
+### 8.3 Migration discipline
+
+- Make model changes through reviewed migrations.
+- Run `makemigrations --check --dry-run` after model changes.
+- Do not generate or apply migrations from agents/tasks that are not explicitly authorized to do so by `AGENTS.md` and the implementation task contract.
+- Never rewrite migration history in a shared environment to hide drift.
+- Add database constraints for invariants that must survive bypassing model validation.
 
 ---
 
-## 9. Phase 0 remediation audit (A1-A11)
+## 9. Phase 0 remediation register — historical report
 
-Status of every item from the supplied drift report:
+The supplied snapshot reports the following outcomes from remediation performed around 2026-12-15 to 2026-12-17. These are historical claims, not fresh verification.
 
-| ID | Area | Status | Notes |
-|---|---|---|---|
-| A1-1 | FK `on_delete` drift | **Resolved 2026-12-17** | See §8 "Deletion behavior". |
-| A2-1 | `EmployeeProfile` shell only | **Deferred to Phase 3** (explicitly out of scope: future-phase models must not be implemented in this task). |
-| A2-2 | Missing target models (Cart, Order, Payment, WebhookEvent, RefundRecord, PurchaseEntitlement, Ticket*, AuditLog, PlatformSetting, SettingRevision, UploadIntent, Experience, Education, EmployeeCV) | **Deferred to Phases 4-7** (explicitly out of scope). |
-| A3-1 | Error envelope shape mismatch | **Open, documented** | Implemented envelope unchanged ({"error": {...}}); target mapping documented in §11.4. |
-| A3-2 | E-code taxonomy missing | **Open, documented** | E-codes documented in §11.4; implementation deferred to Phase 1. |
-| A4-1 | Permission codename catalogue declared (23 codenames) | **Open, documented** | Catalogue documented in §11.3; `Meta.permissions` declaration deferred to Phase 1 G1. |
-| A4-2 | No permission group model | **Open, deferred to Phase 1 task 1.6** | |
-| A5-1 | Audit is a logging hook only | **Open, documented** | AuditLog design documented in §14; model/service deferred to Phase 7. |
-| A6-1 | `PlatformSetting` / `SettingRevision` missing | **Deferred to Phase 2 task 2.4** | |
-| A6-2 | Pagination max 50 not enforced | **Resolved 2026-12-17** | See §3.2. |
-| A7-1 | `CSRF_COOKIE_HTTPONLY=False` vs docs | **Resolved by decision** | Decision documented in §3.2 (SPA needs to read the cookie). |
-| A7-2 | Duplicate health endpoints | **Resolved 2026-12-17** | `/healthz` is canonical; `/api/v1/healthz` removed; `/healthz` rewrite added to `client/vercel.json`. |
-| A8-1 | SimpleJWT blacklist misconfiguration | **Resolved 2026-12-17** | SimpleJWT removed entirely (session auth is the target). |
-| A9-1 | `django-health-check` unused | **Resolved 2026-12-17** | Removed from `server/requirements.txt`. |
-| A9-2 | Deprecated `default_app_config` | **Resolved 2026-12-17** | Removed from `apps/accounts/__init__.py` and `apps/core/__init__.py`. |
-| A9-3 | No DB-level constraints | **Partially resolved** | Constraints added for `ProfilePrice` and `EmployeeProfile.expected_salary_paise`; other models documented as future work. |
-| A9-4 | Local `.env` out of sync | **Resolved 2026-12-17** | `.env` synchronized with `.env.example` (added `USE_LOCAL_CACHE`, `CELERY_TASK_ALWAYS_EAGER`, `CSRF_TRUSTED_ORIGINS`, `ALLOW_CONSOLE_EMAIL`). |
-| A9-5 | 0-byte `server/db.sqlite3` | **Resolved 2026-12-17** | Removed (unnecessary). |
-| A10-1..A10-5 | MinIO discontinuation, mc image, healthchecks, docs §18.1, §5 target tree, employee/employer scaffolds | **Resolved 2026-12-15** | See `phase_0_progress.md` (2026-12-15 follow-up). |
-| A11-1..A11-5 | Phase 0 clean-up issues | **Resolved 2026-12-15** | See `phase_0_progress.md` (2026-12-15 follow-up 2). |
+| Area | Reported status | Required current treatment |
+|---|---|---|
+| Catalogue and pricing FK deletion drift | Resolved | Re-verify model code and migrations before relying on it. |
+| EmployeeProfile full schema | Deferred | Keep deferred to its planned phase. |
+| Future domain models (cart/order/payment/entitlement/ticket/audit/settings/CV lifecycle) | Deferred | Do not prematurely implement. |
+| Error envelope and E-code mapping | Open/documented | Implement only against the approved API error contract. |
+| Permission catalogue and permission groups | Open/documented or contradictory | Inspect repository; do not assume declared or enforceable. |
+| Audit model and transactional audit behavior | Contradictory | Verify app/model/migration/service and fail-open/fail-closed semantics. |
+| Pagination max 50 | Reported resolved | Re-verify pagination class and tests. |
+| CSRF cookie readability | Resolved by design decision | Keep CSRF protection enabled; readable CSRF cookie is not equivalent to disabling security. |
+| Duplicate health endpoint | Reported resolved | Verify `/healthz` is canonical and no stale duplicate route remains. |
+| SimpleJWT | Reported removed | Verify dependency/settings/imports remain absent. |
+| `django-health-check` | Reported removed | Verify dependency list. |
+| Deprecated `default_app_config` | Reported removed | Verify app packages. |
+| Database constraints | Partially resolved | Verify current migrations and identify remaining critical invariants. |
+| Local `.env` synchronization | Reported resolved | Never rely on local `.env` as committed documentation; compare `.env.example` and deployment config. |
+| Empty SQLite database file | Reported removed | Verify repository state if relevant. |
+| MinIO/Compose cleanup | Reported resolved | Verify Compose configuration and pinned image/digest. |
+| Graphify refresh | Reported refreshed 2026-12-18 | Regenerate after significant repository changes; generated output is not source of truth. |
 
 ---
 
-## 10. Known drift between target design and implementation
+## 10. Known contradictions and drift requiring explicit verification
 
-| # | Area | Target (docs) | Verified actual | Evidence | Status |
-|---|---|---|---|---|---|
-| D-01 | Error envelope | `docs/ARCHITECTURE.md` §11.1: `{"code": ..., "message": ..., "fields": {...}}` | `{"error": {"code": ..., "message": ..., "fields": {...}}}`; DRF-style codes | `server/apps/core/exceptions.py:75-92`; verified by execution | Open (mapping documented in §11.4) |
-| D-02 | Error codes | `SAAS_UI_POLICY.md` §8: E-codes `E001`–`E401` | Not implemented (DRF-style codes) | `docs/design/SAAS_UI_POLICY.md` §8 | Open (mapping documented in §11.4) |
-| D-03 | EmployeeProfile schema | Full schema: category/ML fields, skills M2M, visibility, completion, Experience, Education, EmployeeCV, UploadIntent | Phase 1 shell only | `server/apps/employees/models.py:8-14` | Deferred to Phase 3 (and later phases for the rest) |
-| D-04 | `on_delete` behavior | Catalogue rows deactivate; price/order references `PROTECT` | Resolved 2026-12-17: see §8 "Deletion behavior" | `server/apps/catalog/models.py`, `server/apps/pricing/models.py`, user FKs | Resolved |
-| D-05 | Permission catalogue | 23 codenames declared in `Meta.permissions` | Declared in `Meta.permissions`; enforced via `HasNamedPermission` | `server/apps/core/permissions.py:26-45` | Open (catalogue documented in §11.3; declaration deferred to Phase 1 G1) |
-| D-06 | Audit | DB `AuditLog` model + transactional writes | `record_audit()` persists `AuditLog` best-effort by default; `fail_closed=True` opt-in re-raises inside `transaction.atomic` for admin writes (e.g. permission-group create/update/destroy) | `server/apps/core/audit.py:9-55`; `server/apps/audit/models.py:5`; `server/apps/accounts/views.py:486-494,542-550,572-580` | Resolved |
-| D-07 | Pagination | default 20, max 50 | Resolved 2026-12-17: `TwodotsPagination` (page_size=20, max_page_size=50, `?page_size=` clamped to 50) | `server/apps/core/pagination.py` | Resolved |
-| D-08 | CSRF cookie | `Secure`, `HttpOnly` for session | Session cookie HttpOnly=True; CSRF cookie `HttpOnly=False` (SPA reads it for the `X-CSRFToken` header); both `Secure` when not DEBUG, `SameSite=Lax` | `server/server/settings/base.py` (CSRF cookie decision in §3.2) | Resolved by decision (documented) |
-| D-09 | Health endpoints | One public infra endpoint | Resolved 2026-12-17: `/healthz` is the only health endpoint; `/api/v1/healthz` removed; `/healthz` rewrite added to `client/vercel.json` | `server/server/urls.py`, `server/apps/core/api_urls.py`, `client/vercel.json` | Resolved |
-| D-10 | SimpleJWT blacklist | Needed for `BLACKLIST_AFTER_ROTATION=True` | Removed entirely: SimpleJWT is not installed; session auth is the only mechanism | `server/server/settings/base.py`, `server/requirements.txt` | Resolved |
+The supplied snapshot contains several contradictions that must not be carried forward as facts.
 
+| ID | Contradiction | Reconciled treatment |
+|---|---|---|
+| EC-01 | ALB/Vercel rewrite architecture conflicts with later single-EC2 Docker Compose infrastructure direction. | Single EC2 + Compose + S3 is the later supplied infrastructure direction. ALB/ECS/Vercel rewrite details are historical/unverified unless the latest approved architecture says otherwise. |
+| EC-02 | `client/` is described as both an existing fuller app and being removed. | Treat frontend as deferred and current `client/` as retired/recreated later. Do not rely on existing client files. |
+| EC-03 | `apps.audit` is said not to exist, but `apps.audit.models.AuditLog` is referenced. | Repository inventory is inconsistent. Verify actual directory, app config, model, migration, and imports. |
+| EC-04 | AuditLog is described as implemented in one section and documentation-only/deferred in another. | Audit persistence status is unknown until verified. Keep audit design distinct from verified implementation. |
+| EC-05 | Permission codenames are described as missing in one place and declared in `Meta.permissions` in another. | Verify model Meta declarations, migrations, group assignment, and authorization tests. |
+| EC-06 | Employer registration is described as immediately active, but current business rules require email OTP verification. | Registration is direct (no manual payment/admin approval), but account activation requires the current email verification rule. |
+| EC-07 | The 2026-12-17 snapshot is labeled verified despite later repository/product changes. | Treat it as a dated historical snapshot. Do not label this document a current verified repository snapshot. |
+| EC-08 | Snapshot lists a Vercel `/healthz` rewrite to an ALB while current backend topology does not include an ALB. | Do not implement or retain that rewrite unless a newly approved topology requires it. |
+| EC-09 | `client` is listed as a Compose service and CI target while also being removed. | Remove/deactivate stale frontend service and CI steps during the retirement; reintroduce only with the approved frontend recreation. |
+| EC-10 | E-code mapping, error envelope, permission group design, and audit behavior are described as decisions but also as implementation. | Treat documented contracts and implementation state separately; code/tests determine implementation status. |
 
 ---
 
-## 11. Phase 1 readiness decisions (G1)
+## 11. Future-phase contracts and readiness notes
 
-The following decisions were determined from the authoritative docs
-(`docs/ARCHITECTURE.md` §11.3 privacy contract, `docs/OPEN_QUESTIONS.md`
-OQ-004/OQ-016, `docs/design/SAAS_UI_POLICY.md` §8) and are recorded here.
-They are **documentation decisions**; the corresponding Phase 1 features
-are not implemented.
+This section preserves useful design decisions from the supplied snapshot while making clear that documentation is not implementation.
 
-### 11.1 OQ-022 — Candidate preview API (recommended decision)
+### 11.1 Candidate preview and privacy
 
-- **Preview field set (whitelist):** anonymous candidate label
-  (e.g., `Candidate IT-104`), headline, top skills (from the Skill M2M
-  once implemented), total experience (months, from Experience rows once
-  implemented), city, category (the confirmed category, if any), and
-  the backend-resolved price (INR; paise → rupee string) when a resolvable
-  active price exists.
-- **Candidate-name display/masking policy (recommended):** the display
-  name is masked; only the anonymous label is shown. (OQ-016 records the
-  alternative — show the full name in previews — as an open decision;
-  the prototype interim behaviour uses the anonymous label.)
-- **Fields visible before purchase:** the whitelist above only.
-- **Fields protected until purchase (excluded from previews by
-  construction):** contact information (email, phone, address, website,
-  contact person), CV files and object keys, salary
-  (`expected_salary_paise`), and full history (all Experience/Education
-  rows).
-- **CV and contact-data privacy requirements:** contact, CV, salary, and
-  full history must not be exposed through search or preview APIs even if
-  the frontend does not display them (BR-CAN-004). The full profile
-  serializer is only reachable behind an entitlement check.
+The supplied snapshot recommends an anonymous preview whitelist containing:
 
-### 11.2 OQ-023 — Vercel rewrite, sessions, CSRF and ALB
+- Anonymous candidate label.
+- Headline.
+- Top skills, once the skills relation exists.
+- Total experience, once Experience records exist.
+- City.
+- Employee-confirmed category, if available.
+- Backend-resolved price, if a valid active price exists.
 
-Routing behavior (from `client/vercel.json`):
+Protected until purchase:
 
-- `/api/:path*` → `https://api-origin.twodots.com/api/:path*`.
-- `/healthz` → `https://api-origin.twodots.com/healthz` (added in the
-  Phase 0 remediation so the canonical health endpoint is reachable).
-- Everything else → `/index.html` (SPA fallback).
+- Candidate contact details.
+- CV files, storage keys, and download URLs.
+- Expected salary.
+- Full employment/education history.
 
-Expected session/CSRF behavior through the rewrite:
+The backend must not return protected fields in preview/search responses and rely on the frontend to hide them. Full profile and CV endpoints must independently enforce the employer's entitlement and account state. Apply the exact field contract in `docs/BUSINESS_RULES.md` and the architecture privacy section; this summary is not permission to expose additional fields.
 
-- Requests arrive same-origin at the Vercel domain; Django serves the API
-  under `/api/v1/...` and the health endpoint under `/healthz`.
-- Session cookies: `Secure`, `HttpOnly`, `SameSite=Lax` (set by Django;
-  prod forces `Secure=True`).
-- CSRF cookie: intentionally not `HttpOnly` (the SPA reads it to send the
-  `X-CSRFToken` header); `Secure` when not DEBUG, `SameSite=Lax`.
-- CSRF protection remains enabled: state-changing requests (POST/PUT/
-  PATCH/DELETE) require a valid CSRF token from the `X-CSRFToken` header
-  or form. `CSRF_TRUSTED_ORIGINS` must include the public origin
-  (e.g., `https://twodots.com`); `ALLOWED_HOSTS` must accept the ALB
-  host headers.
-- ALB access restrictions: the API must be reachable only through the
-  ALB; restrict the ALB's security group. The API subdomain is the
-  fallback. This has not been verified against a deployed environment.
+### 11.2 Session, CSRF, and proxy behavior
 
-External verification steps (not performed here): deploy the client to
-Vercel, confirm `GET /healthz` returns the JSON payload, confirm a session
-login works through the rewritten `/api/*` origin, and confirm a
-state-changing request without an `X-CSRFToken` is rejected with 403.
+The snapshot's Vercel/ALB flow is not the current assumed infrastructure. The enduring security requirements are:
+
+- Use Django session authentication and CSRF protection.
+- For unsafe requests, require a valid CSRF token.
+- Set secure cookies in production; keep the session cookie HttpOnly.
+- If an SPA must read the CSRF cookie, `CSRF_COOKIE_HTTPONLY=False` is an intentional design choice, not a reason to disable CSRF.
+- Configure `ALLOWED_HOSTS`, `CSRF_TRUSTED_ORIGINS`, CORS, and proxy SSL headers for the actual deployed topology, not for an obsolete ALB diagram.
+- Test login, session persistence, logout, and CSRF rejection against the actual production-like origin and reverse proxy before release.
 
 ### 11.3 Permission catalogue
 
-Exact codenames (target `docs/ARCHITECTURE.md` §7.2; not yet declared in
-`Meta.permissions`):
+The supplied snapshot lists these proposed assignable capabilities:
 
-| Codename | Grants | Owning module |
-|---|---|---|
-| `view_employers` | View employer records | employers |
-| `manage_employers` | Edit/deactivate employer accounts | employers |
-| `view_employees` | View employee records | employees |
-| `manage_employees` | Edit/deactivate employee accounts | employees |
-| `manage_categories` | Manage categories, subcategories, skills | catalog |
-| `manage_profile_prices` | Create/update profile prices | pricing |
-| `view_orders` | View orders/order items | payments |
-| `view_payments` | View payment/webhook records | payments |
-| `view_purchases` | View purchase entitlements | discovery |
-| `manage_refunds` | Record approved refund corrections | payments |
-| `manage_platform_settings` | File limits, support email, general settings | core |
-| `view_downloads` | View download history | discovery |
-| `manage_permission_groups` | Create/edit permission groups | accounts |
-| `manage_subadmins` | Create/edit Subadmin accounts and assignments | accounts |
-| `view_audit_logs` | View audit history | audit |
-| `view_tickets` | View all tickets (staff) | tickets |
-| `manage_tickets` | Reply/update/assign/resolve tickets | tickets |
-| `assign_tickets` | Assign tickets to staff | tickets |
-| `view_ticket_internal_notes` | View/add internal staff notes | tickets |
-
-Two further capabilities are ownership-scoped and are not assignable via
-Subadmin permission groups (per §7.2 "Rules"):
-
-- `create_ticket` — create a support ticket (`IsAuthenticated`; owner
-  derived from `request.user`).
-- `view_own_tickets` — list/open the caller's own tickets (ownership
-  filter on every query).
-
-Rules: Superadmin implicitly holds every assignable codename; only the
-codenames above can be attached to Subadmin permission groups through
-the application; every mutation is checked at both API and service
-boundaries; object ownership is derived from `request.user`;
-client-supplied IDs are ignored. Deny by default when permissions are
-missing or ambiguous.
-
-### 11.4 E-code error contract mapping
-
-Target (per `docs/ARCHITECTURE.md` §11.1 and `docs/design/SAAS_UI_POLICY.md` §8):
-
-- Top-level envelope: `{"code": "machine_code", "message": "human text", "fields": {...}}`.
-- Specific (input) codes are safe to show partially: `E001` (empty field), `E102` (email format), `E103` (password too short), `E104` (password mismatch), `E105` (terms not accepted), `E401` (file type/size).
-- Vague codes deliberately hide state: `E201` (sign-in failed), `E202` (account may exist), `E301` (permission denied), `E501` (payment failed).
-- API validation returns `{field, code, message}[]`; auth endpoints always return the single E201/E202 shape regardless of cause; denials return E301 with no resource metadata; internal server errors are not part of the user-facing taxonomy (detail only in server logs).
-
-Mapping from the currently implemented envelope (unchanged until Phase 1):
-
-| Implemented behavior | Target mapping |
+| Codename | Intended capability |
 |---|---|
-| DRF field validation errors (`{"error":{"code":"invalid","message":"...","fields":{...}}}`) | Specific E-codes above; `fields` carries the input field errors. |
-| Authentication failures (DRF `NotAuthenticated`/`PermissionDenied`) | `E201` / `E202` / `E301`. |
-| Payment failures | `E501`. |
-| Internal errors | not part of the user-facing taxonomy. |
+| `view_employers` | View employer records. |
+| `manage_employers` | Edit/deactivate employer accounts. |
+| `view_employees` | View employee records. |
+| `manage_employees` | Edit/deactivate employee accounts. |
+| `manage_categories` | Manage categories, subcategories, and skills. |
+| `manage_profile_prices` | Create/update profile prices. |
+| `view_orders` | View orders/order items. |
+| `view_payments` | View payment/webhook records. |
+| `view_purchases` | View purchase entitlements. |
+| `manage_refunds` | Record approved refund corrections. |
+| `manage_platform_settings` | Manage approved platform settings. |
+| `view_downloads` | View download history. |
+| `manage_permission_groups` | Create/edit permission groups. |
+| `manage_subadmins` | Create/edit subadmin accounts and assignments. |
+| `view_audit_logs` | View audit history. |
+| `view_tickets` | View staff ticket queue. |
+| `manage_tickets` | Reply/update/assign/resolve tickets. |
+| `assign_tickets` | Assign tickets to staff. |
+| `view_ticket_internal_notes` | View/add internal staff notes. |
 
-### 11.5 Design-system token ownership
+The source snapshot also mentions `create_ticket` and `view_own_tickets` as ownership-scoped capabilities that are not assignable through subadmin permission groups. Preserve that distinction if it remains in the authoritative architecture.
 
-`docs/design/DESIGN_SYSTEM.md` §11 records: for values where the design
-document and the prototype previously differed, `docs/design/pages/wireframe.css` `:root`
-is authoritative for the prototype. `docs/design/SAAS_UI_POLICY.md`
-governs patterns and behaviour. The React port must map these tokens into
-a global CSS file (or Tailwind theme extension) when UI implementation
-begins. Frontend implementation requires client design approval first.
+**Count discrepancy:** the source text calls this a 23-codename catalogue but the table shown contains 19 assignable codenames, plus two ownership-scoped capabilities. Resolve the count against the authoritative architecture document; do not silently invent missing codenames.
 
+Rules to preserve:
+
+- Only explicitly allowlisted permissions may be assigned to subadmins.
+- Superadmin behavior must be explicit and tested.
+- Permission checks occur at API and service boundaries for sensitive operations.
+- Object ownership is enforced independently of named permissions.
+- Missing or ambiguous permission configuration denies access.
+
+### 11.4 API error contract
+
+The supplied snapshot describes a target top-level error shape:
+
+```json
+{
+  "code": "machine_code",
+  "message": "Human-readable message",
+  "fields": {}
+}
+```
+
+It also describes an E-code taxonomy for user-facing validation, authentication, authorization, file, and payment errors. The exact code list and field-error shape must be taken from the current authoritative `docs/ARCHITECTURE.md` and `docs/design/SAAS_UI_POLICY.md`; this document does not certify the codes as implemented.
+
+Required behavior:
+
+- Do not leak whether an account exists through authentication responses.
+- Do not leak protected resource metadata through authorization failures.
+- Do not expose stack traces, provider secrets, raw webhook payloads, or internal exception details to clients.
+- Log actionable diagnostic detail server-side with appropriate redaction.
+- Keep frontend-safe error codes stable and test them as API contracts.
+
+### 11.5 Design-system ownership
+
+The supplied snapshot says prototype CSS root tokens are authoritative for prototype values and the SaaS UI policy governs behavior/patterns. Confirm this against the latest design documents before frontend recreation. The frontend must not be started until client design approval. When approved, map tokens into a global CSS layer or the selected styling system rather than copying arbitrary per-page values.
 
 ---
 
-## 12. OQ decisions (OQ-015, OQ-029, OQ-031)
+## 12. Other recorded product/technical decisions
 
-### 12.1 OQ-015 — Email backend (recommended decision)
+### 12.1 Email delivery
 
-- Local development: console backend (`EMAIL_URL=console://`).
-- Production: SMTP via environment (`EMAIL_URL` must be an SMTP URL).
-- `server.settings.prod` fails fast unless `EMAIL_URL` is an SMTP URL,
-  except when `ALLOW_CONSOLE_EMAIL=true` is set explicitly (local
-  Compose only).
-- No email is sent in this task; password-reset endpoints are Phase 1.
+The snapshot recommends console email locally and SMTP in production. Production must fail closed when a real email backend is required; console email must never be enabled accidentally in production. The email backend configuration must support the OTP activation flow as well as later password-reset/notification flows.
 
-### 12.2 OQ-029 — Terms and Privacy (recommended decision)
+### 12.2 Terms and Privacy
 
-Required legal pages: Terms of Service and Privacy Policy.
-Requirements: signup links to both; routes planned in Phase 1 (task 1.9);
-content requires owner/legal approval; do not write final legal copy in
-code or docs.
+Terms of Service and Privacy Policy are required product/legal pages. Their final content requires owner/legal approval. Do not invent legal terms or represent placeholder copy as approved legal content.
 
-### 12.3 OQ-031 — Session expiry and saved drafts (recommended decision)
+### 12.3 Session expiry and drafts
 
-Recommended (aligned with the non-functional defaults in
-`docs/OPEN_QUESTIONS.md` §6):
-
-- Session lifetime: 7 days, sliding; idle timeout: 24 hours.
-- Expired-session behavior: redirect to login with a safe `next`
-  return; no unsaved-form-state guarantee.
-- Draft preservation: only server-saved drafts (e.g., a wizard step that
-  has been explicitly saved) are promised; no client-side draft
-  persistence is promised.
+The snapshot recommends a seven-day sliding session with a 24-hour idle timeout. Treat those values as recommendations until confirmed in `docs/OPEN_QUESTIONS.md` and implemented. Promise persistence only for drafts explicitly saved server-side; do not imply unsaved browser form state is guaranteed.
 
 ---
 
-## 13. Task-level prerequisites (Phase 1 tasks 1.1-1.12)
+## 13. Phase boundaries and implementation prerequisites
 
-| Task | Prerequisite / decision | Recommended contract notes |
+The implementation plan is authoritative for task order. The following is a high-level dependency map, not permission to start all tasks.
+
+| Phase area | Scope | Preconditions / constraints |
 |---|---|---|
-| 1.1 Registration endpoints (employee + employer; atomic `User`+`EmployerProfile`) | Error contract (11.4), permission catalogue (11.3), AuditLog design (14) | Employee payload: email, password, full_name (+phone). Employer payload: email, password, full_name + employer profile fields; account is active immediately (direct employer registration). Audit entry `employer.registered`. |
-| 1.2 Login/logout, session+CSRF, throttling, password change | Session/CSRF behavior (11.2), CSRF cookie decision (§3.2), Axes throttling config | Login throttled (Axes: 5 failures, 1h cooloff). Password rules from `AUTH_PASSWORD_VALIDATORS`. Logout invalidates the session. |
-| 1.3 Password reset request/confirm | OQ-015 (email backend decision, §12.1); token model to be designed | Single-use, expiring tokens; email delivery only in configured environments. |
-| 1.4 `GET /auth/me` | Permission catalogue (11.3) | Returns role and effective permissions for navigation. |
-| 1.5 Central permission catalogue | Catalogue documented (§11.3); sign-off | `Meta.permissions` declaration deferred to this task. |
-| 1.6 Permission-group CRUD + Subadmin assignment APIs | Permission catalogue (11.3) | Groups hold only catalogue codenames; Subadmin assignment via `manage_subadmins`. |
-| 1.7 Permission helper/DRF permission class + object-ownership checks | Ownership rules from §7.3 of `docs/ARCHITECTURE.md` | Employee rows: `obj.user_id == request.user.id`. Employer rows: filter by `employer=request.user`. Cart/order/payment/entitlement: owner must be the authenticated employer. |
-| 1.8 Audit entries for group/assignment changes and employer registration | AuditLog design (§14) | Written in the same transaction as the action. |
-| 1.9 Frontend public layout, login, both registration forms, password reset, role routing shell | OQ-029 (§12.2), design approval dependency, design token ownership (11.5) | Prototype sources: landing, login, register, employee-register, employer-register, forgot-password. Missing from prototypes: reset-confirm, reset-email-sent, Terms, Privacy, 404. |
-| 1.10 Authorization matrix tests | Endpoints from 1.1-1.8 | Test matrix per endpoint (roles, permissions, ownership). |
-| 1.11 Verify sessions/CSRF through the Vercel rewrite | OQ-023 (§11.2); requires deployed environment | External verification; not verifiable from the repo. |
-| 1.12 Map backend error envelope to E-codes; extract shared shell/UI kit | E-code contract (11.4), design token ownership (11.5) | Backend envelope change is a Phase 1 task; existing implementation may remain unchanged until then. |
+| Phase 0 | Repository, container, settings, baseline models, health checks, tests, documentation | Keep infrastructure reproducible; verify Compose and CI rather than assuming they work. |
+| Phase 1 | Authentication, registration, OTP activation, sessions, password reset, permission catalogue/groups, authorization tests, initial audit integration as specified | Use current business rules; direct employer registration still requires email verification. Frontend remains deferred. |
+| Phase 2 | Catalogue, pricing, platform settings, related APIs | Enforce price history/version/effective-date rules and safe catalogue deactivation. |
+| Phase 3 | Employee profile schema, CV upload intent, extraction, employee review/confirmation | Employee-confirmed data is authoritative; private storage and CV version history are mandatory. |
+| Phase 4 | Discovery, anonymous preview, cart | Enforce preview whitelist and employer-scoped ownership. |
+| Phase 5 | Checkout, Razorpay order/payment/webhook lifecycle | Verify provider signatures server-side; handle idempotency with employer/order scoping; distinguish authorization from capture/confirmation. |
+| Phase 6 | Purchase entitlements, protected profile/CV access, download audit | Backend entitlement checks on every protected read/download; log the exact CV version served. |
+| Phase 7 | Tickets, refunds, audit completion and remaining operational workflows | Follow approved refund and retention rules; do not cascade-delete financial/audit history. |
+| Phase 8 | Security hardening, CI/CD, production verification, operational readiness | Use the approved single-EC2/Compose/S3 infrastructure direction unless superseded in writing. |
+| Final frontend phase | Recreate frontend using approved design and target stack | Requires client design approval; recreate CI/container/deployment wiring; add end-to-end tests. |
+
+No phase should be considered started or completed merely because its tasks are listed here. Respect the current implementation status and explicit instruction not to build the frontend before approval.
 
 ---
 
-## 14. AuditLog proposed design (documentation only)
+## 14. Audit and operational event design
 
-Target per `docs/ARCHITECTURE.md` §6.10. Not implemented.
+The supplied snapshot proposes an append-only audit record with fields such as:
 
-- Fields: `actor` (nullable for system/webhook), `action_code`, `target_type`, `target_id`, `metadata` (JSON), `ip_hash`, `user_agent`, `created_at`.
-- Action codes: `employer.registered`, `price.updated`, `cart.checkout_started`, `order.created`, `razorpay.order_created`, `payment.signature_verified`, `payment.webhook_verified`, `payment.confirmed`, `payment.failed`, `purchase.entitlement_created`, `candidate.profile_viewed`, `cv.downloaded`, `refund.recorded`, `ticket.updated`, `permission_group.updated`, `account.deactivated`.
-- Metadata never contains secrets, CV contents, or protected candidate contact details.
-- Append-only: rows are never edited or deleted through the application.
+- Actor (nullable for system/provider events).
+- Action code.
+- Target type and target identifier.
+- Structured metadata.
+- Privacy-preserving IP representation/hash where justified.
+- User-agent metadata where justified.
+- Creation timestamp.
 
+Potential event categories include account registration, price changes, checkout/order creation, payment verification/confirmation/failure, entitlement creation, candidate profile access, CV downloads, refund corrections, ticket changes, permission changes, and account deactivation.
 
----
+Rules:
 
-## 15. Frontend
-
-The client is still the stock Vite React starter:
-
-- `client/src/main.tsx` mounts `App` from `client/src/App.tsx`.
-- `client/src/App.tsx` contains the Vite template counter/demo content; no
-  product UI, no routing, no state library, no API calls.
-- Dependencies from `client/package.json`: only `react` and `react-dom`
-  (plus build tooling: vite, typescript, oxlint, @vitejs/plugin-react).
-  No react-router, TanStack Query, react-hook-form, zod, or axios.
-- No `import.meta.env` usage, no `VITE_*` variable reads, no fetch/axios
-  calls in client source.
-- Deployment wiring exists: `client/vercel.json` (`/api/*` and `/healthz`
-  rewrites to the ALB, SPA fallback, security headers), `client/Dockerfile`
-  + `client/nginx.conf` (nginx runtime, `/api/` proxy to the `api`
-  service, `/static/` alias to the shared staticfiles volume, SPA
-  fallback, `/health` location proxying to the Django `/healthz`).
-- Design prototype: 50 pages + `index.html` hub in `docs/design/pages/`
-  (specification only, not imported by the client).
+- Never store passwords, OTPs, session identifiers, API keys, payment secrets, raw CV contents, or protected contact details in audit metadata.
+- Audit records should be append-only through application interfaces.
+- Decide explicitly which operations require fail-closed transactional audit writes. For high-risk administrative/security mutations, failure to persist the audit record may need to roll back the mutation.
+- Avoid a generic best-effort audit helper for events where the business rule requires durable evidence.
+- Verify the actual `AuditLog` model/app/migrations before describing this design as implemented.
 
 ---
 
-## 16. Docker and infrastructure
+## 15. Frontend status
 
-`docker-compose.yml` services (all on a `twodots_network` bridge):
+**Current direction:** frontend implementation is deferred until client design approval. The existing `client/` tree is being retired/removed and will be recreated later.
 
-| Service | Image / build | Purpose |
-|---|---|---|
-| `postgres` | `postgres:16-alpine` | Database; init via `server/init.sql` (uuid-ossp, pg_trgm, btree_gin, UTC). |
-| `redis` | `redis:7-alpine` | Celery broker/cache. |
-| `minio` | pinned community `alpine/minio:RELEASE.2025-10-15T17-29-55Z` (digest-pinned) | Local S3-compatible storage (dev only; production uses AWS S3). |
-| `minio-init` | build `server/Dockerfile` | `python manage.py ensure_bucket`. |
-| `api` | build `server/Dockerfile` | Runs `migrate`, `collectstatic`, then gunicorn (3 workers); prod settings; port 8000. |
-| `worker` | build `server/Dockerfile` | `celery -A server worker -l INFO --concurrency=2`. |
-| `beat` | build `server/Dockerfile` | `celery -A server beat`. |
-| `client` | build `client/Dockerfile` | nginx runtime; port 3000→80; shares staticfiles volume. |
+Planned recreation stack, subject to approval and dependency pinning:
 
-`server/Dockerfile`: multi-stage `python:3.12-slim`; builder installs
-build-essential/libpq-dev/libmagic1; runtime installs libpq5, libmagic1,
-poppler-utils, tesseract-ocr, libgl1, libglib2.0-0; non-root `appuser`;
-gunicorn CMD; `DJANGO_SETTINGS_MODULE=server.settings.prod`.
+- Vite.
+- React.
+- TypeScript.
+- React Router.
+- TanStack Query.
 
-`client/Dockerfile`: node:22-alpine build (`npm ci`, `npm run build`) →
-nginx:alpine.
+Design prototypes under `docs/design/pages/` are specification material, not a working application and not evidence of API integration. The recreated frontend must:
 
-No `.github/` directory exists (no CI/CD), despite
-`docs/ARCHITECTURE.md` §18.3 describing a GitHub Actions → ECR → ECS flow.
+- Follow approved design-system tokens and SaaS UI behavior rules.
+- Use the backend as the authority for permissions, prices, entitlements, and protected fields.
+- Use session + CSRF correctly if session auth remains the approved architecture.
+- Avoid storing secrets or treating client-side checks as authorization.
+- Re-establish the appropriate Vercel/container/deployment and CI configuration only after the hosting decision is confirmed.
+- Include automated browser tests for critical registration, login, checkout, entitlement, and protected-download flows when those backend workflows exist.
+
+Do not preserve stale `client/vercel.json`, Dockerfile, Nginx, CI, or Compose assumptions merely because they existed in the retired frontend tree.
 
 ---
 
-## 17. Verification performed (executed)
+## 16. Docker and infrastructure status
 
-Phase 0 remediation verification (all executed 2026-12-17 unless noted):
+The supplied snapshot reports a local Compose stack with PostgreSQL 16, Redis 7, MinIO, a bucket-init job, Django API, Celery worker, Celery beat, and a frontend service. The frontend service is to be removed while the frontend is deferred.
 
-- `cd server && .venv/bin/python -m pytest` → **42 passed** (2 pre-existing
-  files with updated/removed tests + new `tests/test_phase0_remediation.py`).
-- `.venv/bin/python manage.py check` → "System check identified no issues".
-- `.venv/bin/python manage.py makemigrations --check --dry-run` →
-  "No changes detected".
-- `.venv/bin/ruff check apps server tests manage.py` → "All checks passed!".
-- New behavior tests (`tests/test_phase0_remediation.py`) cover: subcategory
-  nullable + category-delete deactivation, `ProtectedError` for
-  `ProfilePrice` scope FKs and user FKs, DB check constraints
-  (zero price, non-INR currency, scope/reference mismatch, zero salary),
-  pagination default/max, and removal of `/api/v1/healthz`.
-- Graphify: refreshed with `graphify update .` on 2026-12-18 (87 files,
-  635 nodes, 949 edges, 63 communities; community labels partially
-  placeholder because no LLM backend is configured).
+### 16.1 Local development
 
-Not verified here: Docker Compose (Docker unavailable in this session),
-Vercel/ALB (no deployed environment), ML packages (not installed).
+- Keep the local stack reproducible through Docker Compose.
+- PostgreSQL is the intended development database; avoid accidental SQLite fallback in normal Compose development.
+- Redis supports Celery/cache where configured.
+- MinIO provides local S3-compatible object storage; production uses AWS S3.
+- Bucket initialization must be idempotent.
+- API, worker, and beat must use consistent environment and application settings.
+- Do not add a client service until the frontend is recreated and approved.
+
+### 16.2 Production direction
+
+The latest supplied infrastructure direction is one EC2 instance running Docker Compose, with S3 for production file storage. The infrastructure plan intentionally excludes RDS, ElastiCache, ECS, and ALB. Follow the latest approved infrastructure document for exact network/security-group rules, reverse proxy, TLS, backup, restore, deployment, and secret handling.
+
+Do not copy production secrets into Compose files or the repository. Do not expose PostgreSQL, Redis, MinIO, or internal application ports publicly. Production object storage must remain private and access must be mediated by short-lived presigned URLs or backend streaming according to the approved design.
+
+### 16.3 CI/CD
+
+The snapshot reports backend CI plus frontend and client-image jobs, and a deploy workflow targeting EC2 via SSH/Compose. Since the frontend is being retired, frontend lint/build and client-image jobs should be removed or disabled until recreation. Backend lint, Django checks, migration checks, tests, and backend image build remain relevant.
+
+The ECR/ECS deployment description in the historical architecture material is not the current deployment direction unless explicitly re-approved. Keep CI and deployment documentation aligned with the actual EC2/Compose workflow.
+
+---
+
+## 17. Historical verification results — not a current pass claim
+
+The supplied snapshot reports that on or around 2026-12-17:
+
+- pytest: 42 passed.
+- Django system check: no issues.
+- `makemigrations --check --dry-run`: no changes detected.
+- Ruff: all checks passed.
+- Phase 0 remediation tests covered catalogue deactivation, protected foreign keys, database constraints, pagination limits, and removal of the duplicate health route.
+- Graphify was refreshed on 2026-12-18 with 87 files, 635 nodes, 949 edges, and 63 communities; some labels were placeholders because no LLM backend was configured.
+
+These results are historical. They do not establish that the current branch still passes. Re-run checks after code changes and record the commit, environment, commands, and results in the relevant progress log.
+
+### 17.1 Verification not established by the supplied snapshot
+
+- Docker Compose startup and service health.
+- Production deployment behavior.
+- Reverse-proxy/TLS/session/CSRF behavior in a deployed environment.
+- AWS S3 IAM and private-object behavior.
+- Current frontend build/deployment (frontend is deferred).
+- ML dependencies, model availability, extraction accuracy, and operational resource requirements.
+- End-to-end payment/webhook lifecycle.
 
 ---
 
 ## 18. Issue register
 
-| ID | Severity | Affected components | Evidence | Recommended resolution | Status |
-|---|---|---|---|---|---|
-| E-01 | High | All planned API endpoints (auth, employee, employer, catalog, pricing, cart, checkout, payments, discovery, tickets, admin) | Only `/admin/`, `/healthz`, `/api/v1/` are routed | Implement the endpoint catalogue from `docs/ARCHITECTURE.md` §11.2, phase by phase per `docs/IMPLEMENTATION_PLAN.md` | Open |
-| E-02 | High | `apps.employees` model | `EmployeeProfile` is a Phase 1 shell; target schema (category/ML fields, skills, visibility, Experience, Education, EmployeeCV, UploadIntent) missing | Phase 3 schema work | Deferred to Phase 3 |
-| E-03 | High | `apps/discovery`, `apps/payments`, missing `apps/tickets`, `apps/audit` | Directories `server/apps/discovery/` and `server/apps/payments/` are empty; no models for Cart, CartItem, Order, OrderItem, Payment, WebhookEvent, RefundRecord, PurchaseEntitlement, Ticket*, AuditLog, PlatformSetting, SettingRevision, UploadIntent, CVDownload | Phases 4-7 | Deferred |
-| E-04 | High | Error contract | Implemented envelope is `{"error": {...}}`; docs specify `{"code", "message", "fields"}`; E-codes E001-E401 not implemented | Resolve contract; mapping documented in §11.4; implementation deferred to Phase 1 | Open (documented) |
-| E-05 | High | Authorization | Permission codename catalogue declared (23 codenames) in `Meta.permissions`; no permission group model; `HasNamedPermission` cannot match any codename | Catalogue documented in §11.3; declaration/registration deferred to Phase 1 G1 task 1.5/1.6 | Open (documented) |
-| E-06 | High | `apps/catalog`, `apps/pricing` | **Resolved 2026-12-17:** `Subcategory.category` nullable with custom deactivation `on_delete`; `ProfilePrice.category`/`subcategory` use PROTECT; user FKs on profile models use PROTECT | See §8 "Deletion behavior" | Resolved |
-| E-07 | Medium | Audit | `record_audit()` persists `AuditLog` best-effort by default; `fail_closed=True` opt-in for admin writes inside transactions (`server/apps/core/audit.py:9-55`; `server/apps/audit/models.py:5`) | — (implemented) | Resolved |
-| E-08 | Medium | Payments | Razorpay SDK pinned in `server/requirements.txt` but no Python code imports `razorpay` | Phase 5 | Open |
-| E-09 | Medium | Infrastructure | No `.github/` directory; docs §18.3 describe GitHub Actions → ECR → ECS | Add CI/CD as Phase 8 / explicit infra decision | Open |
-| E-10 | Medium | `client/` | Vite starter only; no router, state library, or API client | Port from `docs/design/pages/` via shared components; client design approval required | Open |
-| E-11 | Medium | `server/server/settings/base.py` | **Resolved 2026-12-17:** `TwodotsPagination` (default 20, max 50, `?page_size=` clamped to 50) | `server/apps/core/pagination.py` | Resolved |
-| E-12 | Low | Settings | **Resolved 2026-12-17:** decision documented in §3.2 (CSRF cookie intentionally not HttpOnly; session cookie is HttpOnly; CSRF protection unchanged) | `server/server/settings/base.py` | Resolved (decision documented) |
-| E-13 | Low | Routing | **Resolved 2026-12-17:** duplicate `/api/v1/healthz` removed; `/healthz` is canonical; `/healthz` rewrite added to `client/vercel.json` | `server/apps/core/api_urls.py`, `client/vercel.json` | Resolved |
-| E-14 | Low | Dependencies | **Resolved 2026-12-17:** `django-health-check` removed from `server/requirements.txt` | — | Resolved |
-| E-15 | Low | JWT | **Resolved 2026-12-17:** SimpleJWT removed (not installed, no JWT authentication class, no `SIMPLE_JWT` settings, removed from requirements) | `server/server/settings/base.py`, `server/requirements.txt` | Resolved |
-| E-16 | Low | Models | Partially resolved: constraints added for `ProfilePrice` (scope/price/currency/reference consistency) and `EmployeeProfile.expected_salary_paise`; other models documented as future work | `server/apps/pricing/models.py`, `server/apps/employees/models.py` | Partially resolved |
-| E-17 | Low | `server/apps/accounts/__init__.py`, `server/apps/core/__init__.py` | **Resolved 2026-12-17:** `default_app_config` removed | — | Resolved |
-| E-18 | Low | Local config | **Resolved 2026-12-17:** `.env` synchronized with `.env.example` | `.env` | Resolved |
-| E-19 | Info | Graphify output | Refreshed 2026-12-18 via `graphify update .` (87 files, 635 nodes, 949 edges, 63 communities); community labels partially placeholder (no LLM backend) | `graphify-out/` | Resolved |
-
+| ID | Severity | Area | Current treatment |
+|---|---|---|---|
+| EC-I01 | High | Product API surface | Snapshot reports only admin, health, and API-root routes. Verify current branch; implement planned endpoints phase by phase. |
+| EC-I02 | High | Employee schema | Full employee profile/CV schema is deferred to its approved phase. |
+| EC-I03 | High | Discovery/payment/entitlement/ticket domain | Future models and APIs are not proven implemented. Inspect current apps and migrations. |
+| EC-I04 | High | Error contract | Implemented envelope and target E-code contract reportedly differ. Resolve against authoritative architecture and test. |
+| EC-I05 | High | Permissions | Source snapshot is contradictory about `Meta.permissions`. Verify declarations, migrations, groups, and enforcement. |
+| EC-I06 | High | Audit subsystem | Source snapshot is contradictory about `apps.audit` and `AuditLog`. Verify actual app/model/migration and transaction semantics. |
+| EC-I07 | High | Employer activation | Direct registration must still honor email OTP activation. Ensure docs, code, tests, and UI requirements agree. |
+| EC-I08 | High | Payment safety | Ensure employer-scoped idempotency, server-side signature/webhook verification, correct payment-state transitions, and no entitlement on unconfirmed payment. |
+| EC-I09 | High | Infrastructure topology | Remove stale ALB/ECS assumptions; align with approved single-EC2 Docker Compose + S3 deployment plan. |
+| EC-I10 | Medium | Frontend retirement | Remove/deactivate stale client service, CI jobs, Docker/Nginx/Vercel files; recreate only after client design approval. |
+| EC-I11 | Medium | Database constraints | Verify current migrations and add DB-level constraints for critical invariants in the relevant phase. |
+| EC-I12 | Medium | Session/CSRF | Verify secure cookie and CSRF behavior through the actual production proxy/origin. |
+| EC-I13 | Medium | Storage | Verify private bucket policy, IAM least privilege, upload constraints, presigned URL expiry, and download authorization. |
+| EC-I14 | Medium | CI/CD | Keep backend CI active; align deploy workflow with EC2/Compose; defer frontend jobs until recreation. |
+| EC-I15 | Low | Graphify | Generated graph is a navigation aid only; refresh when architecture changes. |
+| EC-I16 | Medium | Documentation freshness | Update this context after verified implementation changes; include date/commit/evidence and distinguish verified facts from target design. |
 
 ---
 
-## 19. Recommended next implementation steps
+## 19. Recommended engineering workflow
 
-1. Resolve the remaining open decisions that unblock phases (all recorded
-   in §11 and §12): the display-name policy for previews (OQ-016 vs
-   OQ-004), Vercel/ALB verification (OQ-023), permission-catalogue
-   declaration and sign-off (G1), the E-code mapping implementation
-   (Phase 1 task 1.12), OQ-029 legal copy (owner/legal), OQ-031 owner
-   confirmation.
-2. Phase 1 (per `docs/IMPLEMENTATION_PLAN.md` §5 and the task
-   prerequisites in §13): auth/account endpoints, login/logout, password
-   reset, `GET /auth/me`, permission catalogue declaration and groups,
-   audit entries for registration/group changes, and the Phase 1
-   frontend public layout (requires client design approval).
-3. Phase 2: catalog/pricing/settings endpoints; the remaining DB
-   constraints for future models (if any) via additive migrations.
-4. Phase 3: employee profile schema, CV upload-intent flow, extraction,
-   review/confirmation.
-5. Phase 4-6: discovery, previews, cart, checkout, Razorpay, entitlements,
-   protected access, CV downloads.
-6. Phase 7: tickets, refunds, audit.
-7. Phase 8: hardening, E2E, CI/CD (E-09), deployment docs.
+1. Read `AGENTS.md` and the relevant authoritative product/architecture/business documents before touching code.
+2. Confirm the active phase and task contract. Do not implement future-phase work as opportunistic cleanup.
+3. Inspect the current repository before relying on this historical snapshot. Resolve the contradictions in §10 first when they affect the task.
+4. Define ownership boundaries for parallel agents. Avoid concurrent edits to the same files, migrations, settings, or shared interfaces unless the orchestrator explicitly coordinates them.
+5. Implement the smallest coherent change. Preserve security, data integrity, idempotency, and backward compatibility where applicable.
+6. Add/update tests at the correct layer: model/database constraints, service invariants, API authorization, ownership/IDOR, integration, and end-to-end behavior as appropriate.
+7. Run relevant checks and report exact commands/results. Never claim tests passed if they were not executed.
+8. Update the authoritative document first, then update this context snapshot to reflect verified implementation. Do not let this summary become a second source of truth.
+9. Record unresolved decisions in `docs/OPEN_QUESTIONS.md`; do not silently choose product behavior in code.
+10. Do not start frontend implementation until client design approval is explicit.
+
+---
+
+## 20. Updating this document
+
+Update this file only when there is a meaningful change to implementation state, architecture, or a resolved contradiction.
+
+For each update:
+
+- Change the document date/revision.
+- State whether the update is documentation-only or repository-verified.
+- For verified changes, record the relevant paths, migrations, tests, and commit when available.
+- Keep **implemented**, **verified**, **planned**, **deferred**, and **unresolved** distinct.
+- Remove stale claims rather than accumulating contradictory status notes.
+- Do not copy secrets, personal data, payment payloads, or CV contents into this document.
+
+**Final rule:** This file describes the engineering context; it does not authorize scope expansion. `AGENTS.md`, `docs/PROJECT.md`, `docs/BUSINESS_RULES.md`, `docs/ARCHITECTURE.md`, and the active implementation task determine what may be built.

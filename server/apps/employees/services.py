@@ -169,6 +169,7 @@ def validate_uploaded_object(
 
     sha = hashlib.sha256()
     prefix = b""
+    streamed = 0
     # DOCX files sniff as application/zip on a truncated prefix, so for a
     # declared DOCX also spool the streamed bytes (HEAD already validated
     # the object size against cv_max_size_bytes) to verify the zip parts
@@ -181,6 +182,7 @@ def validate_uploaded_object(
             if not chunk:
                 continue
             sha.update(chunk)
+            streamed += len(chunk)
             if spooled is not None:
                 spooled.extend(chunk)
             if len(prefix) < 4096:
@@ -195,20 +197,38 @@ def validate_uploaded_object(
             {"intent_id": "Uploaded object could not be read."},
         ) from None
 
+    # O1: Bounded spool. The spooled DOCX bytes must not exceed the HEAD-
+    # validated size or the platform max size. A stream that reports more
+    # bytes than HEAD advertised is treated as a validation failure.
+    if spooled is not None and (
+        len(spooled) > size or len(spooled) > setting.cv_max_size_bytes
+    ):
+        raise _validation_failure(
+            intent_id,
+            "Uploaded file could not be verified.",
+            {"size_bytes": "Streamed size exceeds HEAD-validated size."},
+        )
+
+    # O1: The total streamed length must not exceed the HEAD ContentLength.
+    # A stream reporting more bytes than HEAD advertised is a validation
+    # failure; a shorter stream still hashes what was actually read.
+    if streamed > size:
+        raise _validation_failure(
+            intent_id,
+            "Uploaded file could not be verified.",
+            {"size_bytes": ("Streamed length exceeds HEAD ContentLength.")},
+        )
+
     try:
         sniffed = sniff_mime_type(prefix).strip().lower() if prefix else ""
     except Exception:
         sniffed = ""
-    if sniffed != declared:
-        # A real DOCX sniffs as application/zip; accept it only when the
-        # spooled zip provably carries the DOCX main part. Fail closed on
-        # any other mismatch (including non-DOCX zip parts).
-        if not (
-            declared == _DOCX_MIME_TYPE
-            and sniffed == "application/zip"
-            and spooled is not None
-            and _is_docx_zip(spooled)
-        ):
+    # O2: Uniform structural check. Run _is_docx_zip for every declared DOCX,
+    # regardless of whether the sniffed MIME equals the declared MIME. Accept
+    # only when the spooled zip carries word/document.xml and a
+    # [Content_Types].xml declaring the wordprocessingml main part.
+    if declared == _DOCX_MIME_TYPE:
+        if not _is_docx_zip(spooled):
             raise _validation_failure(
                 intent_id,
                 "Uploaded file content does not match its declared type.",
@@ -218,6 +238,12 @@ def validate_uploaded_object(
                     )
                 },
             )
+    elif sniffed != declared:
+        raise _validation_failure(
+            intent_id,
+            "Uploaded file content does not match its declared type.",
+            {"content_type": ("Declared content type does not match file contents.")},
+        )
 
     return {"size_bytes": size, "sha256": sha.hexdigest(), "mime_type": declared}
 

@@ -8,6 +8,7 @@ from apps.employees.models import (
     EmployeeCV,
     EmployeeProfile,
     Experience,
+    Order,
 )
 
 
@@ -132,3 +133,40 @@ class EmployeeDashboardSerializer(serializers.Serializer):
 
 class VisibilitySerializer(serializers.Serializer):
     visibility = serializers.ChoiceField(choices=EmployeeProfile.Visibility.choices)
+
+
+class OrderCheckoutSerializer(serializers.Serializer):
+    """Request serializer for idempotent Razorpay order creation.
+
+    The idempotency key is scoped to employer + cart contents hash by the
+    caller, so one cart maps to exactly one order. Items come from the
+    employer's cart, not the request body.
+    """
+
+    idempotency_key = serializers.CharField(max_length=40, required=True)
+
+    def validate_idempotency_key(self, value):
+        if not value or not value.strip():
+            raise serializers.ValidationError("Idempotency key is required.")
+        return value.strip()
+
+
+class OrderSerializer(serializers.ModelSerializer):
+    """Read representation of an order (all fields read-only)."""
+
+    class Meta:
+        model = Order
+        fields = [
+            "id",
+            "employer",
+            "idempotency_key",
+            "cart_contents_hash",
+            "total_paise",
+            "currency",
+            "status",
+            "razorpay_order_id",
+            "razorpay_payment_id",
+            "created_at",
+            "updated_at",
+        ]
+        read_only_fields = fields

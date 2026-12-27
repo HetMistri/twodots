@@ -66,6 +66,8 @@ INSTALLED_APPS = [
     "apps.pricing",
     "apps.employees",
     "apps.employers",
+    "apps.discovery",
+    "apps.payments",
 ]
 
 MIDDLEWARE = [

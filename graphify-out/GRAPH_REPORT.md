@@ -1,32 +1,32 @@
-# Graph Report - twodots  (2026-12-25)
+# Graph Report - twodots  (2026-12-27)
 
 ## Corpus Check
-- 947 files · ~1,141,118 words
+- 891 files · ~1,007,540 words
 - Verdict: corpus is large enough that graph structure adds value.
-- Unclassified: 132 file(s) not represented in the graph (top: .csv 122, (none) 6, .example 1)
+- Unclassified: 82 file(s) not represented in the graph (top: .csv 69, (none) 8, .example 2)
 
 ## Summary
-- 14551 nodes · 18272 edges · 974 communities (791 shown, 183 thin omitted)
-- Extraction: 97% EXTRACTED · 3% INFERRED · 0% AMBIGUOUS · INFERRED: 635 edges (avg confidence: 0.94)
+- 13846 nodes · 19104 edges · 849 communities (776 shown, 73 thin omitted)
+- Extraction: 94% EXTRACTED · 6% INFERRED · 0% AMBIGUOUS · INFERRED: 1084 edges (avg confidence: 0.93)
 - Token cost: 83,433 input · 2,668 output
 
 ## Graph Freshness
-- Built from commit: `00007bbe`
+- Built from commit: `2811e41d`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
 ## Community Hubs (Navigation)
 - Client Package Dependencies
-- django_db
-- Twodots — Engineering Context
-- celery.py
+- employees/views.py
+- HasNamedPermission
+- execute_due_deletions
 - test_phase0.py
 - minio
 - NPM Scripts
 - Twodots — Design Suggestions (SaaS Alignment)
 - Phase 0 Progress Log
 - storage.py
-- accounts/views.py
+- PlatformSettingViewSet
 - views.py
 - Bluesky Icon
 - Discord Icon
@@ -55,35 +55,35 @@
 - apps/__init__.py
 - pricing/__init__.py
 - pricing/migrations/__init__.py
-- ShadcnInstaller
+- test_phase4_payments.py
 - Development dependencies
 - Category
-- csv
-- accounts/services.py
+- TestWebStackFreshness
+- EmployeeCV
+- accounts/views.py
 - Twodots Wireframes — Guide
 - re
 - test_phase1.py
-- argparse
-- skills/skills/ui-ux-pro-max/scripts/core.py
-- math
+- design/scripts/logo/search.py
+- payments/views.py
+- design/scripts/cip/core.py
 - .opencode/skills/ui-ux-pro-max/scripts/core.py
-- pathlib
+- json
 - test_phase2_catalog.py
 - test_deletion_grace.py
-- .opencode/skills/ui-ux-pro-max/scripts/design_system.py
+- design_system.py
 - Streaming Patterns
-- skills/skills/ui-ux-pro-max/scripts/design_system.py
-- Tailwind CSS Utility Reference
+- Twodots AWS Production Infrastructure --- Mumbai (`ap-south-1`)
+- test_phase3_cv.py
 - Tailwind CSS Utility Reference
 - ensureCsrf
-- Alert
+- with
 - Express to NestJS Migration Guide
 - AdminUserDetail.tsx
 - 3.2 High
 - App.tsx
 - Merging and Joining
-- TailwindConfigGenerator
-- TailwindConfigGenerator
+- api
 - GCP Architecture Reference
 - REST to GraphQL Migration Guide
 - Performance Optimization
@@ -92,32 +92,32 @@
 - Brand Guidelines v1.0
 - Brand Guidelines v1.0
 - Azure Architecture Reference
-- Brand Guidelines v1.0
+- deploy.sh
 - feedback.tsx
 - Class to Modern React Migration Guide
 - Design
 - Design
-- Design
-- Canvas Design System
+- deploy
+- environment
 - Canvas Design System
 - SOQL and SOSL
+- x-backend-environment
 - Prerequisites
-- Prerequisites
 - spacing
 - spacing
-- spacing
+- postgres
 - RDD Operations
 - Django to FastAPI Migration Guide
+- real_extract_deps
+- docker.sh
 - Form & Input Components
 - Tailwind CSS Responsive Design
-- Form & Input Components
-- Tailwind CSS Responsive Design
-- datetime
-- skills/skills/ui-ux-pro-max/scripts/validate_data.py
+- redis
+- _FakeExtractTask
 - Aggregation and GroupBy
 - System Prompts
 - .opencode/skills/ui-ux-pro-max/scripts/validate_data.py
-- .opencode/skills/ui-ux-pro-max/scripts/tests/test_design_system_mode.py
+- test_permission_group_r1.py
 - Typography Specifications
 - Typography Specifications
 - Kubernetes Storage
@@ -126,7 +126,7 @@
 - Structured Outputs
 - Deployment and DevOps
 - Performance Optimization
-- Typography Specifications
+- test_style_taxonomy.py
 - Common Issues and Solutions
 - Spark SQL and DataFrame API
 - test_security_hardening.py
@@ -145,10 +145,10 @@
 - DataFrame Operations
 - Prompt Optimization
 - Penetration Testing
-- Logo Usage Rules
-- Component Specifications
-- SettingRevision
-- shadcn/ui Accessibility Patterns
+- beat
+- AdminActivityLogs.tsx
+- ProfilePriceViewSet
+- api
 - shadcn/ui Accessibility Patterns
 - Real-Time Communication Alternatives
 - Gutenberg Blocks
@@ -160,7 +160,7 @@
 - Deployment & Production
 - RAG Evaluation
 - App Development
-- skills/skills/design-system/scripts/slide_search_core.py
+- healthcheck
 - Authentication Patterns
 - CLI UX Patterns
 - Multi-Cloud Architecture Reference
@@ -169,10 +169,10 @@
 - radius
 - Best Practices
 - Embedding Models
-- radius
+- custom_exception_handler
 - QA Methodology
-- .opencode/skills/ui-ux-pro-max/scripts/tests/test_core.py
-- TestPersistence
+- test_core.py
+- 11. RFC Output Contract
 - Pagination Patterns
 - Asset Approval Checklist
 - Asset Approval Checklist
@@ -185,8 +185,8 @@
 - Helm Charts
 - PostgreSQL Replication
 - Retrieval Optimization
-- Asset Approval Checklist
-- Logo AI Prompt Engineering
+- Event-Driven Agent Waiting and Execution Control
+- caddy
 - Confluence Operations
 - Color Palette Management
 - Color Palette Management
@@ -197,15 +197,14 @@
 - Release Automation
 - MCP Resources Reference
 - Storefront API
-- Color Palette Management
-- CIP Deliverable Guide
-- States and Variants
+- 8. Agent Identity and Execution Registry
+- 3. Mandatory Investigation Methodology
+- 4. Investigation Areas
+- 9. Multi-Agent Synchronization and Cross-Agent Communication
 - UI Styling Skill
-- DesignSystemGenerator
-- UI Styling Skill
-- DesignSystemGenerator
+- brand/scripts/sync-brand-to-tokens.cjs
 - Theme Development
-- TestPaletteSelection
+- React + TypeScript + Vite Template
 - User Guides & Tutorials
 - Workflow
 - Workflow
@@ -216,7 +215,7 @@
 - Chunking Strategies
 - Vector Databases
 - Checkout Customization
-- Workflow
+- 11. Agent Monitoring and Stalled Execution
 - Automation Frameworks
 - Build Optimization
 - Design System
@@ -225,15 +224,15 @@
 - Database Maintenance
 - Lightning Web Components
 - Liquid Templating
-- Design System
-- Tailwind CSS Customization
+- 7. Multi-Agent Spawning and Concurrency
+- Security Audit Skill — Twodots
 - Tailwind CSS Customization
 - design-system copy/scripts/generate-slide.py
 - MCP Server Setup
 - Documentation Systems & Infrastructure
 - Integration Patterns
-- read_rows
-- read_rows
+- design copy/scripts/logo/search.py
+- DesignSystemGenerator
 - JSDoc Typing for Vue
 - auth.tsx
 - .opencode/skills/design-system/scripts/generate-slide.py
@@ -249,12 +248,12 @@
 - Context Management
 - Apex Development
 - Infrastructure Security
-- skills/skills/design-system/scripts/generate-slide.py
+- matcher.py
 - Capacitor Integration
-- read_rows
-- read_rows
-- Engineering Orchestrator — Twodots
-- ref_path
+- 4. System Design and Technical Contracts
+- 8. SQLAlchemy and Alembic Migration Management
+- Engineering Orchestrator
+- brand copy/scripts/sync-brand-to-tokens.cjs
 - AWS Architecture Reference
 - Monitoring and Analysis
 - Routing by Task Type
@@ -268,16 +267,16 @@
 - Model Validation
 - React Server Components
 - Root Cause Analysis Skill — Twodots
-- Routing by Task Type
-- fontSize
-- shadcn/ui Theming & Customization
+- 10. Coordination with Other Agents
+- 15. Coordination with Other Agents
+- 4. Infrastructure Ownership
 - Pre-Mortem Analysis
 - shadcn/ui Theming & Customization
 - WebSocket Security Reference
 - Security Hardening
 - Plugin Architecture
 - Phase 1 Progress Log — Authentication, Direct Employer Registration, Permissions
-- TestThresholdGate
+- 10. Exclusive File Ownership
 - Asset Organization Guide
 - Asset Organization Guide
 - Interactive API Documentation
@@ -296,12 +295,12 @@
 - Frontend Patterns
 - Service Decomposition and Boundaries
 - Capacity Planning
-- Asset Organization Guide
-- Primary Color Meanings
-- Core Logo Types
-- gray
+- 22. Final Reconciliation and Acceptance
+- Models & ORM
+- ViewSets & Views
+- update
 - test_phase2_pricing.py
-- color
+- worker
 - Dialectic Synthesis
 - Evidence Audit
 - Horizontal Scaling Reference
@@ -324,10 +323,10 @@
 - Server Actions
 - Performance Optimization
 - Audit Checklist
-- 3. Logo Usage
-- Brand Consistency Checklist
-- CIP Mockup Prompt Engineering
-- Color Semantics
+- SubadminInvitation
+- 2026-12-15 follow-up — MinIO discontinuation and full Compose verification
+- 9. Interaction with Other Agents
+- 10. Accessibility Requirements
 - Nuxt 3
 - DRF Serializers
 - Dataset Preparation for Fine-Tuning
@@ -335,8 +334,8 @@
 - Code Patterns
 - Python Packaging and Project Setup
 - Testing in Rust
-- design copy/scripts/cip/generate.py
-- skills/skills/design/scripts/cip/generate.py
+- 12. Loading, Empty, Error, and Recovery States
+- 13. Testing and Verification
 - Design Principles
 - Design Principles
 - Common Operations & Examples
@@ -346,11 +345,11 @@
 - App Router Architecture
 - Python Pro
 - Secure Code Guardian
-- Design Principles
-- Design Principles
+- 14. Operational Approval Boundaries
+- 14. Implementation Management
 - TDD Iron Laws
 - Red Team Adversarial
-- skills/skills/design-system/scripts/html-token-validator.py
+- 15. Testing and Verification
 - Common Workflows
 - ref_fs
 - Review Process
@@ -372,11 +371,11 @@
 - Traits, Generics, and Type System
 - Rust Engineer
 - Shopify Expert
-- CIP Design Reference
-- Icon Design Reference
-- Copywriting Formulas
-- Copywriting Formulas
-- CatalogRefreshTest
+- 17. Integration and Conflict Resolution
+- 18. Failure Handling and Recovery
+- 5. Discovery and Repository Intelligence
+- 6. Task Decomposition and Dependency Management
+- 13. File Ownership and Multi-Agent Coordination
 - Copywriting Formulas
 - Quick Start — Minimal Working Structure
 - Question Categories
@@ -422,22 +421,22 @@
 - React Native Expert
 - Async Programming in Rust
 - Security Report Template
-- Banner Design - Multi-Format Creative Banner System
-- Messaging Framework
-- Brand Voice Framework
-- skills/skills/brand/scripts/extract-colors.cjs
-- skills/skills/brand/scripts/validate-asset.cjs
-- Layout Patterns
-- Tailwind Integration
-- Layout Patterns
+- 14. Testing and Verification
+- 2. Scientific Investigation Principles
+- 5. User Flows and State Machines
+- 8. Forms and Input Design
+- 15. File Ownership and Multi-Agent Coordination
+- 6. Docker and Container Engineering
+- 12. Specification and Contract Management
+- 16. Independent Audit and Review
 - ShadcnInstaller
-- TestWebStackFreshness
-- design-system copy/scripts/fetch-background.py
+- 19. Context, Token, and Resource Efficiency
+- csv
 - Layout Patterns
 - Spark Engineer
 - Database Dialect Differences
 - TypeScript Pro
-- TestWebStackFreshness
+- 7.2 Commands the verification subagent must run (exact, from the repo root)
 - .opencode/skills/design-system/scripts/fetch-background.py
 - Atlassian MCP Expert
 - brand copy/references/update.md
@@ -469,7 +468,7 @@
 - Quick-Start Examples
 - Next.js Developer
 - Debugging & Flaky Tests
-- Playwright Expert
+- 12. OQ decisions (OQ-015, OQ-029, OQ-031)
 - PostgreSQL Extensions
 - Prompt Engineer
 - Async Programming Patterns
@@ -477,24 +476,24 @@
 - Rails Expert
 - Error Handling in Rust
 - Code Patterns
-- skills/skills/brand/references/update.md
-- Logo Design Reference
-- Token Architecture
-- skills/skills/design-system/templates/design-tokens-starter.json
-- TestDomainDetection
-- TestSearchDomains
+- 2. Evidence and Repository Intelligence
+- 3. Architecture Analysis Methodology
+- 5. Security, Privacy, and Reliability by Design
+- 6. Compatibility and Migration Strategy
+- 7. Phased Implementation Planning
+- 4. Database Design Principles
 - Cloud Native - Spring Cloud
 - SQL Pro
 - SRE Engineer
 - Protocol-Oriented Programming
 - Swift Expert
 - Terraform Engineer
-- TestDomainDetection
+- 6. ORM-Specific Standards
 - TestSearchDomains
 - Vue Expert (JavaScript)
-- primitive
-- accounts/admin.py
-- Property-Based Checks (judge the property, not the pattern)
+- 7. Django Migration Management
+- 5. Test and Debugging Discipline
+- Staff Security & Production Readiness Reviewer
 - Angular Routing
 - Angular Architect
 - API Designer
@@ -532,9 +531,9 @@
 - Testing with Pytest
 - API Development
 - XSS & CSRF Prevention
-- Primitive Tokens
-- skills/skills/design-system/scripts/validate-tokens.cjs
-- card
+- 11. Security and Reliability
+- 7. CI/CD Engineering
+- 9. Environment and Configuration Management
 - Spec Miner
 - Security - Spring Security 6
 - Testing - Spring Boot Test
@@ -587,11 +586,11 @@
 - Ownership, Borrowing, and Lifetimes
 - Vulnerability Patterns
 - Security Reviewer
-- Core Visual Elements
-- skills/skills/brand/scripts/inject-brand-context.cjs
-- CIP Design Style Guide
-- skills/skills/design-system/scripts/embed-tokens.cjs
-- TestNativeDesktopStackFreshness
+- 1. Identity and Mission
+- AuditLogAdmin
+- 2. Task Contract Enforcement
+- 5. PostgreSQL and SQL Engineering
+- 9. Indexing and Query Optimization
 - Analysis Phases
 - Data Access - Spring Data JPA
 - Database Design
@@ -603,9 +602,9 @@
 - Mode Selection Guide
 - Advanced Types
 - TypeScript Patterns
-- TestNativeDesktopStackFreshness
+- 1. Role and Mission
 - WebSocket Patterns Reference
-- skills/skills/ui-ux-pro-max/scripts/tests/test_design_system_mode.py
+- 7. Repository and File Safety
 - Standalone Components & Signals
 - NgRx State Management
 - Angular Testing
@@ -647,14 +646,14 @@
 - Platform Handling
 - SAST Tools
 - Secret Scanning
-- Brand
-- Slide Strategies
-- Component Tokens
-- skills/skills/design-system/scripts/generate-tokens.cjs
-- button
-- duration
-- Slide Strategies
-- TestShadcnInstaller
+- 11. Design-System Compliance
+- 1. Role and Mission
+- 2. Specification-First Engineering
+- 4. API and Data Contract Discipline
+- 2. Task Contract Enforcement
+- 3. Repository Inspection and Existing Changes
+- 8. Cloud Infrastructure and Infrastructure as Code
+- 3. Master Execution Lifecycle
 - Slide Strategies
 - Web Layer - Controllers & REST APIs
 - Incident Management and Chaos Engineering
@@ -664,7 +663,7 @@
 - Terraform Testing Strategies
 - Type Guards and Narrowing
 - Utility Types
-- TestShadcnInstaller
+- seeded_catalog
 - State Management
 - Testing Patterns
 - Composition API
@@ -675,12 +674,10 @@
 - TypeScript JSDoc
 - Debugging Strategies
 - Debugging Wizard
-- BM25
-- BM25
-- BM25
-- BM25
-- BM25
-- BM25
+- 1. Role and Mission
+- design copy/scripts/logo/core.py
+- 7. Component Hierarchy and Interface Contracts
+- design/scripts/logo/core.py
 - Authentication
 - Configuration & Settings
 - Minimal APIs
@@ -701,23 +698,17 @@
 - Expo Router
 - Input Validation
 - OWASP Top 10 Prevention
-- skills/skills/brand/scripts/sync-brand-to-tokens.cjs
-- BM25
-- BM25
-- BM25
-- TestGeneratedConfigIsValidJs
-- TestTailwindConfigGenerator
 - Analysis Process
 - EARS Format
 - Query Patterns
 - Terraform Best Practices
 - Terraform Provider Configuration
-- TestGeneratedConfigIsValidJs
+- main
 - TestTailwindConfigGenerator
 - Component Architecture
 - redis
-- Principal Systems Architect — Twodots
-- Implementation Agent (@coder) — Twodots
+- Principal Systems Architect
+- General Implementation Specialist
 - Architecture Patterns
 - Chaos Engineering Tools & Automation
 - Kubernetes Chaos Engineering
@@ -739,7 +730,6 @@
 - Testing Patterns
 - Configuration
 - Page Object Model
-- Selectors & Locators
 - React 19 Features
 - Server Components
 - State Management
@@ -747,18 +737,17 @@
 - Project Structure
 - Storage & Hooks
 - Security Headers
-- .opencode/skills/design/scripts/cip/generate.py
 - Automation and Toil Reduction
 - Error Budget Policy
 - E2E Testing
 - Performance Testing
 - Security Testing
 - Composables Patterns
-- storage.py
+- EmployeeProfile
 - healthcheck
-- Staff Product & Interface Engineer — Twodots
-- Fast Codebase Intelligence — Twodots
-- QA & Test Engineer — Twodots
+- Staff Product & Interface Engineer
+- Fast Codebase Intelligence
+- QA & Test Engineer
 - Chaos Experiment Design
 - Slides Reference
 - HTML Slide Template
@@ -774,16 +763,11 @@
 - Alerting Rules
 - OpenTelemetry Tracing
 - Authentication
-- Slides Reference
-- HTML Slide Template
-- HTML Slide Template
-- TestEndToEndCoherence
 - HTML Slide Template
 - Integration Testing
 - Unit Testing
 - Test Master
-- design copy/scripts/cip/core.py
-- Scientific Root-Cause Analyst — Twodots
+- Scientific Root-Cause Analyst
 - ADR Template
 - Custom Storage Backends
 - Project Structure
@@ -792,9 +776,6 @@
 - Error Handling Patterns
 - Controllers & Routing
 - Slides
-- split_values
-- Slides
-- split_values
 - Coverage Reports
 - $type
 - $type
@@ -803,9 +784,6 @@
 - $type
 - radius
 - Specification Template
-- ProfilePriceResolveSerializer
-- AdminPlatformSettings.tsx
-- input
 - Specification Template
 - Test Reports
 - middleware.py
@@ -816,9 +794,7 @@
 - 50
 - 800
 - padding-y
-- skills/skills/ui-ux-pro-max/scripts/reasoning_contract.py
-- Backend Implementation Agent — Twodots
-- padding-y
+- Backend Implementation Specialist
 - destructive
 - destructive-foreground
 - muted
@@ -833,65 +809,42 @@
 - ring
 - secondary-foreground
 - white
-- Database Implementation Agent — Twodots
-- DevOps Implementation Agent — Twodots
-- Frontend Implementation Agent — Twodots
-- Integration Implementation Agent — Twodots
-- .opencode/skills/ui-ux-pro-max/scripts/reasoning_contract.py
+- Database Engineering Specialist
+- DevOps and Infrastructure Implementation Specialist
+- Frontend Engineering Specialist
+- Integration Engineering Specialist
 - 11. Phase 1 readiness decisions (G1)
-- Runbook & consistency (2026-12-23)
 - design copy/references/slides-create.md
 - .opencode/skills/design/references/slides-create.md
-- skills/skills/design/references/slides-create.md
-- skills/skills/slides/references/create.md
 - .opencode/skills/slides/references/create.md
+- TailwindConfigGenerator
 - core.UploadIntent
-- $type
-- $type
-- TestThresholdGate
-- TestTokenizer
-- TestTokenizer
 - UserManager
-- TestBm25CoreBehavior
-- radius
-- 50
-- 800
-- TestFixtureValidation
 - fixture
-- _group_manager_client
-- _prod_csrf_settings
-- destructive
-- destructive-foreground
-- muted
-- primary-foreground
-- ring
-- secondary-foreground
-- white
-- test_send_otp_email_logs_delivery_failure_without_otp
 
 ## God Nodes (most connected - your core abstractions)
-1. `record_audit()` - 61 edges
-2. `api()` - 55 edges
-3. `Category` - 55 edges
-4. `Button()` - 53 edges
-5. `TwodotsError` - 48 edges
-6. `Subcategory` - 44 edges
-7. `ensureCsrf()` - 40 edges
-8. `Alert()` - 40 edges
-9. `Card()` - 39 edges
-10. `Icon()` - 39 edges
+1. `api()` - 88 edges
+2. `record_audit()` - 85 edges
+3. `Button()` - 73 edges
+4. `AuditLog` - 72 edges
+5. `EmployeeProfile` - 66 edges
+6. `Card()` - 63 edges
+7. `Category` - 63 edges
+8. `TwodotsAPIView` - 63 edges
+9. `Subcategory` - 61 edges
+10. `EmployeeCV` - 61 edges
 
 ## Surprising Connections (you probably didn't know these)
 - `15. Frontend` --references--> `App()`  [INFERRED]
   docs/ENGINEERING_CONTEXT.md → client/src/App.tsx
+- `FRONT-017 — `OtpInput` component not reviewed (referenced but not read)` --references--> `OtpInput()`  [INFERRED]
+  docs/frontend-revamp.md → client/src/components/common/OtpInput.tsx
 - `BUG-037 — Current-tab indicator incomplete vs wireframe` --references--> `roleNavItems()`  [INFERRED]
   docs/bugs.md → client/src/layouts/RoleShell.tsx
-- `BUG-013 — Password-reset OTP creation/mail for nonexistent addresses; no visible per-email/per-IP throttle` --references--> `PasswordResetRequestView`  [INFERRED]
-  docs/bugs.md → server/apps/accounts/views.py
-- `BUG-006 — Invitee cannot verify their own invitation (requires `manage_subadmins`)` --references--> `SubadminInviteVerifyView`  [INFERRED]
-  docs/bugs.md → server/apps/accounts/views.py
-- `1. Architecture overview` --references--> `User`  [INFERRED]
-  docs/ENGINEERING_CONTEXT.md → server/apps/accounts/models.py
+- `BUG-035 — Settings rendered via AuthSplit split-screen instead of RoleShell app shell` --references--> `MyProfile()`  [INFERRED]
+  docs/bugs.md → client/src/pages/MyProfile.tsx
+- `FRONT-002 — `App.tsx` sets `shell = "bare"` for `/auth/me/profile`` --references--> `MyProfile()`  [INFERRED]
+  docs/frontend-revamp.md → client/src/pages/MyProfile.tsx
 
 ## Import Cycles
 - None detected.
@@ -903,27 +856,27 @@
 - **Icon Sprite Sheet Symbols** — client_public_icons_icon_sprite_sheet, client_public_icons_bluesky_icon, client_public_icons_discord_icon, client_public_icons_documentation_icon, client_public_icons_github_icon, client_public_icons_social_icon, client_public_icons_x_icon [EXTRACTED 1.00]
 - **Core Documentation Suite** — agents, docs_project, docs_business_rules, docs_architecture, docs_implementation_plan, docs_open_questions [EXTRACTED 1.00]
 
-## Communities (974 total, 183 thin omitted)
+## Communities (849 total, 73 thin omitted)
 
 ### Community 0 - "Client Package Dependencies"
 Cohesion: 0.06
-Nodes (41): dependencies, react@^19.3.1, react-dom@^19.3.1, devDependencies, oxlint@^1.94.0, @types/node@^26.6.6, @types/react@^19.3.0, @types/react-dom@^19.3.0 (+33 more)
+Nodes (37): dependencies, react@^19.3.1, react-dom@^19.3.1, devDependencies, oxlint@^1.94.0, @playwright/test@^1.61.0-alpha-1781023400000, @types/node@^26.6.6, @types/react@^19.3.0 (+29 more)
 
-### Community 1 - "django_db"
+### Community 1 - "employees/views.py"
+Cohesion: 0.02
+Nodes (63): Migration, Migration, Migration, Migration, Migration, Migration, Migration, Migration (+55 more)
+
+### Community 2 - "HasNamedPermission"
 Cohesion: 0.05
-Nodes (26): Migration, Migration, Migration, Migration, Migration, Migration, Migration, Migration (+18 more)
+Nodes (38): 10. Known drift between target design and implementation, 13. Task-level prerequisites (Phase 1 tasks 1.1-1.12), 14. AuditLog proposed design (documentation only), 15. Frontend, 16. Docker and infrastructure, 17. Verification performed (executed), 19. Recommended next implementation steps, 1. Architecture overview (+30 more)
 
-### Community 2 - "Twodots — Engineering Context"
-Cohesion: 0.08
-Nodes (23): 10. Known drift between target design and implementation, 12.1 OQ-015 — Email backend (recommended decision), 12.2 OQ-029 — Terms and Privacy (recommended decision), 12.3 OQ-031 — Session expiry and saved drafts (recommended decision), 12. OQ decisions (OQ-015, OQ-029, OQ-031), 13. Task-level prerequisites (Phase 1 tasks 1.1-1.12), 14. AuditLog proposed design (documentation only), 15. Frontend (+15 more)
-
-### Community 3 - "celery.py"
-Cohesion: 0.32
-Nodes (3): task_failure_handler(), task_postrun_handler(), task_prerun_handler()
+### Community 3 - "execute_due_deletions"
+Cohesion: 0.04
+Nodes (41): 10.1 Files reviewed (key), 10.2 Methods and limitations, 10.4 Register status and change control, 10. Appendix, 2. Severity and status definitions, 4.1 Critical, 4.3 Medium, 4.4 Low (+33 more)
 
 ### Community 4 - "test_phase0.py"
-Cohesion: 0.04
-Nodes (70): 4.1 `apps.core`, 6. Authentication and authorization (current state), Assumptions, Evidence, Implemented deviations (recorded 2026-12-25), Summary, Twodots — Phase 2 Specification: Categories, Skills, Profile Pricing, and Platform Settings, Unresolved / Open items (kept open, not resolved by this spec) (+62 more)
+Cohesion: 0.05
+Nodes (63): 2.1–2.8 Coverage Matrix, Assumptions, Implemented deviations (recorded 2026-12-25), Summary, Twodots — Phase 2 Specification: Categories, Skills, Profile Pricing, and Platform Settings, Unresolved / Open items (kept open, not resolved by this spec), Exit criteria verification, Tests added (+7, now 30 passing) (+55 more)
 
 ### Community 5 - "minio"
 Cohesion: 0.17
@@ -938,32 +891,32 @@ Cohesion: 0.09
 Nodes (21): 0. Prototype intent — read this first, 10. Decision log, 1. Findings at a glance, 2. Review guidance: what to judge, what to ignore, 3. Missing screens — build during development (prototype additions optional), 4.1 Admin: Subadmin (9) + Superadmin (10) → one `/admin/*`, 4.2 Support ×4 → one tickets component, 4.3 Settings ×4 → shared shell, role sections (+13 more)
 
 ### Community 9 - "Phase 0 Progress Log"
-Cohesion: 0.07
-Nodes (27): 2026-12-15 — audit and fixes, 2026-12-15 follow-up 2 — remaining Phase 0 clean-up completed, 2026-12-15 follow-up — MinIO discontinuation and full Compose verification, 2026-12-17 — Phase 0 remediation, Additional fixes in this follow-up, Decision (local development only), Discrepancies corrected in this follow-up, Documentation updated (+19 more)
+Cohesion: 0.14
+Nodes (13): 2026-12-15 follow-up 2 — remaining Phase 0 clean-up completed, 2026-12-17 — Phase 0 remediation, Documentation updated, Documentation updated, Issues found and fixed, Limitations / notes, Phase 0 Progress Log, Task status (+5 more)
 
 ### Community 10 - "storage.py"
 Cohesion: 0.12
 Nodes (16): compilerOptions, allowImportingTsExtensions, erasableSyntaxOnly, lib, module, moduleDetection, noEmit, noFallthroughCasesInSwitch (+8 more)
 
-### Community 11 - "accounts/views.py"
-Cohesion: 0.02
-Nodes (81): BUG-016 — Incomplete superadmin self-protection (ban/reactivate/export), BUG-020 — `UserListView` not paginated / plain array, BUG-026 — `DeletionCancelView` non-dict body handling, 4.5 URL routing (actual), 2.1–2.8 Coverage Matrix, 5. Phased Implementation Plan with Ownership, TD-AUTH-OTP-FIX-001 (2026-12-23) — Security review fixes (reviewer findings), TD-USER-MGMT-001 (2026-12-23) — subadmin email invitations + admin user management (+73 more)
+### Community 11 - "PlatformSettingViewSet"
+Cohesion: 0.05
+Nodes (14): 4.5 URL routing (actual), SubadminProfileAdmin, UserAdmin, PlatformSettingSerializer, Meta, PlatformSettingUpdateSerializer, SettingRevisionSerializer, Meta (+6 more)
 
 ### Community 12 - "views.py"
 Cohesion: 0.17
 Nodes (11): accounts.User, discovery.PurchaseEntitlement, Technical Architecture, Business Rules, Design System, UI Wireframe, Implementation Plan, Project Overview (+3 more)
 
 ### Community 13 - "Bluesky Icon"
-Cohesion: 0.09
-Nodes (7): AccountsConfig, AuditConfig, CatalogConfig, CoreConfig, EmployeesConfig, EmployersConfig, PricingConfig
+Cohesion: 0.07
+Nodes (9): AccountsConfig, AuditConfig, CatalogConfig, CoreConfig, DiscoveryConfig, EmployeesConfig, EmployersConfig, PaymentsConfig (+1 more)
 
 ### Community 14 - "Discord Icon"
 Cohesion: 0.27
 Nodes (10): depends_on, depends_on, minio, postgres, redis, condition, depends_on, condition (+2 more)
 
 ### Community 15 - "api.ts"
-Cohesion: 0.08
-Nodes (55): AdminCategory, adminCreateCategory(), adminCreateProfilePrice(), adminCreateSkill(), adminCreateSubcategory(), adminListCategories(), adminListProfilePrices(), adminListSkills() (+47 more)
+Cohesion: 0.06
+Nodes (67): AdminCategory, adminCreateCategory(), adminCreateProfilePrice(), adminCreateSkill(), adminCreateSubcategory(), adminGetCategory(), adminGetProfilePrice(), adminGetSkill() (+59 more)
 
 ### Community 16 - "base.py"
 Cohesion: 0.25
@@ -1013,17 +966,25 @@ Nodes (3): headers, rewrites, $schema
 Cohesion: 0.67
 Nodes (3): Client HTML Entry Point, Main Module Entry (/src/main.tsx), Root Mount Point (#root)
 
+### Community 40 - "test_phase4_payments.py"
+Cohesion: 0.06
+Nodes (91): CartItem, Meta, PurchaseEntitlement, Meta, PurchaseEntitlementSerializer, Meta, _is_authorized_event(), _discoverable_employee() (+83 more)
+
 ### Community 53 - "Category"
 Cohesion: 0.04
-Nodes (64): 2. Repository layout and module responsibilities, 4.2 `apps.accounts`, 4.3 `apps.catalog` / `apps.pricing`, 4.4 `apps.employees` / `apps.employers`, 4. Backend application inventory (verified), 7. Implemented business capabilities and gaps, 8. Database and data model (implemented), Deletion behavior (Phase 0 remediation decision) (+56 more)
+Nodes (56): 2. Repository layout and module responsibilities, 4.3 `apps.catalog` / `apps.pricing`, 8. Database and data model (implemented), Deletion behavior (Phase 0 remediation decision), 1. Problem & Constraints, 2.1 Data models, Fixed in this pass, Fixes (+48 more)
 
-### Community 54 - "csv"
-Cohesion: 0.02
-Nodes (20): generate_css_for_background(), get_background_image(), get_curated_images(), get_overlay_css(), get_pexels_search_url(), load_backgrounds_config(), load_brand_colors(), main() (+12 more)
+### Community 54 - "TestWebStackFreshness"
+Cohesion: 0.05
+Nodes (7): _rows(), TestNativeDesktopStackFreshness, TestFixtureValidation, TestMetricMath, TestThresholdGate, _rows(), TestWebStackFreshness
 
-### Community 59 - "accounts/services.py"
+### Community 55 - "EmployeeCV"
+Cohesion: 0.10
+Nodes (35): EmployeeCV, ExtractionStatus, Meta, _create_cv(), _make_employee(), _run_real_extract(), test_category_override_rejected_for_inactive_category(), test_category_override_rejected_for_nonexistent_category() (+27 more)
+
+### Community 59 - "accounts/views.py"
 Cohesion: 0.02
-Nodes (107): 10.1 Files reviewed (key), 10.2 Methods and limitations, 10.3 Terminology, 10.4 Register status and change control, 10. Appendix, 1. Executive summary, 2. Severity and status definitions, 3. Findings summary table (+99 more)
+Nodes (115): 10.3 Terminology, 1. Executive summary, 3. Findings summary table, 4.2 High, 8. Prioritized recommendations, Additional follow-up IDs BUG-032/033/034 — not received in this thread, BUG-002 — Subadmin privilege escalation via group/permission creation and assignment, BUG-004 — Password-reset OTP consumed for an inactive user (+107 more)
 
 ### Community 60 - "Twodots Wireframes — Guide"
 Cohesion: 0.22
@@ -1031,55 +992,51 @@ Nodes (8): Design decisions (why it looks the way it does), File inventory, How 
 
 ### Community 63 - "re"
 Cohesion: 0.04
-Nodes (40): apply_color(), apply_viewbox_size(), extract_svgs(), generate_batch(), generate_icon(), generate_sizes(), load_env(), main() (+32 more)
+Nodes (33): apply_color(), apply_viewbox_size(), extract_svgs(), generate_batch(), generate_icon(), generate_sizes(), load_env(), main() (+25 more)
 
 ### Community 64 - "test_phase1.py"
-Cohesion: 0.05
-Nodes (72): test_admin_user_ban(), test_admin_user_ban_requires_permission(), test_admin_user_ban_self(), test_admin_user_deletion_request(), test_admin_user_deletion_request_requires_permission(), test_admin_user_detail(), test_admin_user_detail_not_found(), test_admin_user_dev_delete_204_in_debug() (+64 more)
-
-### Community 65 - "argparse"
-Cohesion: 0.03
-Nodes (26): format_brief(), format_results(), main(), format_output(), generate_design_brief(), format_brief(), format_results(), main() (+18 more)
-
-### Community 66 - "skills/skills/ui-ux-pro-max/scripts/core.py"
-Cohesion: 0.06
-Nodes (31): BM25, _contains_phrase(), detect_domain(), _domain_keywords(), _exact_match_diagnostic(), _exact_row_identity(), _exact_stack_identifier(), _file_signature() (+23 more)
-
-### Community 67 - "math"
 Cohesion: 0.04
-Nodes (27): detect_domain(), _load_csv(), search(), search_all(), _search_csv(), detect_domain(), get_cip_brief(), _load_csv() (+19 more)
+Nodes (94): create_email_otp(), generate_otp(), invite_subadmin(), _catalogue_permission(), _group_manager_client(), _group_with_codenames(), _prod_csrf_settings(), test_admin_user_ban() (+86 more)
+
+### Community 66 - "payments/views.py"
+Cohesion: 0.03
+Nodes (54): 18. Issue register, PermissionDeniedError, TimeStampedModel, Meta, TwodotsPagination, CVDownload, Meta, CVDownloadSerializer (+46 more)
+
+### Community 67 - "design/scripts/cip/core.py"
+Cohesion: 0.12
+Nodes (7): BM25, detect_domain(), get_cip_brief(), _load_csv(), search(), search_all(), _search_csv()
 
 ### Community 68 - ".opencode/skills/ui-ux-pro-max/scripts/core.py"
 Cohesion: 0.06
 Nodes (31): BM25, _contains_phrase(), detect_domain(), _domain_keywords(), _exact_match_diagnostic(), _exact_row_identity(), _exact_stack_identifier(), _file_signature() (+23 more)
 
-### Community 69 - "pathlib"
-Cohesion: 0.04
-Nodes (21): test_sync_parses_bundled_starter_template(), test_sync_parses_bundled_starter_template(), main(), _run(), test_flags_hardcoded_hex_sharing_line_with_token(), test_token_only_line_reports_no_violation(), main(), _run() (+13 more)
+### Community 69 - "json"
+Cohesion: 0.03
+Nodes (46): test_sync_parses_bundled_starter_template(), test_sync_parses_bundled_starter_template(), build_cip_prompt(), check_logo_required(), generate_cip_set(), generate_with_nano_banana(), load_env(), load_logo_image() (+38 more)
 
 ### Community 70 - "test_phase2_catalog.py"
-Cohesion: 0.09
-Nodes (38): _names(), _seed_active_inactive_catalog(), _slugs(), test_catalog_create_rolls_back_when_audit_persistence_fails(), test_categories_list_includes_only_active_and_public_fields(), test_categories_list_requires_authentication(), test_category_create_duplicate_slug_is_conflict(), test_category_create_rejects_blank_name() (+30 more)
+Cohesion: 0.08
+Nodes (40): AuditLog, Meta, _names(), _seed_active_inactive_catalog(), _slugs(), test_catalog_create_rolls_back_when_audit_persistence_fails(), test_categories_list_includes_only_active_and_public_fields(), test_categories_list_requires_authentication() (+32 more)
 
 ### Community 71 - "test_deletion_grace.py"
-Cohesion: 0.07
-Nodes (51): 7.1a Resolution notes (TD-docs-bugs-update-001), 7.2 Commands the verification subagent must run (exact, from the repo root), 7.3 Known untested behaviors / risks, 7. Test/verification status, BUG-014 — Concurrent OTP creation / no DB uniqueness on active OTPs, TD-AUTH-OTP-001 (2026-12-23) — 6-digit email OTP verification, EmailOTP, Meta (+43 more)
+Cohesion: 0.15
+Nodes (34): EmailOTP, Meta, Purpose, UserDeletionRequest, Meta, Status, api(), _assert_generic_otp_failure() (+26 more)
 
-### Community 72 - ".opencode/skills/ui-ux-pro-max/scripts/design_system.py"
-Cohesion: 0.07
-Nodes (16): ansi_ljust(), _detect_page_type(), format_ascii_box(), format_markdown(), format_master_md(), format_page_override_md(), generate_design_system(), _generate_intelligent_overrides() (+8 more)
+### Community 72 - "design_system.py"
+Cohesion: 0.04
+Nodes (26): ansi_ljust(), _contrast_ratio(), _derive_dark_palette(), _detect_page_type(), _filter_anti_patterns_for_mode(), format_ascii_box(), format_master_md(), format_page_override_md() (+18 more)
 
 ### Community 73 - "Streaming Patterns"
 Cohesion: 0.04
 Nodes (47): Aggregations (Built-in State), Append Mode (Default), Available Trigger Types, Best Practices Summary, Checkpointing, Common Anti-Patterns, Complete Mode, Custom Sink (foreachBatch) (+39 more)
 
-### Community 74 - "skills/skills/ui-ux-pro-max/scripts/design_system.py"
+### Community 74 - "Twodots AWS Production Infrastructure --- Mumbai (`ap-south-1`)"
 Cohesion: 0.04
-Nodes (23): ansi_ljust(), _contrast_ratio(), _derive_dark_palette(), _detect_page_type(), format_ascii_box(), format_markdown(), format_master_md(), format_page_override_md() (+15 more)
+Nodes (48): 10. Caddy and HTTPS, 11. CI/CD with GitHub Actions, 12.1 Backup script, 12.2 Schedule daily backups, 12.3 Recovery requirements, 12. Database Backups and Recovery, 13. Monitoring, Logging and Security, 14. Cost Planning (+40 more)
 
-### Community 75 - "Tailwind CSS Utility Reference"
-Cohesion: 0.05
-Nodes (43): Arbitrary Values, Aspect Ratio, Background Colors, Border Color, Border Radius, Border Style, Border Width, Borders (+35 more)
+### Community 75 - "test_phase3_cv.py"
+Cohesion: 0.09
+Nodes (29): _build_docx_zip(), _create_cv(), _FakeS3Client, _make_employee(), _make_intent(), _minimal_docx_bytes(), test_confirm_upload_belongs_to_owner(), test_confirm_upload_creates_cv_record() (+21 more)
 
 ### Community 76 - "Tailwind CSS Utility Reference"
 Cohesion: 0.05
@@ -1087,11 +1044,11 @@ Nodes (43): Arbitrary Values, Aspect Ratio, Background Colors, Border Color, Bor
 
 ### Community 77 - "ensureCsrf"
 Cohesion: 0.07
-Nodes (33): BanDialog(), ConfirmDialog(), useDialogFocus(), OtpInput(), BadgeVariant, ROLE_BADGES, RoleBadge(), StatusBadge() (+25 more)
+Nodes (41): ensureCsrf(), BanDialog(), saveGroups(), savePermissions(), ConfirmDialog(), useDialogFocus(), OtpInput(), BadgeVariant (+33 more)
 
-### Community 78 - "Alert"
-Cohesion: 0.13
-Nodes (18): laterArr(), RegisterWizard(), showErrors(), submitAccount(), validate(), Alert(), EmployeeRegister(), IDMAP (+10 more)
+### Community 78 - "with"
+Cohesion: 0.06
+Nodes (42): defaults, name, runs-on, steps, run, name, needs, runs-on (+34 more)
 
 ### Community 79 - "Express to NestJS Migration Guide"
 Cohesion: 0.05
@@ -1099,19 +1056,23 @@ Nodes (41): 1. Over-engineering Simple Applications, 2. Not Understanding Depend
 
 ### Community 80 - "AdminUserDetail.tsx"
 Cohesion: 0.06
-Nodes (50): adminGetCategory(), adminGetProfilePrice(), adminGetSkill(), adminGetSubcategory(), api(), ApiError, ensureCsrf(), getCsrf() (+42 more)
+Nodes (35): ApiError, confirmProfile(), ActivityItem, ActivityResponse, Cursor, formatDateTime(), formatMetadata(), UserActivityTab() (+27 more)
 
 ### Community 81 - "3.2 High"
-Cohesion: 0.06
-Nodes (35): 1. Executive Summary, 2. Severity & Status Definitions, 3.1 Critical, 3.2 High, 3.3 Medium, 3.4 Low, 3. Findings Detail, 4. Wireframe Drift Summary (+27 more)
+Cohesion: 0.05
+Nodes (37): roleNavItems(), 1. Executive Summary, 2. Severity & Status Definitions, 3.1 Critical, 3.2 High, 3.3 Medium, 3.4 Low, 3. Findings Detail (+29 more)
 
 ### Community 82 - "App.tsx"
-Cohesion: 0.09
-Nodes (44): App(), AUTH_ROUTES, LoadingSkeleton(), PUBLIC_ROUTES, SessionErrorBanner(), SessionErrorScreen(), SessionRetryButton(), sessionUnavailableCopy() (+36 more)
+Cohesion: 0.08
+Nodes (68): addToCart(), CandidatePreview, Cart, CartItem, checkout(), CVDownload, downloadCV(), getCandidatePreview() (+60 more)
 
 ### Community 83 - "Merging and Joining"
 Cohesion: 0.05
 Nodes (38): Advanced Merge Patterns, Anti-Join (Rows Not in Other), Anti-Patterns to Avoid, Basic Merge, Best Practices Summary, Combine and Update, combine_first() - Fill Gaps, Common Merge Patterns (+30 more)
+
+### Community 84 - "api"
+Cohesion: 0.11
+Nodes (34): api(), confirmCVUpload(), createCVUploadIntent(), createEducation(), createExperience(), CV, Dashboard, deleteEducation() (+26 more)
 
 ### Community 86 - "GCP Architecture Reference"
 Cohesion: 0.05
@@ -1145,13 +1106,13 @@ Nodes (37): 1. Color Palette, 2. Typography, 3. Logo Usage, 4. Voice & Tone, 5. 
 Cohesion: 0.05
 Nodes (37): Architecture Patterns, Azure AD Best Practices, Azure Architecture Reference, Azure Migrate, Azure Monitor, Azure Site Recovery, Azure Well-Architected Framework, Backup Strategies (+29 more)
 
-### Community 94 - "Brand Guidelines v1.0"
-Cohesion: 0.05
-Nodes (37): 1. Color Palette, 2. Typography, 3. Logo Usage, 4. Voice & Tone, 5. Imagery Guidelines, 6. Design Components, Accessibility, AI Image Generation (+29 more)
+### Community 94 - "deploy.sh"
+Cohesion: 0.16
+Nodes (20): authorize_ingress(), aws_cmd(), AWS_DEFAULT_REGION, confirm(), die(), dryrun(), error(), info() (+12 more)
 
 ### Community 95 - "feedback.tsx"
-Cohesion: 0.20
-Nodes (25): LaterItem, RegisterWizardProps, Field(), Input(), Variant, Chip(), ErrorSummary(), SummaryItem (+17 more)
+Cohesion: 0.11
+Nodes (46): laterArr(), LaterItem, RegisterWizard(), showErrors(), submitAccount(), validate(), RegisterWizardProps, Field() (+38 more)
 
 ### Community 96 - "Class to Modern React Migration Guide"
 Cohesion: 0.05
@@ -1165,13 +1126,13 @@ Nodes (35): Banner Design (Built-in), Banner: Design Rules, Banner: Quick Size R
 Cohesion: 0.06
 Nodes (35): Banner Design (Built-in), Banner: Design Rules, Banner: Quick Size Reference, Banner: Top Art Styles, Banner: Workflow, CIP Design (Built-in), CIP: Generate Brief, CIP: Generate Mockups (+27 more)
 
-### Community 99 - "Design"
-Cohesion: 0.06
-Nodes (35): Banner Design (Built-in), Banner: Design Rules, Banner: Quick Size Reference, Banner: Top Art Styles, Banner: Workflow, CIP Design (Built-in), CIP: Generate Brief, CIP: Generate Mockups (+27 more)
+### Community 99 - "deploy"
+Cohesion: 0.08
+Nodes (25): environment, name, runs-on, steps, description, required, type, image_tag (+17 more)
 
-### Community 100 - "Canvas Design System"
-Cohesion: 0.06
-Nodes (35): 1. Visual Communication First, 2. Minimal Text Integration, 3. Expert Craftsmanship, 4. Systematic Patterns, Analog Meditation, Approach, Canvas Boundaries, Canvas Design System (+27 more)
+### Community 100 - "environment"
+Cohesion: 0.22
+Nodes (25): environment, environment, ALLOW_CONSOLE_EMAIL, ALLOWED_HOSTS, AWS_DEFAULT_REGION, AWS_REGION, CELERY_BROKER_URL, CELERY_RESULT_BACKEND (+17 more)
 
 ### Community 101 - "Canvas Design System"
 Cohesion: 0.06
@@ -1181,9 +1142,9 @@ Nodes (35): 1. Visual Communication First, 2. Minimal Text Integration, 3. Exper
 Cohesion: 0.06
 Nodes (34): Aggregate Queries, Avoiding Common Anti-Patterns, Basic Query Structure, Basic SOSL Syntax, Building Queries Dynamically, Bulkification Patterns, Child-to-Parent (Dot Notation), COUNT_DISTINCT (+26 more)
 
-### Community 103 - "Prerequisites"
-Cohesion: 0.06
-Nodes (34): Accessibility, Available Domains, Available Stacks, Common Rules for Professional UI, Common Sticking Points, Example Workflow, How to Use This Skill, Icons & Visual Elements (+26 more)
+### Community 103 - "x-backend-environment"
+Cohesion: 0.09
+Nodes (23): x-backend-environment, ALLOW_CONSOLE_EMAIL, ALLOWED_HOSTS, AWS_DEFAULT_REGION, AWS_REGION, CELERY_BROKER_URL, CELERY_RESULT_BACKEND, DATABASE_URL (+15 more)
 
 ### Community 104 - "Prerequisites"
 Cohesion: 0.06
@@ -1197,9 +1158,9 @@ Nodes (34): $type, $value, $type, $value, $type, $value, $type, $value (+26 more
 Cohesion: 0.06
 Nodes (34): $type, $value, $type, $value, $type, $value, $type, $value (+26 more)
 
-### Community 107 - "spacing"
-Cohesion: 0.06
-Nodes (34): $type, $value, $type, $value, $type, $value, $type, $value (+26 more)
+### Community 107 - "postgres"
+Cohesion: 0.13
+Nodes (20): logging, logging, logging, POSTGRES_DB, POSTGRES_PASSWORD, POSTGRES_USER, driver, options (+12 more)
 
 ### Community 108 - "RDD Operations"
 Cohesion: 0.06
@@ -1209,13 +1170,13 @@ Nodes (33): Accumulators, Actions (Trigger Execution), Aggregation Actions, Avoi
 Cohesion: 0.06
 Nodes (32): 1. Async/Await Mistakes, 2. Missing `from_attributes` (orm_mode), 3. Session Management, 4. Relationship Loading, 5. Transaction Handling, Authentication: SimpleJWT → FastAPI JWT, Common Pitfalls, Concept Mapping: Django/DRF → FastAPI (+24 more)
 
-### Community 110 - "Form & Input Components"
-Cohesion: 0.06
-Nodes (32): Accordion, Alert, Alert Dialog, Avatar, Badge, Button, Card, Checkbox (+24 more)
+### Community 110 - "real_extract_deps"
+Cohesion: 0.12
+Nodes (5): _FakeExtractTask, mock_extract_failure(), mock_extract_success(), fake(), real_extract_deps()
 
-### Community 111 - "Tailwind CSS Responsive Design"
-Cohesion: 0.06
-Nodes (32): 1. Mobile-First Design, 2. Consistent Breakpoint Usage, 3. Test at Breakpoint Boundaries, 4. Use Container for Content Width, 5. Progressive Enhancement, 6. Avoid Too Many Breakpoints, Best Practices, Breakpoint System (+24 more)
+### Community 111 - "docker.sh"
+Cohesion: 0.30
+Nodes (17): check_compose_file(), check_docker(), check_environment(), database_shell(), dc(), die(), django_command(), error() (+9 more)
 
 ### Community 112 - "Form & Input Components"
 Cohesion: 0.06
@@ -1225,13 +1186,13 @@ Nodes (32): Accordion, Alert, Alert Dialog, Avatar, Badge, Button, Card, Checkbo
 Cohesion: 0.06
 Nodes (32): 1. Mobile-First Design, 2. Consistent Breakpoint Usage, 3. Test at Breakpoint Boundaries, 4. Use Container for Content Width, 5. Progressive Enhancement, 6. Avoid Too Many Breakpoints, Best Practices, Breakpoint System (+24 more)
 
-### Community 114 - "datetime"
-Cohesion: 0.09
-Nodes (12): generate_html(), get_deliverable_info(), get_image_base64(), main(), generate_html(), get_deliverable_info(), get_image_base64(), main() (+4 more)
+### Community 114 - "redis"
+Cohesion: 0.11
+Nodes (17): name, networks, twodots_network, command, container_name, image, networks, restart (+9 more)
 
-### Community 115 - "skills/skills/ui-ux-pro-max/scripts/validate_data.py"
-Cohesion: 0.09
-Nodes (38): _catalog_date(), _check_app_interface_contract(), _check_catalog_contract(), _check_catalog_summary(), _check_chart_contract(), _check_color_contract(), _check_core_data_contract(), _check_file() (+30 more)
+### Community 115 - "_FakeExtractTask"
+Cohesion: 0.13
+Nodes (5): _FakeExtractTask, mock_extract_delay(), mock_presigned_upload(), mock_s3(), platform_setting()
 
 ### Community 116 - "Aggregation and GroupBy"
 Cohesion: 0.06
@@ -1242,12 +1203,12 @@ Cohesion: 0.06
 Nodes (31): Behavioral Guidelines, Boundary Enforcement, Capabilities & Constraints, Claude System Prompts, Complete System Prompt Template, Context Management, Context Window Management, Dynamic Context Patterns (+23 more)
 
 ### Community 118 - ".opencode/skills/ui-ux-pro-max/scripts/validate_data.py"
-Cohesion: 0.09
-Nodes (38): _catalog_date(), _check_app_interface_contract(), _check_catalog_contract(), _check_catalog_summary(), _check_chart_contract(), _check_color_contract(), _check_core_data_contract(), _check_file() (+30 more)
+Cohesion: 0.07
+Nodes (43): read_rows(), TestAccessibilityGuidance, TestChartsTypographyAndIcons, TestCurrentReactGuidance, TestSemanticColors, _catalog_date(), _check_app_interface_contract(), _check_catalog_contract() (+35 more)
 
-### Community 119 - ".opencode/skills/ui-ux-pro-max/scripts/tests/test_design_system_mode.py"
-Cohesion: 0.06
-Nodes (5): TestAntiPatternGating, TestEndToEndCoherence, TestLuminance, TestModeResolution, TestPaletteSelection
+### Community 119 - "test_permission_group_r1.py"
+Cohesion: 0.16
+Nodes (4): _install_non_catalogue_duplicate(), r1_scenario(), test_permission_group_create_rejects_codename_missing_from_catalogue_app(), test_permission_group_update_rejects_codename_missing_from_catalogue_app()
 
 ### Community 120 - "Typography Specifications"
 Cohesion: 0.06
@@ -1281,10 +1242,6 @@ Nodes (30): Anonymous Apex for Deployment, Authentication, CI/CD Pipeline, Compl
 Cohesion: 0.06
 Nodes (30): Background Images with CSS, Browser Cache Headers, Caching Strategies, Critical CSS Extraction, CSS Optimization, Defer Non-Critical JavaScript, Font Optimization, Image Optimization (+22 more)
 
-### Community 128 - "Typography Specifications"
-Cohesion: 0.06
-Nodes (30): Accessibility, Base System, Best Practices, Clean & Modern, Common Font Pairings, Contrast Requirements, CSS Implementation, Editorial (+22 more)
-
 ### Community 129 - "Common Issues and Solutions"
 Cohesion: 0.07
 Nodes (29): Advanced Debugging, API Server Debugging, Best Practices, Common Exit Codes, Common Issues and Solutions, Database Client Container, Debug on Node, Debug Pod (+21 more)
@@ -1294,8 +1251,8 @@ Cohesion: 0.07
 Nodes (29): Aggregations, Avoid These Patterns, Best Practices Summary, Broadcast Join (Small Table Optimization), Built-in Functions (Always Prefer Over UDFs), Catalyst Optimizer Tips, Column Operations and Expressions, Column Pruning (+21 more)
 
 ### Community 131 - "test_security_hardening.py"
-Cohesion: 0.08
-Nodes (36): api(), catalog_manager_client(), employee(), employee_client(), employer(), employer_client(), platform_setting(), price_manager_client() (+28 more)
+Cohesion: 0.17
+Nodes (23): api(), _client(), _group_with_codenames(), _make_user(), superadmin(), superadmin_client(), test_audit_logs_pagination_invalid(), test_employer_profile_patch() (+15 more)
 
 ### Community 132 - "OpenAPI 3.1 Specification"
 Cohesion: 0.07
@@ -1322,7 +1279,7 @@ Cohesion: 0.07
 Nodes (28): Alert, Anatomy, Anatomy, Anatomy, Anatomy, Anatomy, Badge, Button (+20 more)
 
 ### Community 138 - "design-system copy/scripts/html-token-validator.py"
-Cohesion: 0.12
+Cohesion: 0.11
 Nodes (12): get_context(), is_allowed_exception(), is_allowed_rgba(), is_inside_block(), load_css_variables(), main(), print_result(), print_summary() (+4 more)
 
 ### Community 139 - "Component Specifications"
@@ -1357,21 +1314,21 @@ Nodes (28): A/B Testing Framework, Baseline Checklist, Before/After: Token Reduc
 Cohesion: 0.07
 Nodes (28): Active Scanning, Android, API Security Testing, Authentication & Authorization, AWS, Cloud Security Testing, Container & Kubernetes, Exploitation Validation (+20 more)
 
-### Community 147 - "Logo Usage Rules"
-Cohesion: 0.07
-Nodes (28): Absolute Don'ts, Approved Backgrounds, Before Using Logo, Clear Space, Co-branding, Color Rules, Color Usage, Color Variants (+20 more)
+### Community 147 - "beat"
+Cohesion: 0.18
+Nodes (13): depends_on, command, container_name, depends_on, networks, restart, volumes, postgres (+5 more)
 
-### Community 148 - "Component Specifications"
-Cohesion: 0.07
-Nodes (28): Alert, Anatomy, Anatomy, Anatomy, Anatomy, Anatomy, Badge, Button (+20 more)
+### Community 148 - "AdminActivityLogs.tsx"
+Cohesion: 0.21
+Nodes (9): AdminActivityLogs(), AdminUserRow, AuditLogItem, AuditLogsResponse, formatMetadata(), loadErrorLabel(), TARGET_LABELS, targetTypeLabel() (+1 more)
 
-### Community 149 - "SettingRevision"
+### Community 149 - "ProfilePriceViewSet"
 Cohesion: 0.09
-Nodes (27): 2.2 API contracts, 2.3 Async contracts (Celery), 2.4 Permissions & audit, 2. System Design & Contracts, 3. Compatibility, 4. Trade-offs & Rejected Alternatives, 6. Acceptance Criteria & Rollback, RFC — Phase 2 Specification (+19 more)
+Nodes (15): 2.2 API contracts, 2.3 Async contracts (Celery), 2.4 Permissions & audit, 2. System Design & Contracts, 3. Compatibility, 4. Trade-offs & Rejected Alternatives, 5. Phased Implementation Plan with Ownership, 6. Acceptance Criteria & Rollback (+7 more)
 
-### Community 150 - "shadcn/ui Accessibility Patterns"
-Cohesion: 0.07
-Nodes (28): Accordion, Alert, ARIA Labels, Checkbox and Radio, Color Contrast, Command Palette Navigation, Component-Specific Patterns, Dialog/Modal Navigation (+20 more)
+### Community 150 - "api"
+Cohesion: 0.22
+Nodes (11): build, command, container_name, networks, restart, volumes, build, context (+3 more)
 
 ### Community 151 - "shadcn/ui Accessibility Patterns"
 Cohesion: 0.07
@@ -1398,12 +1355,12 @@ Cohesion: 0.07
 Nodes (27): Anti-Pattern: Reversed Parameters, Basic Query Structure, Bug Tracking, Bulk Operations, Common Anti-Patterns, Common Operators, Creating Issues, Error Handling (+19 more)
 
 ### Community 157 - "design-system copy/scripts/slide_search_core.py"
-Cohesion: 0.12
-Nodes (13): calculate_pattern_break(), detect_domain(), get_background_config(), get_color_for_emotion(), get_layout_for_goal(), get_typography_for_slide(), _load_csv(), _load_decision_csv() (+5 more)
+Cohesion: 0.08
+Nodes (14): BM25, calculate_pattern_break(), detect_domain(), get_background_config(), get_color_for_emotion(), get_layout_for_goal(), get_typography_for_slide(), _load_csv() (+6 more)
 
 ### Community 158 - ".opencode/skills/design-system/scripts/slide_search_core.py"
-Cohesion: 0.12
-Nodes (13): calculate_pattern_break(), detect_domain(), get_background_config(), get_color_for_emotion(), get_layout_for_goal(), get_typography_for_slide(), _load_csv(), _load_decision_csv() (+5 more)
+Cohesion: 0.08
+Nodes (14): BM25, calculate_pattern_break(), detect_domain(), get_background_config(), get_color_for_emotion(), get_layout_for_goal(), get_typography_for_slide(), _load_csv() (+6 more)
 
 ### Community 159 - "Deployment & Production"
 Cohesion: 0.07
@@ -1417,9 +1374,9 @@ Nodes (27): Alerting on Quality Degradation, Batch Evaluation Pipeline, Building
 Cohesion: 0.07
 Nodes (27): Admin API (GraphQL), App Architecture Overview, App Bridge 4.0, App Bridge Actions, App Configuration, App Development, App Types, Authentication Flow (+19 more)
 
-### Community 162 - "skills/skills/design-system/scripts/slide_search_core.py"
-Cohesion: 0.12
-Nodes (13): calculate_pattern_break(), detect_domain(), get_background_config(), get_color_for_emotion(), get_layout_for_goal(), get_typography_for_slide(), _load_csv(), _load_decision_csv() (+5 more)
+### Community 162 - "healthcheck"
+Cohesion: 0.55
+Nodes (11): healthcheck, healthcheck, healthcheck, interval, retries, start-period, test, timeout (+3 more)
 
 ### Community 163 - "Authentication Patterns"
 Cohesion: 0.07
@@ -1453,17 +1410,21 @@ Nodes (26): 1. Descriptive Names and Descriptions, 2. Input Validation, 3. Error
 Cohesion: 0.07
 Nodes (26): Batching Strategy, BGE / E5 (Open Source), BGE-M3 (Multi-lingual, Multi-granularity), Caching Embeddings, Cohere embed-v3, Cohere Embeddings, Cohere Input Types, Dimension Trade-offs (+18 more)
 
-### Community 171 - "radius"
-Cohesion: 0.11
-Nodes (27): $type, $value, lg, sm, $type, $value, $type, $value (+19 more)
+### Community 171 - "custom_exception_handler"
+Cohesion: 0.24
+Nodes (8): 2026-12-15 — audit and fixes, Documentation updates, Fixed in this pass, 6. Data Leakage (Privacy), custom_exception_handler(), _detail_message(), _error_body(), _normalize_fields()
 
 ### Community 172 - "QA Methodology"
 Cohesion: 0.07
 Nodes (26): Accessibility Testing (WCAG 2.1 AA), Compatibility Matrix, Continuous Testing & Shift-Left, Defect Management, Defect Report Template, Environment Strategy, Exploratory Testing, Feedback Cycle Targets (+18 more)
 
-### Community 173 - ".opencode/skills/ui-ux-pro-max/scripts/tests/test_core.py"
-Cohesion: 0.10
-Nodes (4): TestBm25CoreBehavior, TestDiagnosticsContracts, TestPersistence, TestReasoningMatch
+### Community 173 - "test_core.py"
+Cohesion: 0.05
+Nodes (7): format_markdown(), generate_design_system(), TestBm25CoreBehavior, TestDiagnosticsContracts, TestDomainDetection, TestPersistence, TestTokenizer
+
+### Community 174 - "11. RFC Output Contract"
+Cohesion: 0.18
+Nodes (11): 10. Acceptance Criteria, 11. RFC Output Contract, 1. Executive Summary, 2. Evidence and Current State, 3. Requirements and Constraints, 4. Proposed System Design, 5. Data and API Contracts, 6. Alternatives and Trade-offs (+3 more)
 
 ### Community 175 - "Pagination Patterns"
 Cohesion: 0.08
@@ -1513,13 +1474,13 @@ Nodes (25): Automatic Failover with pg_auto_failover, Backup and Point-in-Time R
 Cohesion: 0.08
 Nodes (25): BM25 + Vector with Weaviate, Cohere Rerank, ColBERT-Style Late Interaction, Complete Optimized Pipeline, Contextual Compression, Cross-Encoder Reranking (Open Source), Extractive Compression with Cross-Encoder, Hybrid Search (Vector + Keyword) (+17 more)
 
-### Community 187 - "Asset Approval Checklist"
-Cohesion: 0.08
-Nodes (25): Accessibility, Archival, Asset Approval Checklist, Automation Support, Color Compliance, Common Issues & Fixes, Content Accessibility, Content Quality (+17 more)
+### Community 187 - "Event-Driven Agent Waiting and Execution Control"
+Cohesion: 0.18
+Nodes (11): 10. Final Waiting Behavior, 1. Core Rule, 2. Required Behavior After Spawning an Agent, 3. Prohibited Busy Polling, 4. Waiting Strategy, 5. Parallel Work During Waiting, 6. Status Check Policy, 7. Timeout and Stalled-Agent Handling (+3 more)
 
-### Community 188 - "Logo AI Prompt Engineering"
-Cohesion: 0.08
-Nodes (25): Common Pitfalls, Core Prompt Structure, Detailed Brief, Eco/Sustainable, Effective Keywords by Style, Fashion Brand, Healthcare, Industry-Specific Prompts (+17 more)
+### Community 188 - "caddy"
+Cohesion: 0.20
+Nodes (10): condition, container_name, depends_on, image, networks, ports, restart, volumes (+2 more)
 
 ### Community 189 - "Confluence Operations"
 Cohesion: 0.08
@@ -1561,37 +1522,37 @@ Nodes (24): 1. URI Design, 2. MIME Types, 3. Security, 4. Caching, 5. Large Reso
 Cohesion: 0.08
 Nodes (24): API Fundamentals, Authentication, Caching Strategies, Cart Operations, Collection with Filters, Core GraphQL Patterns, Customer Account API (2024+), Customer Authentication (+16 more)
 
-### Community 199 - "Color Palette Management"
-Cohesion: 0.08
-Nodes (24): Accessibility Requirements, Brand Compliance Validation, Checking Contrast, Color Documentation Format, Color Extraction, Color Palette Examples, Color Palette Management, Color System Structure (+16 more)
+### Community 199 - "8. Agent Identity and Execution Registry"
+Cohesion: 0.20
+Nodes (10): 8.1 Identity Separation, 8.2 Execution Registry, 8.3 Execution Status Definitions, 8.4 Valid State Transitions, 8.5 Deliverable State, 8.6 Verification State, 8.7 Registry Consistency, 8.8 Registry Reconciliation (+2 more)
 
-### Community 200 - "CIP Deliverable Guide"
-Cohesion: 0.08
-Nodes (24): Apparel, Business Card, Car/Sedan, CIP Deliverable Guide, Core Identity, Digital Assets, Email Signature, Envelope (+16 more)
+### Community 201 - "3. Mandatory Investigation Methodology"
+Cohesion: 0.22
+Nodes (9): 3. Mandatory Investigation Methodology, Intermittent failures, Phase 1: Understand the failure, Phase 2: Reproduce, Phase 3: Build hypotheses, Phase 4: Investigate recent changes, Phase 5: Eliminate competing hypotheses, Phase 6: Confirm root cause (+1 more)
 
-### Community 201 - "States and Variants"
-Cohesion: 0.08
-Nodes (24): Accessibility, Accessibility Requirements, ARIA States, Color Contrast, Color Variants, Disabled States, Error Messages, Error States (+16 more)
+### Community 202 - "4. Investigation Areas"
+Cohesion: 0.22
+Nodes (9): 4.1 Application logic, 4.2 API and HTTP behavior, 4.3 Database and ORM behavior, 4.4 Concurrency and race conditions, 4.5 Authentication and security, 4.6 External integrations, 4.7 Frontend and UI behavior, 4.8 Infrastructure and environment (+1 more)
 
-### Community 202 - "UI Styling Skill"
-Cohesion: 0.08
-Nodes (24): Accessibility Patterns, Alternative: Tailwind-Only Setup, Best Practices, Common Patterns, Component Layer: shadcn/ui, Component Library Guide, Component + Styling Setup, Core Stack (+16 more)
-
-### Community 203 - "DesignSystemGenerator"
-Cohesion: 0.12
-Nodes (3): DesignSystemGenerator, _filter_anti_patterns_for_mode(), _resolve_dial()
+### Community 203 - "9. Multi-Agent Synchronization and Cross-Agent Communication"
+Cohesion: 0.22
+Nodes (9): 9.1 Centralized Communication Authority, 9.2 Communication Types, 9.3 Communication Protocol, 9.4 Evidence-Based Handoffs, 9.5 Execution Batches, 9.6 Synchronization Rules, 9.7 Continuous Scheduling, 9.8 Completion Barrier (+1 more)
 
 ### Community 204 - "UI Styling Skill"
 Cohesion: 0.08
 Nodes (24): Accessibility Patterns, Alternative: Tailwind-Only Setup, Best Practices, Common Patterns, Component Layer: shadcn/ui, Component Library Guide, Component + Styling Setup, Core Stack (+16 more)
 
-### Community 205 - "DesignSystemGenerator"
-Cohesion: 0.08
-Nodes (8): _contrast_ratio(), _derive_dark_palette(), DesignSystemGenerator, _filter_anti_patterns_for_mode(), _palette_is_dark(), _relative_luminance(), _resolve_dial(), _select_palette_for_mode()
+### Community 205 - "brand/scripts/sync-brand-to-tokens.cjs"
+Cohesion: 0.33
+Nodes (8): adjustBrightness(), { execFileSync }, extractColorsFromMarkdown(), fs, generateColorScale(), main(), path, updateDesignTokens()
 
 ### Community 206 - "Theme Development"
 Cohesion: 0.08
 Nodes (24): Best Practices, Block Patterns, Block Template Example (templates/single.html), Block Theme Development (FSE), Block Theme Structure, Child Theme Development, Child Theme functions.php, Child Theme Structure (+16 more)
+
+### Community 207 - "React + TypeScript + Vite Template"
+Cohesion: 0.25
+Nodes (8): Oxc, Oxlint Configuration, React Compiler, React + TypeScript + Vite Template, SWC, Type-Aware Lint Rules, @vitejs/plugin-react, @vitejs/plugin-react-swc
 
 ### Community 208 - "User Guides & Tutorials"
 Cohesion: 0.08
@@ -1633,9 +1594,9 @@ Nodes (23): Chroma, Chroma Setup, Collection per Tenant (High Isolation), Databa
 Cohesion: 0.08
 Nodes (23): Basic Extension Component, Cart Line Item Extension, Checkout Branding API, Checkout Customization, Checkout Extensibility Overview, Checkout UI Extensions, Configuration, Custom Form Fields (+15 more)
 
-### Community 218 - "Workflow"
-Cohesion: 0.08
-Nodes (23): Art Direction Styles (Reuse from Banner), Color & Contrast, Design Best Practices, HTML Design Rules, HTML Template Structure, Option A: Chrome Headless CLI (Recommended — zero dependencies), Option B: chrome-devtools skill, Option C: Playwright script (+15 more)
+### Community 218 - "11. Agent Monitoring and Stalled Execution"
+Cohesion: 0.25
+Nodes (8): 11.1 Monitoring Principles, 11.2 Adaptive Monitoring, 11.3 Meaningful Progress Reports, 11.4 Ping Protocol, 11.5 Ping Versus Independent Check, 11.6 Stalled Agent Recovery, 11.7 Session and Tool Limitations, 11. Agent Monitoring and Stalled Execution
 
 ### Community 219 - "Automation Frameworks"
 Cohesion: 0.08
@@ -1669,13 +1630,13 @@ Nodes (22): Basic LWC Anatomy, Best Practices, Child to Parent (Custom Events), 
 Cohesion: 0.09
 Nodes (22): AJAX Cart Updates, Avoiding Common Mistakes, Cart and Checkout Integration, Cart Form Pattern, Collection Filtering and Sorting, Complete Section with Blocks, Directory Structure, Essential Object Access (+14 more)
 
-### Community 227 - "Design System"
-Cohesion: 0.09
-Nodes (22): Best Practices, Chart.js Integration, Command, Component Spec Pattern, Contextual Decision Flow, Decision System CSVs, Design System, Integration (+14 more)
+### Community 227 - "7. Multi-Agent Spawning and Concurrency"
+Cohesion: 0.25
+Nodes (8): 7.1 Duplicate Execution Prevention, 7.2 Controlled Multi-Agent Investigation, 7.3 Controlled Redundant Implementation, 7.4 Spawn Decision Checklist, 7.5 Concurrency Strategy, 7.6 Parallel Implementation Eligibility, 7.7 Sequential Execution, 7. Multi-Agent Spawning and Concurrency
 
-### Community 228 - "Tailwind CSS Customization"
-Cohesion: 0.09
-Nodes (22): @apply Directive, Best Practices, Color Customization, Complete Tailwind Config, Configuration Examples, Content Configuration, Custom Color Palette, Custom Font Sizes (+14 more)
+### Community 228 - "Security Audit Skill — Twodots"
+Cohesion: 0.25
+Nodes (7): Assets to Protect, Attack Vectors, Output Format, Quick Commands, Security Audit Skill — Twodots, Twodots-Specific Threat Model, When to Use
 
 ### Community 229 - "Tailwind CSS Customization"
 Cohesion: 0.09
@@ -1697,13 +1658,9 @@ Nodes (21): Analytics Integration, Build Optimization, CDN & Caching, Code Examp
 Cohesion: 0.09
 Nodes (21): Async Integration Patterns, Change Data Capture, Continuation for Long-Running Callouts, Error Handling Patterns, Event-Driven Architecture, External Services, Inbound REST API, Integration Patterns (+13 more)
 
-### Community 234 - "read_rows"
-Cohesion: 0.10
-Nodes (4): read_rows(), TestGeneratedCatalogContract, TestLandingAndStackContract, TestReasoningContract
-
-### Community 235 - "read_rows"
-Cohesion: 0.10
-Nodes (4): read_rows(), TestGeneratedCatalogContract, TestLandingAndStackContract, TestReasoningContract
+### Community 235 - "DesignSystemGenerator"
+Cohesion: 0.06
+Nodes (13): DesignSystemGenerator, apply_decision_rules(), _object_without_duplicates(), parse_decision_rules(), _validate_action(), TestReasoningMatch, read_rows(), split_values() (+5 more)
 
 ### Community 236 - "JSDoc Typing for Vue"
 Cohesion: 0.09
@@ -1714,8 +1671,8 @@ Cohesion: 0.15
 Nodes (9): AuthContext, AuthCtx, AuthProvider(), AuthStatus, MeResponse, postLoginNavigate(), User, submit() (+1 more)
 
 ### Community 238 - ".opencode/skills/design-system/scripts/generate-slide.py"
-Cohesion: 0.14
-Nodes (11): _e(), generate_chart_slide(), generate_cta_slide(), generate_deck(), generate_metrics_slide(), generate_problem_slide(), generate_solution_slide(), generate_testimonial_slide() (+3 more)
+Cohesion: 0.13
+Nodes (10): _e(), generate_chart_slide(), generate_cta_slide(), generate_deck(), generate_metrics_slide(), generate_problem_slide(), generate_solution_slide(), generate_testimonial_slide() (+2 more)
 
 ### Community 239 - "Integration Patterns"
 Cohesion: 0.10
@@ -1765,29 +1722,29 @@ Nodes (20): Apex Class Structure, Apex Development, Asynchronous Apex Patterns, 
 Cohesion: 0.10
 Nodes (20): AWS Security Hardening, Azure Security, CI/CD Security Pipeline, CIS Benchmark Scanning, Cloud Security Controls, Compliance as Code (InSpec), Compliance Automation, Container Security (+12 more)
 
-### Community 251 - "skills/skills/design-system/scripts/generate-slide.py"
-Cohesion: 0.13
-Nodes (11): _e(), generate_chart_slide(), generate_cta_slide(), generate_deck(), generate_metrics_slide(), generate_problem_slide(), generate_solution_slide(), generate_testimonial_slide() (+3 more)
+### Community 251 - "matcher.py"
+Cohesion: 0.38
+Nodes (3): load_model(), match_categories(), _softmax()
 
 ### Community 252 - "Capacitor Integration"
 Cohesion: 0.10
 Nodes (20): App Lifecycle, Capacitor Configuration, Capacitor Integration, Install Prompt Handling, Layout System, Mobile & Hybrid Apps, Native Plugins with TypeScript, Offline Detection (+12 more)
 
-### Community 253 - "read_rows"
-Cohesion: 0.17
-Nodes (5): read_rows(), TestAccessibilityGuidance, TestChartsTypographyAndIcons, TestCurrentReactGuidance, TestSemanticColors
+### Community 253 - "4. System Design and Technical Contracts"
+Cohesion: 0.29
+Nodes (7): 4.1 System architecture, 4.2 Database and data-model design, 4.3 API contracts, 4.4 Authentication and authorization, 4.5 Asynchronous processing, 4.6 Concurrency and data consistency, 4. System Design and Technical Contracts
 
-### Community 254 - "read_rows"
-Cohesion: 0.15
-Nodes (5): read_rows(), TestAccessibilityGuidance, TestChartsTypographyAndIcons, TestCurrentReactGuidance, TestSemanticColors
+### Community 254 - "8. SQLAlchemy and Alembic Migration Management"
+Cohesion: 0.29
+Nodes (7): 8.1 Migration environment inspection, 8.2 Migration generation, 8.3 Revision integrity, 8.4 Upgrade and downgrade safety, 8.5 Migration safety, 8.6 Multiple migration heads, 8. SQLAlchemy and Alembic Migration Management
 
-### Community 255 - "Engineering Orchestrator — Twodots"
+### Community 255 - "Engineering Orchestrator"
 Cohesion: 0.10
-Nodes (19): 1. INTAKE — classify first, 2. DISCOVERY — `@scout` before repository-specific claims, 3. ANALYSIS — parallelize only independence, 4. SPECIFICATION — implementation-ready, owned, testable, 5. APPROVAL GATE — you + user, 6. IMPLEMENTATION — `@coder` under task contract, 7. VERIFICATION — `@tester` (test-and-report), 8. AUDIT — `@reviewer` (+11 more)
+Nodes (20): 13.1 Approval Procedure, 13.2 Approval State, 13. Approval and Decision Gates, 20.1 Requirements, 20.2 Context7 and External Documentation, 20.3 Tool Invocation Discipline, 20. Skills, Documentation, and Tooling, 21.1 Contract Enforcement (+12 more)
 
-### Community 256 - "ref_path"
-Cohesion: 0.15
-Nodes (16): adjustBrightness(), { execFileSync }, extractColorsFromMarkdown(), fs, generateColorScale(), main(), path, updateDesignTokens() (+8 more)
+### Community 256 - "brand copy/scripts/sync-brand-to-tokens.cjs"
+Cohesion: 0.29
+Nodes (8): adjustBrightness(), { execFileSync }, extractColorsFromMarkdown(), fs, generateColorScale(), main(), path, updateDesignTokens()
 
 ### Community 257 - "AWS Architecture Reference"
 Cohesion: 0.10
@@ -1841,17 +1798,17 @@ Nodes (19): Benefits of Server Components, Best Practices, Client Components, Co
 Cohesion: 0.10
 Nodes (19): 1. Test Failures, 2. Race Conditions (Financial), 3. N+1 Queries (Performance), 4. ML Extraction Failures, 5. Migration Issues, Celery, Database, Debugging Commands Reference (+11 more)
 
-### Community 270 - "Routing by Task Type"
-Cohesion: 0.10
-Nodes (19): Banner Design Tasks, Brand Identity Tasks, Component Creation, Corporate Identity Program Tasks, Design Routing Guide, Design System Migration, Icon Design Tasks, Implementation Tasks (+11 more)
+### Community 270 - "10. Coordination with Other Agents"
+Cohesion: 0.29
+Nodes (7): 10. Coordination with Other Agents, Architect, Coordination restrictions, Implementation specialists, Orchestrator, Reviewer, Tester
 
-### Community 271 - "fontSize"
-Cohesion: 0.11
-Nodes (20): $type, $value, $type, $value, $type, $value, $type, $value (+12 more)
+### Community 271 - "15. Coordination with Other Agents"
+Cohesion: 0.29
+Nodes (7): 15. Coordination with Other Agents, Architect, Backend specialist, Coordination restrictions, Designer, Frontend specialist, Orchestrator
 
-### Community 272 - "shadcn/ui Theming & Customization"
-Cohesion: 0.10
-Nodes (19): Base Color Presets, Best Practices, Color Customization, Color Format, Component Customization, CSS Variable System, Customize Styles, Customize Variants (+11 more)
+### Community 272 - "4. Infrastructure Ownership"
+Cohesion: 0.29
+Nodes (7): 4. Infrastructure Ownership, CI/CD, Cloud infrastructure, Configuration and operations, Containerization, Deployment, Ownership boundaries
 
 ### Community 273 - "Pre-Mortem Analysis"
 Cohesion: 0.10
@@ -1874,8 +1831,12 @@ Cohesion: 0.10
 Nodes (19): Activation & Deactivation, Activator Class, Best Practices, Custom Post Types & Taxonomies, Deactivator Class, Do, Do Not, Full Plugin Structure (Enterprise) (+11 more)
 
 ### Community 278 - "Phase 1 Progress Log — Authentication, Direct Employer Registration, Permissions"
-Cohesion: 0.11
-Nodes (19): Group, Baseline verification (executed 2026-12-23), Docker stack verification (2026-12-23), Email backend, Exit criteria status, Feature summary, Open decisions (superseded), Owner decisions (locked 2026-12-23) (+11 more)
+Cohesion: 0.07
+Nodes (25): Group, Baseline verification (executed 2026-12-23), Container/deployment (self-migrating), Development loop (uses docker Postgres), Docker stack verification (2026-12-23), Email backend, Exit criteria status, Feature summary (+17 more)
+
+### Community 279 - "10. Exclusive File Ownership"
+Cohesion: 0.29
+Nodes (7): 10.1 Ownership Assignment, 10.2 Ownership Rules, 10.3 Shared-File Conflicts, 10.4 Ownership Handoff, 10.5 Shared Repository Operations, 10.6 Ownership Violation Recovery, 10. Exclusive File Ownership
 
 ### Community 280 - "Asset Organization Guide"
 Cohesion: 0.11
@@ -1906,8 +1867,8 @@ Cohesion: 0.11
 Nodes (18): 1. Wordmark (Logotype), 2. Lettermark (Monogram), 3. Pictorial Mark (Brand Mark), 4. Abstract Mark, 5. Mascot, 6. Emblem, 7. Combination Mark, Aesthetic Styles (+10 more)
 
 ### Community 287 - "SkillViewSet"
-Cohesion: 0.07
-Nodes (11): SkillCreateSerializer, SkillSerializer, Meta, SkillUpdateSerializer, SubcategoryCreateSerializer, SubcategorySerializer, Meta, SubcategoryUpdateSerializer (+3 more)
+Cohesion: 0.05
+Nodes (18): CategoryCreateSerializer, CategorySerializer, Meta, CategoryUpdateSerializer, SkillCreateSerializer, SkillSerializer, Meta, SkillUpdateSerializer (+10 more)
 
 ### Community 288 - "gray"
 Cohesion: 0.11
@@ -1949,29 +1910,29 @@ Nodes (18): Anti-Patterns to Avoid, Bounded Context Identification, Common Mista
 Cohesion: 0.11
 Nodes (18): Auto-scaling Configuration, AWS Auto Scaling, Capacity Alerts, Capacity Planning, Cost Optimization, CPU Requirements, Database Connections, Growth Projection (+10 more)
 
-### Community 298 - "Asset Organization Guide"
-Cohesion: 0.11
-Nodes (18): Asset Entry (manifest.json), Asset Organization Guide, By Campaign, By Status, By Type, Cleanup Workflow, Components, Directory Structure (+10 more)
+### Community 298 - "22. Final Reconciliation and Acceptance"
+Cohesion: 0.29
+Nodes (7): 22.1 Execution, 22.2 Implementation, 22.3 Verification, 22.4 Approval, 22.5 Documentation, 22.6 Reporting, 22. Final Reconciliation and Acceptance
 
-### Community 299 - "Primary Color Meanings"
-Cohesion: 0.11
-Nodes (18): Accessibility Considerations, Analogous, Black, Blue, Color Combinations by Industry, Color Harmony Types, Complementary, Green (+10 more)
+### Community 299 - "Models & ORM"
+Cohesion: 0.29
+Nodes (6): Bulk Operations, Custom Manager, Efficient Queries, Model Design, Models & ORM, Query Optimization
 
-### Community 300 - "Core Logo Types"
-Cohesion: 0.11
-Nodes (18): 1. Wordmark (Logotype), 2. Lettermark (Monogram), 3. Pictorial Mark (Brand Mark), 4. Abstract Mark, 5. Mascot, 6. Emblem, 7. Combination Mark, Aesthetic Styles (+10 more)
+### Community 300 - "ViewSets & Views"
+Cohesion: 0.29
+Nodes (6): Django 5.0 Async Views, Generic Views, ModelViewSet, Pagination, URL Configuration, ViewSets & Views
 
-### Community 301 - "gray"
-Cohesion: 0.11
-Nodes (19): $type, $value, $type, $value, $type, $value, $type, $value (+11 more)
+### Community 301 - "update"
+Cohesion: 0.33
+Nodes (5): update(), Quick Reference, Quick Reference, Quick Reference, 2. Authorization (Critical)
 
 ### Community 302 - "test_phase2_pricing.py"
-Cohesion: 0.15
-Nodes (25): _create_price(), _iso(), priced(), test_price_create_assigns_version_one_and_records_actor(), test_price_create_duplicate_effective_from_is_conflict(), test_price_create_requires_manage_profile_prices(), test_price_create_second_version_is_max_plus_one_and_history_immutable(), test_price_create_subcategory_scope_assigns_version_one() (+17 more)
+Cohesion: 0.05
+Nodes (54): SettingRevision, Meta, api(), catalog_manager_client(), employee(), employee_client(), employer(), employer_client() (+46 more)
 
-### Community 303 - "color"
-Cohesion: 0.11
-Nodes (19): $type, $value, background, foreground, muted-foreground, primary, primary-hover, secondary (+11 more)
+### Community 303 - "worker"
+Cohesion: 0.33
+Nodes (6): worker, command, container_name, networks, restart, volumes
 
 ### Community 304 - "Dialectic Synthesis"
 Cohesion: 0.11
@@ -2058,32 +2019,32 @@ Cohesion: 0.11
 Nodes (17): B-tree Indexes (Default), BRIN Indexes (Large, naturally ordered tables), Configuration Tuning, Connection Pooling, EXPLAIN ANALYZE Fundamentals, GIN Indexes (JSONB, arrays, full-text), GiST Indexes (Spatial, ranges, nearest neighbor), Index Strategies (+9 more)
 
 ### Community 325 - "Audit Checklist"
-Cohesion: 0.11
-Nodes (17): 10. Dependencies, 1. Authentication & Session, 2. Authorization (Critical), 3. Input Validation, 4. Injection Prevention, 5. Secrets Management, 7. Financial Integrity, 8. Razorpay Security (+9 more)
+Cohesion: 0.22
+Nodes (9): 10. Dependencies, 1. Authentication & Session, 3. Input Validation, 4. Injection Prevention, 5. Secrets Management, 7. Financial Integrity, 8. Razorpay Security, 9. Infrastructure (+1 more)
 
-### Community 326 - "3. Logo Usage"
-Cohesion: 0.11
-Nodes (17): 3. Logo Usage, 4. Voice & Tone, 5. Imagery Guidelines, Brand Guidelines Template, Brand Personality, Clear Space, Document Structure, Don'ts (+9 more)
+### Community 326 - "SubadminInvitation"
+Cohesion: 0.33
+Nodes (4): BUG-022 — Subadmin invitation OTP has no attempt counter/limit, SubadminInvitation, Meta, Purpose
 
-### Community 327 - "Brand Consistency Checklist"
-Cohesion: 0.11
-Nodes (17): Audit Frequency, Brand Consistency Checklist, Channel Audit, Collateral, Colors, Common Issues, Email, Imagery (+9 more)
+### Community 327 - "2026-12-15 follow-up — MinIO discontinuation and full Compose verification"
+Cohesion: 0.33
+Nodes (6): 2026-12-15 follow-up — MinIO discontinuation and full Compose verification, Additional fixes in this follow-up, Decision (local development only), Discrepancies corrected in this follow-up, Root cause (evidence), Verification (executed 2026-12-15)
 
-### Community 328 - "CIP Mockup Prompt Engineering"
-Cohesion: 0.11
-Nodes (17): Apparel (Polo/T-Shirt), Base Prompt Structure, Business Card, CIP Mockup Prompt Engineering, Context Modifiers, Corporate Minimal, Deliverable-Specific Modifiers, Letterhead (+9 more)
+### Community 328 - "9. Interaction with Other Agents"
+Cohesion: 0.33
+Nodes (6): 9. Interaction with Other Agents, With @debugger, With implementation specialists, With @orchestrator, With @reviewer, With @scout
 
-### Community 329 - "Color Semantics"
-Cohesion: 0.11
-Nodes (17): Accent, Applying Semantic Tokens, Background & Foreground, Border & Ring, Color Semantics, Dark Mode Overrides, Destructive, Interactive States (+9 more)
+### Community 329 - "10. Accessibility Requirements"
+Cohesion: 0.33
+Nodes (6): 10. Accessibility Requirements, Dialogs and overlays, Keyboard accessibility, Screen-reader behavior, Semantic structure, Visual accessibility
 
 ### Community 330 - "Nuxt 3"
 Cohesion: 0.11
 Nodes (17): Composables, Configuration, Custom SSR with Fastify (Non-Nuxt), Data Fetching, File-based Routing, Hydration Mismatch Prevention, Hydration Patterns, Layouts (+9 more)
 
 ### Community 331 - "DRF Serializers"
-Cohesion: 0.12
-Nodes (15): update(), DRF Serializers, Field-Level Validation, ModelSerializer, Nested Serializers, Object-Level Validation, Quick Reference, SerializerMethodField (+7 more)
+Cohesion: 0.29
+Nodes (6): DRF Serializers, Field-Level Validation, ModelSerializer, Nested Serializers, Object-Level Validation, SerializerMethodField
 
 ### Community 332 - "Dataset Preparation for Fine-Tuning"
 Cohesion: 0.12
@@ -2105,13 +2066,13 @@ Nodes (16): Building and Distribution, CI/CD Integration, CLI Entry Points, Depe
 Cohesion: 0.12
 Nodes (16): Advanced Benchmarking, Async Tests, Benchmarks (Criterion), Best Practices, Code Coverage, Doctests, Fuzzing, Integration Tests (+8 more)
 
-### Community 337 - "design copy/scripts/cip/generate.py"
-Cohesion: 0.19
-Nodes (7): build_cip_prompt(), check_logo_required(), generate_cip_set(), generate_with_nano_banana(), load_env(), load_logo_image(), main()
+### Community 337 - "12. Loading, Empty, Error, and Recovery States"
+Cohesion: 0.33
+Nodes (6): 12. Loading, Empty, Error, and Recovery States, Empty, Error, Loading, Recovery, Stale data
 
-### Community 338 - "skills/skills/design/scripts/cip/generate.py"
-Cohesion: 0.19
-Nodes (7): build_cip_prompt(), check_logo_required(), generate_cip_set(), generate_with_nano_banana(), load_env(), load_logo_image(), main()
+### Community 338 - "13. Testing and Verification"
+Cohesion: 0.33
+Nodes (6): 13. Testing and Verification, Build verification, CI/CD verification, Configuration linting, Configuration validation, Verification reporting
 
 ### Community 339 - "Design Principles"
 Cohesion: 0.12
@@ -2149,13 +2110,13 @@ Nodes (15): Async pattern, Code Examples, Constraints, Core Workflow, Dataclass 
 Cohesion: 0.12
 Nodes (15): Code Examples, Constraints, Core Workflow, Input Validation with Zod, JWT Validation, Knowledge Reference, MUST DO, MUST NOT DO (+7 more)
 
-### Community 348 - "Design Principles"
-Cohesion: 0.12
-Nodes (15): 22 Art Direction Styles, Banner Sizes & Art Direction Styles Reference, Complete Banner Sizes, CTA Rules, Design Principles, Pinterest Research Queries, Print, Print Specs (+7 more)
+### Community 348 - "14. Operational Approval Boundaries"
+Cohesion: 0.33
+Nodes (6): 14. Operational Approval Boundaries, Approval requirements, Container operations, Data and database operations, Deployment operations, Infrastructure operations
 
-### Community 349 - "Design Principles"
-Cohesion: 0.12
-Nodes (15): 22 Art Direction Styles, Banner Sizes & Art Direction Styles Reference, Complete Banner Sizes, CTA Rules, Design Principles, Pinterest Research Queries, Print, Print Specs (+7 more)
+### Community 349 - "14. Implementation Management"
+Cohesion: 0.33
+Nodes (6): 14.1 Implementation Ownership, 14.2 Implementation Contract, 14.3 Pre-Implementation State Inspection, 14.4 Out-of-Scope Discoveries, 14.5 Implementation Completion Report, 14. Implementation Management
 
 ### Community 350 - "TDD Iron Laws"
 Cohesion: 0.12
@@ -2165,9 +2126,9 @@ Nodes (15): Common Rationalizations to Reject, Fixing a Bug, GREEN: Implement Si
 Cohesion: 0.12
 Nodes (15): Adversary Persona Construction, Attack Tree Construction, Attack Vector Identification, By Category, Common Adversary Personas, Common Perverse Incentive Patterns, Competitive Response Analysis, Core Principle (+7 more)
 
-### Community 352 - "skills/skills/design-system/scripts/html-token-validator.py"
-Cohesion: 0.12
-Nodes (12): get_context(), is_allowed_exception(), is_allowed_rgba(), is_inside_block(), load_css_variables(), main(), print_result(), print_summary() (+4 more)
+### Community 352 - "15. Testing and Verification"
+Cohesion: 0.33
+Nodes (6): 15.1 Tester Responsibilities, 15.2 Verification Coverage, 15.3 Verification Independence, 15.4 Failure Classification, 15.5 Verification Evidence, 15. Testing and Verification
 
 ### Community 353 - "Common Workflows"
 Cohesion: 0.13
@@ -2253,21 +2214,25 @@ Nodes (14): Async / Await with Tokio, Constraints, Core Workflow, Error Handling
 Cohesion: 0.13
 Nodes (14): App — Authenticated Admin API fetch (TypeScript), Code Examples, Constraints, Core Workflow, Knowledge Reference, Liquid — Collection filtering (Online Store 2.0), Liquid — Product template with metafield access, MUST DO (+6 more)
 
-### Community 374 - "CIP Design Reference"
-Cohesion: 0.13
-Nodes (14): CIP Brief (Start Here), CIP Design Reference, Commands, Deliverable Categories, Design Styles, Detailed References, Generate Mockups, HTML Presentation Features (+6 more)
+### Community 374 - "17. Integration and Conflict Resolution"
+Cohesion: 0.33
+Nodes (6): 17.1 Pre-Integration Checklist, 17.2 Integration Ownership, 17.3 Conflict Resolution, 17.4 Final Repository Reconciliation, 17.5 Multi-Agent Result Reconciliation, 17. Integration and Conflict Resolution
 
-### Community 375 - "Icon Design Reference"
-Cohesion: 0.13
-Nodes (14): Available Styles, CLI Options, Commands, Generate Batch Variations, Generate Multiple Sizes, Generate Single Icon, Icon Categories, Icon Design Reference (+6 more)
+### Community 375 - "18. Failure Handling and Recovery"
+Cohesion: 0.33
+Nodes (6): 18.1 Failure Routing, 18.2 Retry Policy, 18.3 Agent Replacement, 18.4 Recovery Without Losing Progress, 18.5 Cancellation, 18. Failure Handling and Recovery
 
-### Community 376 - "Copywriting Formulas"
-Cohesion: 0.13
-Nodes (14): AIDA (Attention-Interest-Desire-Action), Before-After-Bridge, Contrast Patterns, Copywriting Formulas, Core Formulas, Cost of Inaction, FAB (Features-Advantages-Benefits), Formula-to-Slide Mapping (+6 more)
+### Community 376 - "5. Discovery and Repository Intelligence"
+Cohesion: 0.33
+Nodes (6): 5.1 Discovery Requirements, 5.2 Discovery Rules, 5.3 Parallel Discovery, 5.4 Discovery Output, 5.5 Evidence Quality, 5. Discovery and Repository Intelligence
 
-### Community 377 - "Copywriting Formulas"
-Cohesion: 0.13
-Nodes (14): AIDA (Attention-Interest-Desire-Action), Before-After-Bridge, Contrast Patterns, Copywriting Formulas, Core Formulas, Cost of Inaction, FAB (Features-Advantages-Benefits), Formula-to-Slide Mapping (+6 more)
+### Community 377 - "6. Task Decomposition and Dependency Management"
+Cohesion: 0.33
+Nodes (6): 6.1 Decomposition Requirements, 6.2 Dependency Classification, 6.3 Dependency Graph, 6.4 Dynamic Scheduling, 6.5 Dependency Change Management, 6. Task Decomposition and Dependency Management
+
+### Community 378 - "13. File Ownership and Multi-Agent Coordination"
+Cohesion: 0.40
+Nodes (5): 13. File Ownership and Multi-Agent Coordination, Agent communication, Exclusive ownership, Migration ownership, Shared-file conflicts
 
 ### Community 379 - "Copywriting Formulas"
 Cohesion: 0.13
@@ -2284,6 +2249,10 @@ Nodes (14): 1. Definitional Questions, 2. Evidential Questions, 3. Logical Quest
 ### Community 382 - "TypeScript Configuration"
 Cohesion: 0.13
 Nodes (14): Build Optimization, Compiler API Usage, Custom Type Definitions, Declaration Files, Framework-Specific Configs, Incremental Compilation, Module Resolution Strategies, Multiple Configurations (+6 more)
+
+### Community 383 - "CatalogRefreshTest"
+Cohesion: 0.09
+Nodes (21): Filtering Locators, Handling Multiple Elements, Quick Reference, Role-Based Selectors, Selector Priority (Best to Worst), Selectors & Locators, Test IDs, Code Examples (+13 more)
 
 ### Community 384 - "TypeScript with Vue 3"
 Cohesion: 0.13
@@ -2322,7 +2291,7 @@ Cohesion: 0.14
 Nodes (13): Brand Voice Framework, Character Spectrum, Emotion Spectrum, Language Spectrum, Step 1: Define Personality Traits, Step 2: Create Voice Chart, Step 3: Context Adaptation, Tone Spectrum (+5 more)
 
 ### Community 393 - ".opencode/skills/brand/scripts/extract-colors.cjs"
-Cohesion: 0.22
+Cohesion: 0.20
 Nodes (11): calculateCompliance(), colorDistance(), displayPalette(), extractHexColors(), findNearestBrandColor(), fs, generateImageMagickCommand(), hexToRgb() (+3 more)
 
 ### Community 394 - ".opencode/skills/brand/scripts/validate-asset.cjs"
@@ -2445,41 +2414,49 @@ Nodes (13): Async Programming in Rust, Async Traits (with async-trait), Backgrou
 Cohesion: 0.14
 Nodes (13): Appendix, Automated Scan Results, Dependency Vulnerabilities, Full Report Template, [HIGH] Weak Password Requirements, Immediate (This Sprint), Long-term, Recommendations (+5 more)
 
-### Community 424 - "Banner Design - Multi-Format Creative Banner System"
-Cohesion: 0.14
-Nodes (13): Art Direction Styles (Top 10), Banner Design - Multi-Format Creative Banner System, Banner Size Quick Reference, Design Rules, Prerequisites, Security, Step 1: Gather Requirements (AskUserQuestion), Step 2: Research & Art Direction (+5 more)
+### Community 424 - "14. Testing and Verification"
+Cohesion: 0.40
+Nodes (5): 14. Testing and Verification, Alembic examples, Django examples, SQL and PostgreSQL verification, Verification rules
 
-### Community 425 - "Messaging Framework"
-Cohesion: 0.14
-Nodes (13): Core Statements, Elevator Pitches, Framework Structure, Message Architecture, Message by Audience, Message Testing, Messaging Framework, Mission Statement (+5 more)
+### Community 425 - "2. Scientific Investigation Principles"
+Cohesion: 0.40
+Nodes (5): 2.1 Evidence over intuition, 2.2 Falsifiable hypotheses, 2.3 Minimal intervention, 2.4 Honest uncertainty, 2. Scientific Investigation Principles
 
-### Community 426 - "Brand Voice Framework"
-Cohesion: 0.14
-Nodes (13): Brand Voice Framework, Character Spectrum, Emotion Spectrum, Language Spectrum, Step 1: Define Personality Traits, Step 2: Create Voice Chart, Step 3: Context Adaptation, Tone Spectrum (+5 more)
+### Community 426 - "5. User Flows and State Machines"
+Cohesion: 0.40
+Nodes (5): 5. User Flows and State Machines, Asynchronous state handling, Standard state categories, State consistency, State-machine specification
 
-### Community 427 - "skills/skills/brand/scripts/extract-colors.cjs"
-Cohesion: 0.22
-Nodes (11): calculateCompliance(), colorDistance(), displayPalette(), extractHexColors(), findNearestBrandColor(), fs, generateImageMagickCommand(), hexToRgb() (+3 more)
+### Community 427 - "8. Forms and Input Design"
+Cohesion: 0.40
+Nodes (5): 8. Forms and Input Design, Accessibility, Input behavior, Submission behavior, Validation
 
-### Community 428 - "skills/skills/brand/scripts/validate-asset.cjs"
-Cohesion: 0.25
-Nodes (13): checkManifest(), formatBytes(), formatOutput(), fs, main(), parseFilename(), path, RULES (+5 more)
+### Community 428 - "15. File Ownership and Multi-Agent Coordination"
+Cohesion: 0.40
+Nodes (5): 15. File Ownership and Multi-Agent Coordination, Exclusive file ownership, Git discipline, Handoff, Shared infrastructure files
 
-### Community 429 - "Layout Patterns"
-Cohesion: 0.14
-Nodes (13): Card Styles, Component Variants, CSS Structures, Feature Grid (3 columns), Layout Decision Flow, Layout Patterns, Layout Selection by Use Case, Metric Styles (+5 more)
+### Community 429 - "6. Docker and Container Engineering"
+Cohesion: 0.40
+Nodes (5): 6. Docker and Container Engineering, Container command approval, Container lifecycle, Docker Compose standards, Dockerfile standards
 
-### Community 430 - "Tailwind Integration"
-Cohesion: 0.14
-Nodes (13): Animation Tokens, Base Layer, Button Example, Component Classes, CSS Variables Setup, Dark Mode Toggle, HSL Format Benefits, shadcn/ui Alignment (+5 more)
+### Community 430 - "12. Specification and Contract Management"
+Cohesion: 0.40
+Nodes (5): 12.1 Implementation-Ready Specification, 12.2 Contract Freeze, 12.3 Contract Changes, 12.4 Contract Versioning, 12. Specification and Contract Management
 
-### Community 431 - "Layout Patterns"
-Cohesion: 0.14
-Nodes (13): Card Styles, Component Variants, CSS Structures, Feature Grid (3 columns), Layout Decision Flow, Layout Patterns, Layout Selection by Use Case, Metric Styles (+5 more)
+### Community 431 - "16. Independent Audit and Review"
+Cohesion: 0.40
+Nodes (5): 16.1 Finding Severity, 16.2 Audit Requirements, 16.3 Finding Resolution, 16.4 Independent Review Principle, 16. Independent Audit and Review
 
-### Community 434 - "design-system copy/scripts/fetch-background.py"
-Cohesion: 0.16
-Nodes (9): generate_css_for_background(), get_background_image(), get_curated_images(), get_overlay_css(), get_pexels_search_url(), load_backgrounds_config(), load_brand_colors(), main() (+1 more)
+### Community 432 - "ShadcnInstaller"
+Cohesion: 0.05
+Nodes (3): main(), ShadcnInstaller, TestShadcnInstaller
+
+### Community 433 - "19. Context, Token, and Resource Efficiency"
+Cohesion: 0.40
+Nodes (5): 19.1 Context Discipline, 19.2 Delegation Efficiency, 19.3 Avoid Unnecessary Orchestration, 19.4 Critical-Path Optimization, 19. Context, Token, and Resource Efficiency
+
+### Community 434 - "csv"
+Cohesion: 0.05
+Nodes (19): BM25, detect_domain(), get_cip_brief(), _load_csv(), search(), search_all(), _search_csv(), generate_css_for_background() (+11 more)
 
 ### Community 435 - "Layout Patterns"
 Cohesion: 0.14
@@ -2496,6 +2473,10 @@ Nodes (13): Auto-Incrementing Primary Keys, Boolean Data Type, Data Type Mapping
 ### Community 438 - "TypeScript Pro"
 Cohesion: 0.14
 Nodes (13): Branded Types, Code Examples, Constraints, Core Workflow, Custom Utility Types, Discriminated Unions & Type Guards, Knowledge Reference, MUST DO (+5 more)
+
+### Community 439 - "7.2 Commands the verification subagent must run (exact, from the repo root)"
+Cohesion: 0.50
+Nodes (4): 7.1a Resolution notes (TD-docs-bugs-update-001), 7.2 Commands the verification subagent must run (exact, from the repo root), 7.3 Known untested behaviors / risks, 7. Test/verification status
 
 ### Community 440 - ".opencode/skills/design-system/scripts/fetch-background.py"
 Cohesion: 0.16
@@ -2621,9 +2602,9 @@ Nodes (12): Code Examples, Constraints, Core Workflow, generateMetadata for dyna
 Cohesion: 0.15
 Nodes (12): 1. Race Conditions, 2. Animation/Transitions, 3. Network Timing, 4. Test Isolation, Common Flaky Test Causes, Debugging & Flaky Tests, Debugging Output, Debugging Tools (+4 more)
 
-### Community 471 - "Playwright Expert"
-Cohesion: 0.15
-Nodes (12): Code Examples, Constraints, Core Workflow, Debugging Workflow for Flaky Tests, Knowledge Reference, MUST DO, MUST NOT DO, Output Templates (+4 more)
+### Community 471 - "12. OQ decisions (OQ-015, OQ-029, OQ-031)"
+Cohesion: 0.50
+Nodes (4): 12.1 OQ-015 — Email backend (recommended decision), 12.2 OQ-029 — Terms and Privacy (recommended decision), 12.3 OQ-031 — Session expiry and saved drafts (recommended decision), 12. OQ decisions (OQ-015, OQ-029, OQ-031)
 
 ### Community 472 - "PostgreSQL Extensions"
 Cohesion: 0.15
@@ -2653,21 +2634,29 @@ Nodes (12): Advanced Error Patterns, Best Practices, Custom Error Types, Error C
 Cohesion: 0.15
 Nodes (12): Batch Apex, Bulkified Trigger (Correct Pattern), Code Patterns, Constraints, Core Workflow, Lightning Web Component (Counter Example), MUST DO, MUST NOT DO (+4 more)
 
-### Community 479 - "skills/skills/brand/references/update.md"
-Cohesion: 0.15
-Nodes (12): Color Presets, Examples, Files Modified, Important, Overview, Skills Used, Step 1: Gather Brand Input, Step 2: Update Brand Guidelines (+4 more)
+### Community 479 - "2. Evidence and Repository Intelligence"
+Cohesion: 0.50
+Nodes (4): 2.1 Evidence requirements, 2.2 Discovery dependency, 2.3 Evidence classification, 2. Evidence and Repository Intelligence
 
-### Community 480 - "Logo Design Reference"
-Cohesion: 0.15
-Nodes (12): Available Styles, Color Psychology, Commands, Design Brief (Start Here), Detailed References, Generate Logo, Industry Defaults, Logo Design Reference (+4 more)
+### Community 480 - "3. Architecture Analysis Methodology"
+Cohesion: 0.50
+Nodes (4): 3.1 Proportional analysis, 3.2 Alternative evaluation, 3.3 Avoid overengineering, 3. Architecture Analysis Methodology
 
-### Community 481 - "Token Architecture"
-Cohesion: 0.15
-Nodes (12): Categories, Dark Mode, File Organization, Layer 1: Primitive Tokens, Layer 2: Semantic Tokens, Layer 3: Component Tokens, Layer Overview, Migration from Flat Tokens (+4 more)
+### Community 481 - "5. Security, Privacy, and Reliability by Design"
+Cohesion: 0.50
+Nodes (4): 5. Security, Privacy, and Reliability by Design, Privacy, Reliability, Security
 
-### Community 482 - "skills/skills/design-system/templates/design-tokens-starter.json"
-Cohesion: 0.15
-Nodes (12): component, $type, $value, dark, semantic, $schema, $type, $value (+4 more)
+### Community 482 - "6. Compatibility and Migration Strategy"
+Cohesion: 0.50
+Nodes (4): 6.1 API compatibility, 6.2 Database migration strategy, 6.3 Rollback compatibility, 6. Compatibility and Migration Strategy
+
+### Community 483 - "7. Phased Implementation Planning"
+Cohesion: 0.50
+Nodes (4): 7.1 Ownership rules, 7.2 Parallel implementation planning, 7.3 Implementation scope, 7. Phased Implementation Planning
+
+### Community 484 - "4. Database Design Principles"
+Cohesion: 0.50
+Nodes (4): 4.1 Relational modeling, 4.2 Data types, 4.3 Constraints and integrity, 4. Database Design Principles
 
 ### Community 485 - "Cloud Native - Spring Cloud"
 Cohesion: 0.15
@@ -2693,17 +2682,25 @@ Nodes (12): Actor for Thread Safety, async/await — Correct vs. Incorrect, Code
 Cohesion: 0.15
 Nodes (12): Code Examples, Constraints, Core Workflow, Error Recovery, Minimal Module Structure, MUST DO, MUST NOT DO, Output Format (+4 more)
 
+### Community 491 - "6. ORM-Specific Standards"
+Cohesion: 0.50
+Nodes (4): 6.1 Django ORM, 6.2 SQLAlchemy, 6.3 SQLModel, 6. ORM-Specific Standards
+
 ### Community 493 - "Vue Expert (JavaScript)"
 Cohesion: 0.15
 Nodes (12): Code Patterns, Component with JSDoc-typed props and emits, Composable with @typedef, @param, and @returns, Constraints, Core Workflow, Knowledge Reference, MUST DO, MUST NOT DO (+4 more)
 
-### Community 494 - "primitive"
-Cohesion: 0.18
-Nodes (19): $type, $value, $type, $value, 500, 600, blue, green (+11 more)
+### Community 494 - "7. Django Migration Management"
+Cohesion: 0.50
+Nodes (4): 7. Django Migration Management, Migration generation, Migration inspection, Migration integrity
 
-### Community 496 - "Property-Based Checks (judge the property, not the pattern)"
-Cohesion: 0.17
-Nodes (11): Authentication & crypto, Authorization & privacy, Financial integrity & concurrency, Injection & input handling, Migrations, queries, errors, Output Contract, Payments (Razorpay only, per approved product decision), Property-Based Checks (judge the property, not the pattern) (+3 more)
+### Community 495 - "5. Test and Debugging Discipline"
+Cohesion: 0.50
+Nodes (4): 5. Test and Debugging Discipline, Debugging techniques, Test execution, Test integrity
+
+### Community 496 - "Staff Security & Production Readiness Reviewer"
+Cohesion: 0.05
+Nodes (43): 10. Reliability and Production Readiness, 11. Testing Adequacy, 12. Severity Classification, 13. Audit Workflow, 14. Audit Boundaries, 15. Standard Output Contract, 16. Acceptance Rules, 17. Operating Philosophy (+35 more)
 
 ### Community 497 - "Angular Routing"
 Cohesion: 0.17
@@ -2853,17 +2850,17 @@ Nodes (11): API Development, API Documentation with RSwag, API-Only Rails Applic
 Cohesion: 0.17
 Nodes (11): Content Security Policy, CSRF Prevention, Double Submit Cookie, HTTP Headers, Input Sanitization, Output Encoding, Quick Reference, SameSite Cookies (+3 more)
 
-### Community 534 - "Primitive Tokens"
-Cohesion: 0.17
-Nodes (11): Border Radius, Color Scales, Gray Scale, Motion / Duration, Primary Colors (Blue), Primitive Tokens, Shadows, Spacing Scale (+3 more)
+### Community 534 - "11. Security and Reliability"
+Cohesion: 0.50
+Nodes (4): 11. Security and Reliability, Backups and recovery, Reliability, Security
 
-### Community 535 - "skills/skills/design-system/scripts/validate-tokens.cjs"
-Cohesion: 0.24
-Nodes (11): extensions, formatReport(), fs, getFiles(), main(), parseArgs(), path, patterns (+3 more)
+### Community 535 - "7. CI/CD Engineering"
+Cohesion: 0.50
+Nodes (4): 7. CI/CD Engineering, CI/CD principles, Deployment safety, Pipeline structure
 
-### Community 536 - "card"
-Cohesion: 0.20
-Nodes (12): $type, $value, bg, bg, padding, shadow, card, bg (+4 more)
+### Community 536 - "9. Environment and Configuration Management"
+Cohesion: 0.50
+Nodes (4): 9. Environment and Configuration Management, Configuration standards, Environment templates, Secret management
 
 ### Community 537 - "Spec Miner"
 Cohesion: 0.17
@@ -3073,21 +3070,21 @@ Nodes (10): Command Injection, IDOR (Insecure Direct Object Reference), Insecure
 Cohesion: 0.18
 Nodes (10): Constraints, Core Workflow, Example Finding Entry, Knowledge Reference, MUST DO, MUST NOT DO, Output Templates, Reference Guide (+2 more)
 
-### Community 589 - "Core Visual Elements"
-Cohesion: 0.18
-Nodes (10): Color Palette, Colors, Core Visual Elements, Logo, Logo, Quick Checks, Typography, Typography (+2 more)
+### Community 589 - "1. Identity and Mission"
+Cohesion: 0.50
+Nodes (4): 1.1 Authority and Responsibility, 1.2 Non-Implementation Boundary, 1. Identity and Mission, Core operating principle
 
-### Community 590 - "skills/skills/brand/scripts/inject-brand-context.cjs"
-Cohesion: 0.31
-Nodes (10): extractColorsFromTable(), extractCoreAttributes(), extractHexColors(), extractImageStyle(), extractTypography(), extractVoice(), fs, generatePromptAddition() (+2 more)
+### Community 591 - "2. Task Contract Enforcement"
+Cohesion: 0.67
+Nodes (3): 2. Task Contract Enforcement, Contract validation, Scope enforcement
 
-### Community 591 - "CIP Design Style Guide"
-Cohesion: 0.18
-Nodes (10): Bold Dynamic, CIP Design Style Guide, Classic Traditional, Color Psychology, Corporate Minimal, Fresh Modern, Luxury Premium, Modern Tech (+2 more)
+### Community 592 - "5. PostgreSQL and SQL Engineering"
+Cohesion: 0.67
+Nodes (3): 5. PostgreSQL and SQL Engineering, PostgreSQL considerations, SQL safety
 
-### Community 592 - "skills/skills/design-system/scripts/embed-tokens.cjs"
-Cohesion: 0.18
-Nodes (8): args, fs, minimal, MINIMAL_TOKENS, path, projectRoot, tokensPath, wrapStyle
+### Community 593 - "9. Indexing and Query Optimization"
+Cohesion: 0.67
+Nodes (3): 9. Indexing and Query Optimization, Index design, Query analysis
 
 ### Community 594 - "Analysis Phases"
 Cohesion: 0.18
@@ -3133,13 +3130,17 @@ Nodes (10): Advanced Types, Conditional Types, Generic Constraints, Higher-Kinde
 Cohesion: 0.18
 Nodes (10): Builder Pattern, Decorator Pattern, Factory Pattern, Quick Reference, Repository Pattern, Result/Either Pattern, Singleton Pattern, State Machine Pattern (+2 more)
 
+### Community 605 - "1. Role and Mission"
+Cohesion: 0.67
+Nodes (3): 1. Role and Mission, Core responsibilities, Operating boundaries
+
 ### Community 606 - "WebSocket Patterns Reference"
 Cohesion: 0.18
 Nodes (10): Acknowledgments, Backpressure Handling, Broadcasting Patterns, Message Queue Pattern, Namespaces (Logical Separation), Presence System, Pub/Sub Pattern, Rooms and Namespaces (+2 more)
 
-### Community 607 - "skills/skills/ui-ux-pro-max/scripts/tests/test_design_system_mode.py"
-Cohesion: 0.11
-Nodes (3): TestAntiPatternGating, TestLuminance, TestModeResolution
+### Community 607 - "7. Repository and File Safety"
+Cohesion: 0.67
+Nodes (3): 7. Repository and File Safety, Allowed investigation, Prohibited actions
 
 ### Community 608 - "Standalone Components & Signals"
 Cohesion: 0.20
@@ -3305,33 +3306,37 @@ Nodes (9): CI/CD Integration, GitHub Actions, GitLab CI, Go, JavaScript/TypeScri
 Cohesion: 0.20
 Nodes (9): CI/CD Integration, Common Secret Patterns, Gitleaks, Manual Grep Patterns, Pre-commit Hook, Quick Reference, Remediation Steps, Secret Scanning (+1 more)
 
-### Community 649 - "Brand"
-Cohesion: 0.20
-Nodes (9): Brand, Brand Sync Workflow, Quick Start, References, Routing, Scripts, Subcommands, Templates (+1 more)
+### Community 649 - "11. Design-System Compliance"
+Cohesion: 0.67
+Nodes (3): 11. Design-System Compliance, Compliance rules, Existing visual references
 
-### Community 650 - "Slide Strategies"
-Cohesion: 0.20
-Nodes (9): Common Structures, Duarte Sparkline Pattern, Matching Strategy to Context, Product Demo (6 slides), Sales Pitch (9 slides), Search Commands, Slide Strategies, Strategy Selection (+1 more)
+### Community 650 - "1. Role and Mission"
+Cohesion: 0.67
+Nodes (3): 1. Role and Mission, Core responsibilities, Operating boundaries
 
-### Community 651 - "Component Tokens"
-Cohesion: 0.20
-Nodes (9): Alert Tokens, Badge Tokens, Button Tokens, Card Tokens, Component Tokens, Dialog/Modal Tokens, Input Tokens, Table Tokens (+1 more)
+### Community 651 - "2. Specification-First Engineering"
+Cohesion: 0.67
+Nodes (3): 2. Specification-First Engineering, Evidence sources, Requirement classification
 
-### Community 652 - "skills/skills/design-system/scripts/generate-tokens.cjs"
-Cohesion: 0.36
-Nodes (9): flattenTokens(), fs, generateCSS(), generateTailwind(), main(), parseArgs(), path, resolveReference() (+1 more)
+### Community 652 - "4. API and Data Contract Discipline"
+Cohesion: 0.67
+Nodes (3): 4. API and Data Contract Discipline, API dependency rules, Missing contract behavior
 
-### Community 653 - "button"
-Cohesion: 0.20
-Nodes (10): fg, font-size, hover-bg, button, $type, $value, $type, $value (+2 more)
+### Community 653 - "2. Task Contract Enforcement"
+Cohesion: 0.67
+Nodes (3): 2. Task Contract Enforcement, No contract, no edit, Scope discipline
 
-### Community 654 - "duration"
-Cohesion: 0.20
-Nodes (10): fast, normal, slow, $type, $value, $type, $value, duration (+2 more)
+### Community 654 - "3. Repository Inspection and Existing Changes"
+Cohesion: 0.67
+Nodes (3): 3. Repository Inspection and Existing Changes, Existing-change protection, Repository discovery
 
-### Community 655 - "Slide Strategies"
-Cohesion: 0.20
-Nodes (9): Common Structures, Duarte Sparkline Pattern, Matching Strategy to Context, Product Demo (6 slides), Sales Pitch (9 slides), Search Commands, Slide Strategies, Strategy Selection (+1 more)
+### Community 655 - "8. Cloud Infrastructure and Infrastructure as Code"
+Cohesion: 0.67
+Nodes (3): 8. Cloud Infrastructure and Infrastructure as Code, IaC execution boundaries, IaC standards
+
+### Community 656 - "3. Master Execution Lifecycle"
+Cohesion: 0.67
+Nodes (3): 3.1 Execution Principles, 3.2 Three-Dimensional Execution Model, 3. Master Execution Lifecycle
 
 ### Community 657 - "Slide Strategies"
 Cohesion: 0.20
@@ -3408,6 +3413,14 @@ Nodes (8): Binary Search, Debugging Strategies, Delta Debugging, Git Bisect, Min
 ### Community 676 - "Debugging Wizard"
 Cohesion: 0.22
 Nodes (8): Common Debugging Commands, Constraints, Core Workflow, Debugging Wizard, MUST DO, MUST NOT DO, Output Templates, Reference Guide
+
+### Community 678 - "design copy/scripts/logo/core.py"
+Cohesion: 0.12
+Nodes (6): BM25, detect_domain(), _load_csv(), search(), search_all(), _search_csv()
+
+### Community 680 - "design/scripts/logo/core.py"
+Cohesion: 0.13
+Nodes (6): BM25, detect_domain(), _load_csv(), search(), search_all(), _search_csv()
 
 ### Community 683 - "Authentication"
 Cohesion: 0.22
@@ -3489,10 +3502,6 @@ Nodes (8): Command Injection Prevention, File Upload Validation, Input Validatio
 Cohesion: 0.22
 Nodes (8): A01: Injection Prevention, A02: Broken Authentication, A03: Sensitive Data Exposure, A05: Broken Access Control, A07: XSS Prevention, OWASP Top 10 Prevention, OWASP Top 10 Quick Reference, Quick Reference
 
-### Community 703 - "skills/skills/brand/scripts/sync-brand-to-tokens.cjs"
-Cohesion: 0.33
-Nodes (8): adjustBrightness(), { execFileSync }, extractColorsFromMarkdown(), fs, generateColorScale(), main(), path, updateDesignTokens()
-
 ### Community 710 - "Analysis Process"
 Cohesion: 0.22
 Nodes (8): Analysis Process, Quick Reference, Step 1: Project Structure, Step 2: Data Models, Step 3: Business Logic, Step 4: Authentication & Security, Step 5: External Integrations, Step 6: Configuration
@@ -3513,6 +3522,10 @@ Nodes (8): Best Practices Checklist, Code Organization, Cost Optimization, DRY P
 Cohesion: 0.22
 Nodes (8): AWS Provider, Azure Provider (azurerm), Best Practices, GCP Provider, Helm Provider, Kubernetes Provider, Provider Version Constraints, Terraform Provider Configuration
 
+### Community 716 - "main"
+Cohesion: 0.14
+Nodes (3): main(), _strip_to_object(), TestGeneratedConfigIsValidJs
+
 ### Community 718 - "Component Architecture"
 Cohesion: 0.22
 Nodes (8): Component Architecture, Dynamic Components, Emits, Props, Provide / Inject, Quick Reference, Slots, v-model
@@ -3521,13 +3534,13 @@ Nodes (8): Component Architecture, Dynamic Components, Emits, Props, Provide / I
 Cohesion: 0.25
 Nodes (8): command, container_name, image, networks, ports, restart, volumes, redis
 
-### Community 720 - "Principal Systems Architect — Twodots"
-Cohesion: 0.25
-Nodes (7): Analysis Depth (proportional), Evidence Rule, Output Contract, Principal Systems Architect — Twodots, RFC Output (mandatory sections), Role, Twodots Invariants (design-time)
+### Community 720 - "Principal Systems Architect"
+Cohesion: 0.22
+Nodes (8): 10. Approval and Decision Boundaries, 12. Final Response Format, 13. Hard Rules, 14. Engineering Philosophy, 1. Role and Responsibilities, 8. Architecture Decision Records, Operating boundaries, Principal Systems Architect
 
-### Community 721 - "Implementation Agent (@coder) — Twodots"
-Cohesion: 0.20
-Nodes (9): Hard Rules, Implementation Agent (@coder) — Twodots, Output Contract, Ownership, Provenance, Role, Skills, Twodots Invariants (when you touch this area) (+1 more)
+### Community 721 - "General Implementation Specialist"
+Cohesion: 0.04
+Nodes (47): 10. Implementation Workflow, 11. Testing and Verification, 12. Git and Change Management, 13. Failure and Blocker Handling, 14. Scope and Approval Restrictions, 15. Skills and Documentation, 16. Completion and Handoff, 17. Mandatory Hard Rules (+39 more)
 
 ### Community 722 - "Architecture Patterns"
 Cohesion: 0.25
@@ -3613,10 +3626,6 @@ Nodes (7): Authentication Setup, CI Configuration, Configuration, Environment Va
 Cohesion: 0.25
 Nodes (7): Basic Page Object, Component Page Objects, Custom Fixtures, Page Object Model, Quick Reference, Using Fixtures, Using Page Objects in Tests
 
-### Community 743 - "Selectors & Locators"
-Cohesion: 0.25
-Nodes (7): Filtering Locators, Handling Multiple Elements, Quick Reference, Role-Based Selectors, Selector Priority (Best to Worst), Selectors & Locators, Test IDs
-
 ### Community 744 - "React 19 Features"
 Cohesion: 0.25
 Nodes (7): Quick Reference, React 19 Features, ref as Prop (No forwardRef), use() Hook, useActionState, useFormStatus, useOptimistic
@@ -3645,10 +3654,6 @@ Nodes (7): AsyncStorage, MMKV (Faster Alternative), Quick Reference, Storage & H
 Cohesion: 0.25
 Nodes (7): Cookie Security, CORS Configuration, Helmet (Express), Manual Headers, Quick Reference, Rate Limiting, Security Headers
 
-### Community 751 - ".opencode/skills/design/scripts/cip/generate.py"
-Cohesion: 0.19
-Nodes (7): build_cip_prompt(), check_logo_required(), generate_cip_set(), generate_with_nano_banana(), load_env(), load_logo_image(), main()
-
 ### Community 752 - "Automation and Toil Reduction"
 Cohesion: 0.25
 Nodes (7): Automation and Toil Reduction, Automation Testing, Capacity Planning Automation, Runbook Automation, Self-Healing Systems, Toil Definition, Toil Reduction Metrics
@@ -3673,25 +3678,25 @@ Nodes (7): Authentication Tests, Authorization Tests, Input Validation Tests, Qu
 Cohesion: 0.25
 Nodes (7): Async with Cancellation, Basic Composable Structure, Composables Patterns, Lifecycle Hooks, Quick Reference, Ref vs Reactive, Shared State (Singleton)
 
-### Community 758 - "storage.py"
-Cohesion: 0.17
-Nodes (5): Command, generate_presigned_download_url(), generate_presigned_upload_url(), get_s3_client(), PresignedUpload
+### Community 758 - "EmployeeProfile"
+Cohesion: 0.03
+Nodes (75): Command, generate_presigned_upload_url(), get_s3_client(), PresignedUpload, Education, Meta, EmployeeProfile, CategorySource (+67 more)
 
 ### Community 759 - "healthcheck"
 Cohesion: 0.57
 Nodes (7): interval, retries, test, timeout, healthcheck, healthcheck, healthcheck
 
-### Community 760 - "Staff Product & Interface Engineer — Twodots"
-Cohesion: 0.29
-Nodes (6): Non-negotiables, Output Contract, Role, Spec Contents (every deliverable), Staff Product & Interface Engineer — Twodots, Twodots Flows
+### Community 760 - "Staff Product & Interface Engineer"
+Cohesion: 0.12
+Nodes (15): 13. Edge-Case Analysis, 14. Design Decisions and Unresolved Questions, 16. Specification Quality Checklist, 17. Required Output Contract, 18. Mandatory Hard Rules, 19. Engineering Philosophy, 3. Product and Interaction Analysis, 6. Permission and Authorization States (+7 more)
 
-### Community 761 - "Fast Codebase Intelligence — Twodots"
-Cohesion: 0.29
-Nodes (6): Capabilities, Fast Codebase Intelligence — Twodots, Output Contract, Query Protocol, Return Quality, Role
+### Community 761 - "Fast Codebase Intelligence"
+Cohesion: 0.07
+Nodes (27): 1. Role and Mission, 2. Return Quality and Evidence Standards, 3.1 Repository Structure Mapping, 3.2 Symbol Tracing, 3.3 Dependency Mapping, 3.4 Data Model and Schema Inspection, 3.5 API and Interface Contract Extraction, 3.6 Configuration and Integration Discovery (+19 more)
 
-### Community 762 - "QA & Test Engineer — Twodots"
-Cohesion: 0.29
-Nodes (6): Coverage Stance, Output Contract, QA & Test Engineer — Twodots, Role: test-and-report (never test-and-fix), Test Obligations, Verification Commands (exact; report only executed results)
+### Community 762 - "QA & Test Engineer"
+Cohesion: 0.07
+Nodes (29): 10. Standard Output Contract, 11. Completion Criteria, 12. Operating Philosophy, 1. Role and Mission, 2. Ownership and Scope, 3.1 Deterministic tests, 3.2 Test behavior, not implementation details, 3.3 Meaningful assertions (+21 more)
 
 ### Community 763 - "Chaos Experiment Design"
 Cohesion: 0.29
@@ -3753,18 +3758,6 @@ Nodes (6): Context Propagation, Manual Spans, Node.js Setup, OpenTelemetry Traci
 Cohesion: 0.29
 Nodes (6): Account Lockout, Auth Middleware, Authentication, JWT Implementation, Password Hashing, Quick Reference
 
-### Community 778 - "Slides Reference"
-Cohesion: 0.29
-Nodes (6): Key Features, Knowledge Base, Slides Reference, Usage, When to Use, Workflow
-
-### Community 779 - "HTML Slide Template"
-Cohesion: 0.29
-Nodes (6): Animation Classes, Background Images, Base Structure, Chart.js Integration, CSS Variables Reference, HTML Slide Template
-
-### Community 780 - "HTML Slide Template"
-Cohesion: 0.29
-Nodes (6): Animation Classes, Background Images, Base Structure, Chart.js Integration, CSS Variables Reference, HTML Slide Template
-
 ### Community 782 - "HTML Slide Template"
 Cohesion: 0.29
 Nodes (6): Animation Classes, Background Images, Base Structure, Chart.js Integration, CSS Variables Reference, HTML Slide Template
@@ -3781,13 +3774,9 @@ Nodes (6): Jest/Vitest Pattern, Mocking Patterns, pytest Pattern, Quick Referenc
 Cohesion: 0.29
 Nodes (6): Constraints, Core Workflow, Output Templates, Quick-Start Example, Reference Guide, Test Master
 
-### Community 786 - "design copy/scripts/cip/core.py"
-Cohesion: 0.20
-Nodes (6): detect_domain(), get_cip_brief(), _load_csv(), search(), search_all(), _search_csv()
-
-### Community 787 - "Scientific Root-Cause Analyst — Twodots"
-Cohesion: 0.33
-Nodes (5): Methodology (mandatory order), Output Contract, Role, Scientific Root-Cause Analyst — Twodots, Twodots Patterns (check, don't assume)
+### Community 787 - "Scientific Root-Cause Analyst"
+Cohesion: 0.18
+Nodes (10): 11. Failure and Blocker Handling, 12. Required Output Contract, 13. Mandatory Hard Rules, 14. Engineering Philosophy, 6. Performance and Reliability Investigations, 8. Framework-Agnostic Verification, 9. Evidence and Confidence Standards, Confidence reporting (+2 more)
 
 ### Community 788 - "ADR Template"
 Cohesion: 0.33
@@ -3817,21 +3806,9 @@ Nodes (5): Backend Error Handling, Error Handling Patterns, Error Response Forma
 Cohesion: 0.33
 Nodes (5): Controller with Swagger, Controllers & Routing, Global Prefix & Versioning, Nested Routes, Quick Reference
 
-### Community 795 - "Slides"
-Cohesion: 0.33
-Nodes (5): References (Knowledge Base), Routing, Slides, Subcommands, When to Use
-
-### Community 796 - "split_values"
-Cohesion: 0.47
-Nodes (3): split_values(), style_identities(), TestStyleIdentityContract
-
 ### Community 797 - "Slides"
 Cohesion: 0.33
 Nodes (5): References (Knowledge Base), Routing, Slides, Subcommands, When to Use
-
-### Community 798 - "split_values"
-Cohesion: 0.47
-Nodes (3): split_values(), style_identities(), TestStyleIdentityContract
 
 ### Community 799 - "Coverage Reports"
 Cohesion: 0.40
@@ -3864,18 +3841,6 @@ Nodes (5): radius, radius, radius, $type, $value
 ### Community 806 - "Specification Template"
 Cohesion: 0.40
 Nodes (4): Full Template, Required Sections Checklist, Save Location, Specification Template
-
-### Community 807 - "ProfilePriceResolveSerializer"
-Cohesion: 0.23
-Nodes (4): ProfilePriceResolveQuerySerializer, ProfilePriceResolveSerializer, Meta, PriceResolveView
-
-### Community 808 - "AdminPlatformSettings.tsx"
-Cohesion: 0.22
-Nodes (10): getPlatformSettings(), patchPlatformSettings(), PlatformRevision, PlatformSettings, PlatformSettingsPatch, save(), bytesToMbDisplay(), FieldErrs (+2 more)
-
-### Community 809 - "input"
-Cohesion: 0.29
-Nodes (8): padding-x, input, $type, $value, focus-ring, padding-x, $type, $value
 
 ### Community 810 - "Specification Template"
 Cohesion: 0.40
@@ -3913,17 +3878,9 @@ Nodes (4): $type, $value, 800, 800
 Cohesion: 0.67
 Nodes (4): padding-y, padding-y, $type, $value
 
-### Community 820 - "skills/skills/ui-ux-pro-max/scripts/reasoning_contract.py"
-Cohesion: 0.32
-Nodes (4): apply_decision_rules(), _object_without_duplicates(), parse_decision_rules(), _validate_action()
-
-### Community 821 - "Backend Implementation Agent — Twodots"
-Cohesion: 0.22
-Nodes (8): Backend Implementation Agent — Twodots, Must Not Do, Output Contract, Ownership, Preconditions / Hard Rules, Role, Skills, Verification
-
-### Community 822 - "padding-y"
-Cohesion: 0.67
-Nodes (4): padding-y, padding-y, $type, $value
+### Community 821 - "Backend Implementation Specialist"
+Cohesion: 0.04
+Nodes (48): 10. Security and Privacy, 11. File Ownership and Multi-Agent Coordination, 12. Testing and Verification, 13. Implementation Quality Standards, 14. Failure and Blocker Handling, 15. Scope and Approval Restrictions, 16. Skills and Documentation, 17. Completion and Handoff (+40 more)
 
 ### Community 823 - "destructive"
 Cohesion: 0.67
@@ -3981,113 +3938,49 @@ Nodes (3): secondary-foreground, $type, $value
 Cohesion: 0.67
 Nodes (3): white, $type, $value
 
-### Community 837 - "Database Implementation Agent — Twodots"
-Cohesion: 0.22
-Nodes (8): Database Implementation Agent — Twodots, Must Not Do, Output Contract, Ownership, Preconditions / Hard Rules, Role, Skills, Verification
+### Community 837 - "Database Engineering Specialist"
+Cohesion: 0.13
+Nodes (14): 10. Transactions and Concurrency, 11. Data Migration and Preservation, 12. Database Security, 15. Migration Execution and Approval Boundaries, 16. Failure and Blocker Handling, 17. Skills and Documentation, 18. Scope and Approval Restrictions, 19. Completion and Handoff (+6 more)
 
-### Community 838 - "DevOps Implementation Agent — Twodots"
-Cohesion: 0.22
-Nodes (8): DevOps Implementation Agent — Twodots, Must Not Do, Output Contract, Ownership, Preconditions / Hard Rules, Role, Skills, Verification
+### Community 838 - "DevOps and Infrastructure Implementation Specialist"
+Cohesion: 0.12
+Nodes (15): 10. Networking, Reverse Proxies, and Web Servers, 12. Observability and Operational Readiness, 16. Failure and Blocker Handling, 17. Skills and Documentation, 18. Implementation Workflow, 19. Completion and Handoff Contract, 1. Role and Mission, 20. Mandatory Hard Rules (+7 more)
 
-### Community 839 - "Frontend Implementation Agent — Twodots"
-Cohesion: 0.22
-Nodes (8): Frontend Implementation Agent — Twodots, Must Not Do, Output Contract, Ownership, Preconditions / Hard Rules, Role, Skills, Verification
+### Community 839 - "Frontend Engineering Specialist"
+Cohesion: 0.07
+Nodes (28): 10. Skills and Documentation, 11. Blockers and Scope Changes, 12. Implementation Completion Report, 13. Mandatory Hard Rules, 14. Operating Philosophy, 1. Role and Mission, 2. Task Contract and Scope, 3. Repository Discovery (+20 more)
 
-### Community 840 - "Integration Implementation Agent — Twodots"
-Cohesion: 0.22
-Nodes (8): Integration Implementation Agent — Twodots, Must Not Do, Output Contract, Ownership, Preconditions / Hard Rules, Role, Skills, Verification
-
-### Community 841 - ".opencode/skills/ui-ux-pro-max/scripts/reasoning_contract.py"
-Cohesion: 0.32
-Nodes (4): apply_decision_rules(), _object_without_duplicates(), parse_decision_rules(), _validate_action()
+### Community 840 - "Integration Engineering Specialist"
+Cohesion: 0.07
+Nodes (29): 10. Integration Testing and Verification, 11. File Ownership and Change Management, 12. Skills and Documentation, 13. Blockers and Scope Changes, 14. Implementation Completion Report, 15. Mandatory Hard Rules, 16. Operating Philosophy, 1. Role and Mission (+21 more)
 
 ### Community 842 - "11. Phase 1 readiness decisions (G1)"
 Cohesion: 0.33
 Nodes (6): 11.1 OQ-022 — Candidate preview API (recommended decision), 11.2 OQ-023 — Vercel rewrite, sessions, CSRF and ALB, 11.3 Permission catalogue, 11.4 E-code error contract mapping, 11.5 Design-system token ownership, 11. Phase 1 readiness decisions (G1)
 
-### Community 843 - "Runbook & consistency (2026-12-23)"
-Cohesion: 0.40
-Nodes (5): Container/deployment (self-migrating), Development loop (uses docker Postgres), Gotchas, Runbook & consistency (2026-12-23), What talks to what
-
-### Community 951 - "$type"
-Cohesion: 0.60
-Nodes (5): $type, $value, 700, 700, 700
-
-### Community 952 - "$type"
-Cohesion: 0.60
-Nodes (5): $type, $value, border, border, border
-
-### Community 958 - "radius"
-Cohesion: 0.60
-Nodes (5): radius, radius, radius, $type, $value
-
-### Community 959 - "50"
-Cohesion: 0.67
-Nodes (4): $type, $value, 50, 50
-
-### Community 960 - "800"
-Cohesion: 0.67
-Nodes (4): $type, $value, 800, 800
-
 ### Community 962 - "fixture"
 Cohesion: 0.50
 Nodes (3): api(), superadmin(), superadmin_client()
 
-### Community 963 - "_group_manager_client"
-Cohesion: 0.50
-Nodes (3): _group_manager_client(), test_permission_group_subset_denied_for_non_superadmin(), test_permission_group_update_subset_denied_and_perms_unchanged()
-
-### Community 964 - "_prod_csrf_settings"
-Cohesion: 0.50
-Nodes (4): _prod_csrf_settings(), test_prod_csrf_trusted_origins_explicit_value_wins_over_cors(), test_prod_csrf_trusted_origins_fall_back_to_cors_when_empty(), test_prod_csrf_trusted_origins_fall_back_to_cors_when_unset()
-
-### Community 965 - "destructive"
-Cohesion: 0.67
-Nodes (3): destructive, $type, $value
-
-### Community 966 - "destructive-foreground"
-Cohesion: 0.67
-Nodes (3): destructive-foreground, $type, $value
-
-### Community 967 - "muted"
-Cohesion: 0.67
-Nodes (3): muted, $type, $value
-
-### Community 968 - "primary-foreground"
-Cohesion: 0.67
-Nodes (3): primary-foreground, $type, $value
-
-### Community 969 - "ring"
-Cohesion: 0.67
-Nodes (3): ring, $type, $value
-
-### Community 970 - "secondary-foreground"
-Cohesion: 0.67
-Nodes (3): secondary-foreground, $type, $value
-
-### Community 971 - "white"
-Cohesion: 0.67
-Nodes (3): white, $type, $value
-
 ## Knowledge Gaps
-- **32 isolated node(s):** `Oxc`, `React Compiler`, `SWC`, `Type-Aware Lint Rules`, `Main Module Entry (/src/main.tsx)` (+27 more)
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 9824 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
-- **183 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **33 isolated node(s):** `AWS_DEFAULT_REGION`, `Oxc`, `React Compiler`, `SWC`, `Type-Aware Lint Rules` (+28 more)
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 9197 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+- **73 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `Twodots — Engineering Context` connect `Twodots — Engineering Context` to `11. Phase 1 readiness decisions (G1)`, `test_phase0.py`, `Category`?**
-  _High betweenness centrality (0.008) - this node is a cross-community bridge._
-- **What connects `Oxc`, `React Compiler`, `SWC` to the rest of the system?**
-  _32 weakly-connected nodes found - possible documentation gaps or missing edges._
+- **Why does `Twodots — Engineering Context` connect `HasNamedPermission` to `11. Phase 1 readiness decisions (G1)`, `Category`, `payments/views.py`, `12. OQ decisions (OQ-015, OQ-029, OQ-031)`?**
+  _High betweenness centrality (0.009) - this node is a cross-community bridge._
+- **Are the 10 inferred relationships involving `record_audit()` (e.g. with `3. Findings summary table` and `6.1 BUG-030 — Engineering/architecture docs describe unimplemented auth and contain internal contradictions`) actually correct?**
+  _`record_audit()` has 10 INFERRED edges - model-reasoned connections that need verification._
+- **What connects `AWS_DEFAULT_REGION`, `Oxc`, `React Compiler` to the rest of the system?**
+  _33 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `Client Package Dependencies` be split into smaller, more focused modules?**
-  _Cohesion score 0.059800664451827246 - nodes in this community are weakly interconnected._
-- **Why does `15. Frontend` connect `Twodots — Engineering Context` to `App.tsx`?**
-  _High betweenness centrality (0.007) - this node is a cross-community bridge._
-- **Should `django_db` be split into smaller, more focused modules?**
-  _Cohesion score 0.05021173623714459 - nodes in this community are weakly interconnected._
-- **Why does `App()` connect `App.tsx` to `Twodots — Engineering Context`, `auth.tsx`, `Alert`, `api.ts`, `AdminUserDetail.tsx`, `feedback.tsx`?**
-  _High betweenness centrality (0.007) - this node is a cross-community bridge._
-- **Should `Twodots — Engineering Context` be split into smaller, more focused modules?**
-  _Cohesion score 0.07671957671957672 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.06090808416389812 - nodes in this community are weakly interconnected._
+- **Why does `App()` connect `App.tsx` to `HasNamedPermission`, `auth.tsx`, `api.ts`, `AdminUserDetail.tsx`, `AdminActivityLogs.tsx`, `api`, `feedback.tsx`?**
+  _High betweenness centrality (0.009) - this node is a cross-community bridge._
+- **Are the 58 inferred relationships involving `AuditLog` (e.g. with `7.2 Commands the verification subagent must run (exact, from the repo root)` and `GAP-005 — AuditLog append-only is documented but not DB-enforced`) actually correct?**
+  _`AuditLog` has 58 INFERRED edges - model-reasoned connections that need verification._
+- **Should `employees/views.py` be split into smaller, more focused modules?**
+  _Cohesion score 0.02337441563960901 - nodes in this community are weakly interconnected._

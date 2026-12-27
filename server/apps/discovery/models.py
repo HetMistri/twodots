@@ -1,0 +1,131 @@
+from django.conf import settings
+from django.db import models
+
+from apps.core.models import TimeStampedModel
+
+
+class Cart(TimeStampedModel):
+    """One cart per employer (BR-CART-001)."""
+
+    employer = models.OneToOneField(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="cart",
+        limit_choices_to={"role": "employer"},
+    )
+
+    class Meta:
+        db_table = "discovery_cart"
+
+    def __str__(self):
+        return f"Cart for employer {self.employer_id}"
+
+
+class CartItem(TimeStampedModel):
+    """An item in an employer's cart. No duplicate candidate per cart (BR-CART-003)."""
+
+    cart = models.ForeignKey(
+        Cart,
+        on_delete=models.PROTECT,
+        related_name="items",
+    )
+    employee = models.ForeignKey(
+        "employees.EmployeeProfile",
+        on_delete=models.PROTECT,
+    )
+    profile_price = models.ForeignKey(
+        "pricing.ProfilePrice",
+        on_delete=models.PROTECT,
+        null=True,
+    )
+    unit_price_paise = models.PositiveBigIntegerField()
+    currency = models.CharField(max_length=3, default="INR")
+
+    class Meta:
+        db_table = "discovery_cartitem"
+        constraints = [
+            models.UniqueConstraint(
+                fields=["cart", "employee"],
+                name="discovery_cartitem_cart_employee_uniq",
+            ),
+        ]
+
+    def __str__(self):
+        return f"CartItem cart={self.cart_id} employee={self.employee_id}"
+
+
+class PurchaseEntitlement(TimeStampedModel):
+    """Lifetime purchase entitlement for one employer-employee pair (OBR-021)."""
+
+    employer = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        related_name="purchases",
+        limit_choices_to={"role": "employer"},
+    )
+    employee = models.ForeignKey(
+        "employees.EmployeeProfile",
+        on_delete=models.PROTECT,
+        related_name="entitlements",
+    )
+    order_item = models.OneToOneField(
+        "payments.OrderItem",
+        on_delete=models.PROTECT,
+    )
+    order = models.ForeignKey(
+        "employees.Order",
+        on_delete=models.PROTECT,
+    )
+    payment = models.ForeignKey(
+        "payments.Payment",
+        on_delete=models.PROTECT,
+    )
+    price_paise = models.PositiveBigIntegerField()
+    status = models.CharField(max_length=20, default="active")
+
+    class Meta:
+        db_table = "discovery_purchaseentitlement"
+        constraints = [
+            models.UniqueConstraint(
+                fields=["employer", "employee"],
+                name="discovery_purchaseentitlement_employer_employee_uniq",
+            ),
+            models.UniqueConstraint(
+                fields=["order_item"],
+                name="discovery_purchaseentitlement_order_item_uniq",
+            ),
+        ]
+
+    def __str__(self):
+        return f"Entitlement employer={self.employer_id} employee={self.employee_id}"
+
+
+class CVDownload(TimeStampedModel):
+    """A CV download recorded against a verified entitlement."""
+
+    employer = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        related_name="cv_downloads",
+        limit_choices_to={"role": "employer"},
+    )
+    employee = models.ForeignKey(
+        "employees.EmployeeProfile",
+        on_delete=models.PROTECT,
+        related_name="cv_downloads",
+    )
+    cv = models.ForeignKey(
+        "employees.EmployeeCV",
+        on_delete=models.PROTECT,
+    )
+    entitlement = models.ForeignKey(
+        PurchaseEntitlement,
+        on_delete=models.PROTECT,
+    )
+    cv_version = models.PositiveIntegerField()
+
+    class Meta:
+        db_table = "discovery_cvdownload"
+
+    def __str__(self):
+        return f"CVDownload cv={self.cv_id} version={self.cv_version} employer={self.employer_id}"

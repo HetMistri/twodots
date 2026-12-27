@@ -1,27 +1,37 @@
 """Employee profile API views."""
 
+import hashlib
+import json
 import logging
 import uuid
 
+import razorpay
+from django.conf import settings
 from django.core.cache import cache
-from django.db import transaction
+from django.db import IntegrityError, transaction
 from django.utils import timezone
 from rest_framework import status
 from rest_framework.response import Response
 
 from apps.catalog.models import Skill, Subcategory
 from apps.core.audit import record_audit
-from apps.core.exceptions import NotFoundError, ValidationError
+from apps.core.exceptions import ConflictError, NotFoundError, ValidationError
 from apps.core.models import PlatformSetting
-from apps.core.permissions import IsEmployee
+from apps.core.permissions import IsEmployee, IsEmployer
 from apps.core.storage import generate_presigned_upload_url
 from apps.core.views import TwodotsAPIView
+from apps.discovery.services import (
+    get_cart,
+    has_entitlement,
+    resolve_cart_price_snapshot,
+)
 from apps.employees.models import (
     Education,
     EmployeeCV,
     EmployeeProfile,
     EmployeeSkill,
     Experience,
+    Order,
 )
 from apps.employees.serializers import (
     CVExtractionSerializer,
@@ -31,14 +41,43 @@ from apps.employees.serializers import (
     EmployeeDashboardSerializer,
     EmployeeProfileSerializer,
     ExperienceSerializer,
+    OrderCheckoutSerializer,
     ProfileConfirmSerializer,
     VisibilitySerializer,
 )
 from apps.employees.services import recompute_completion, validate_uploaded_object
+from apps.employers.models import EmployerProfile
+from apps.payments.serializers import OrderDetailSerializer
+from apps.payments.services import create_order_items
+from apps.pricing.services import PriceUnavailable
 
 logger = logging.getLogger("twodots.employees.views")
 
 INTENT_TTL = 3600
+
+
+def _create_razorpay_order(amount_paise, idempotency_key):
+    """Create a Razorpay order server-side (amount in integer paise, INR).
+
+    Kept as a separate function so tests can monkeypatch
+    ``apps.employees.views._create_razorpay_order`` instead of calling the
+    real Razorpay API.
+    """
+    client = razorpay.Client(
+        auth=(settings.RAZORPAY_KEY_ID, settings.RAZORPAY_KEY_SECRET)
+    )
+    return client.order.create(
+        {
+            "amount": int(amount_paise),
+            "currency": "INR",
+            "receipt": idempotency_key,
+            "notes": {
+                "idempotency_key": idempotency_key,
+                "source": "twodots_checkout",
+            },
+        }
+    )
+
 
 _EXTENSION_MIME_TYPES = {
     "pdf": "application/pdf",
@@ -720,3 +759,126 @@ class VisibilityView(TwodotsAPIView):
             metadata={"visibility": profile.visibility},
         )
         return Response({"visibility": profile.visibility})
+
+
+class OrderCheckoutView(TwodotsAPIView):
+    """Idempotent Razorpay order creation for an employer cart.
+
+    POST /api/v1/employees/me/orders/checkout
+    Body: {"idempotency_key": str}
+
+    Items are read from the employer's cart (not the request body). Prices
+    are revalidated and already-purchased profiles are rejected with 409.
+
+    Returns the existing order (HTTP 200) when the idempotency key was
+    already used -- idempotent replay returns the same result instead of
+    creating a duplicate. Otherwise creates exactly one Razorpay order plus
+    one Order row (HTTP 201).
+
+    Idempotency is enforced by the unique, indexed ``idempotency_key`` on
+    ``Order``, with ``select_for_update`` on the employer profile row to
+    serialize concurrent checkout attempts for the same employer. Monetary
+    values are integer paise (INR only).
+    """
+
+    permission_classes = [IsEmployer]
+
+    def post(self, request):
+        ser = OrderCheckoutSerializer(data=request.data)
+        ser.is_valid(raise_exception=True)
+        data = ser.validated_data
+        idempotency_key = data["idempotency_key"]
+
+        if len(idempotency_key) > 40:
+            raise ValidationError("idempotency_key must be 40 characters or fewer.")
+
+        employer = request.user
+
+        # Read cart items from the employer's cart (items come from the cart,
+        # not the request body).
+        cart = get_cart(employer=employer)
+        if cart is None:
+            raise ConflictError("cart_empty", code="cart_empty")
+        cart_items = list(cart.items.all())
+        if not cart_items:
+            raise ConflictError("cart_empty", code="cart_empty")
+
+        # Revalidate each cart item's current price and check entitlements.
+        resolved_items = []
+        total_paise = 0
+        for cart_item in cart_items:
+            try:
+                current_price = resolve_cart_price_snapshot(cart_item=cart_item)
+            except PriceUnavailable:
+                raise ConflictError("price_unavailable", code="price_unavailable")
+            if current_price.price_paise != cart_item.unit_price_paise:
+                raise ConflictError("price_changed", code="price_changed")
+            resolved_items.append(
+                {
+                    "employee_id": cart_item.employee_id,
+                    "unit_price_paise": cart_item.unit_price_paise,
+                    "currency": cart_item.currency,
+                }
+            )
+            total_paise += cart_item.unit_price_paise
+
+            if has_entitlement(employer=employer, employee=cart_item.employee):
+                raise ConflictError("already_purchased", code="already_purchased")
+
+        cart_contents_hash = hashlib.sha256(
+            json.dumps(resolved_items, sort_keys=True).encode()
+        ).hexdigest()
+
+        with transaction.atomic():
+            # Serialize concurrent checkout attempts for the same employer so
+            # the check-then-create cannot interleave. The unique constraint
+            # on idempotency_key backstops any remaining race.
+            employer_profile = (
+                EmployerProfile.objects.select_for_update()
+                .filter(user=employer)
+                .first()
+            )
+            if employer_profile is None:
+                raise NotFoundError("Employer profile not found.")
+
+            existing = Order.objects.filter(
+                idempotency_key=idempotency_key, employer=employer
+            ).first()
+            if existing is not None:
+                # Idempotent replay: return the existing order (200).
+                return Response(
+                    OrderDetailSerializer(existing).data,
+                    status=status.HTTP_200_OK,
+                )
+
+            # Create the Razorpay order server-side (amount in integer paise).
+            razorpay_order = _create_razorpay_order(total_paise, idempotency_key)
+
+            try:
+                order = Order.objects.create(
+                    employer=employer,
+                    idempotency_key=idempotency_key,
+                    cart_contents_hash=cart_contents_hash,
+                    total_paise=total_paise,
+                    currency="INR",
+                    status=Order.Status.CREATED,
+                    razorpay_order_id=razorpay_order["id"],
+                )
+            except IntegrityError:
+                # Duplicate idempotency key created by a concurrent request.
+                # Re-fetch within the savepoint rollback and return existing.
+                existing = Order.objects.filter(
+                    idempotency_key=idempotency_key, employer=employer
+                ).first()
+                if existing is not None:
+                    return Response(
+                        OrderDetailSerializer(existing).data,
+                        status=status.HTTP_200_OK,
+                    )
+                raise
+
+            create_order_items(order=order, cart_items=cart_items)
+
+        return Response(
+            OrderDetailSerializer(order).data, status=status.HTTP_201_CREATED
+        )

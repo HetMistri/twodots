@@ -2,317 +2,343 @@
 
 **Document:** `docs/BUSINESS_RULES.md`  
 **Project:** Twodots Recruitment & Talent Discovery Platform  
-**Status:** Approved baseline with pay-as-you-go/Razorpay and ML-assisted CV workflow amendments (2026-12-14)
+**Status:** Reconciled approved baseline — direct employer registration, pay-as-you-go Razorpay checkout, employee-confirmed ML-assisted CV workflow  
+**Baseline date:** 2026-12-27  
+**Authority:** Product/business behavior; implementation details remain governed by `docs/ARCHITECTURE.md` and unresolved decisions by `docs/OPEN_QUESTIONS.md`.
 
 ---
 
-## 1. Purpose
+## 1. Purpose and authority
 
-This document defines the business rules governing Twodots.
+This document defines the approved business behavior of Twodots: employee and employer accounts, candidate profiles, CV processing, category assignment, profile pricing, discovery, carts, orders, Razorpay payments, purchased access, CV downloads, administration, support, and account lifecycle.
 
-It establishes how direct employer registration, employee categorization, profile pricing, candidate discovery, cart and checkout, Razorpay payments, purchased access, CV downloads, permissions, and administrative operations must behave.
+These rules are implementation requirements, not a description of what the current code already does. A rule being documented does not prove that it has been implemented or tested.
 
-These rules are authoritative for implementation once approved.
+If a requirement, prototype, API, or implementation conflicts with an approved rule, stop and record the conflict. Do not silently choose one interpretation. Resolve the conflict with the product owner and update the relevant documentation before implementation.
 
-If an implementation requirement conflicts with an approved business rule, the conflict must be identified and resolved before implementation.
+### 1.1 Source-of-truth hierarchy
+
+Use the following hierarchy when documents disagree:
+
+1. Explicit, most recent product-owner decisions recorded in the project decision log.
+2. This document for approved business behavior.
+3. `docs/ARCHITECTURE.md` for technical architecture and enforcement mechanisms.
+4. `docs/OPEN_QUESTIONS.md` for unresolved decisions, dependencies, and gates.
+5. SRS, prototypes, wireframes, and older documents as supporting context only where they do not conflict with the above.
+
+A prototype is not approval to introduce a business rule. An implementation detail must not be promoted into a business decision without approval.
+
+### 1.2 Status language
+
+- **Approved:** settled product behavior; implementation must follow it.
+- **Open:** decision is not settled; do not invent behavior.
+- **Superseded:** historical direction that must not be implemented.
+- **Technical control:** implementation safeguard required to enforce an approved rule; it does not create a new commercial policy.
 
 ---
 
-## 2. General Rules
+## 2. General platform rules
 
-### BR-GEN-001: Role-Based Access
+### BR-GEN-001: Roles
 
-The platform has four primary roles:
+Twodots has four primary user roles:
 
 - Employee
 - Employer
 - Subadmin
 - Superadmin
 
-Each role must have access only to its permitted functionality.
+A user must be assigned the appropriate role and must receive only the functionality permitted to that role. Role names do not replace object-level authorization or granular permissions.
 
-### BR-GEN-002: Backend Authorization
+### BR-GEN-002: Backend authorization
 
-All important access restrictions must be enforced by the backend.
+All access restrictions must be enforced by backend APIs and services. Hiding a button, route, menu item, or field in the frontend is not authorization.
 
-Hiding a button, page, or menu item in the frontend does not constitute authorization.
+Every request involving a user-owned or commercially protected object must authorize the authenticated actor against that specific object. Knowing or guessing an object ID, order number, payment ID, file key, or URL must not grant access.
 
-### BR-GEN-003: Administrative Auditability
+### BR-GEN-003: Administrative auditability
 
-Important administrative, payment, purchase, access, and permission-changing actions must be recorded in audit logs.
+Important administrative, account, pricing, payment, purchase, entitlement, file-access, support, and permission-changing actions must be auditable. Audit records must identify the actor or system process, action, target, timestamp, and relevant outcome without copying unnecessary sensitive data.
 
-### BR-GEN-004: Data Integrity
+### BR-GEN-004: Data integrity
 
-The platform must preserve the correctness of:
+The platform must preserve the integrity and traceability of:
 
-- Employer account status.
-- Employee category/subcategory assignment and the employee's final confirmation.
-- ML extraction/categorisation metadata, including model version and confidence, without logging full CV contents.
-- Profile price configuration and versions.
-- Cart ownership and contents.
-- Order and order-item snapshots.
-- Razorpay payment state.
-- Purchase entitlements.
-- CV download history.
-- Support tickets and refund/cancellation decisions.
-- Administrative activity.
+- Account identity, role, verification, and active/ban state.
+- Employee profile data and employee-confirmed category/subcategory.
+- CV versions and ML extraction/categorisation metadata.
+- Category, subcategory, skill, and profile-price configuration.
+- Cart ownership and cart contents.
+- Immutable order and order-item snapshots.
+- Razorpay order, payment, refund, and webhook references.
+- Purchase entitlements and their employer-candidate relationship.
+- CV access/download history.
+- Support tickets and financial decisions.
+- Permission assignments and administrative audit history.
 
-### BR-GEN-005: Configurable Commercial Values
+### BR-GEN-005: Configurable commercial values
 
-Commercial values must be configurable through the administrative system.
+Commercial values that are intended to change operationally—especially profile prices and supported upload limits—must be configurable through authorized administrative controls. They must not be hardcoded in frontend code or duplicated as independent sources of truth in backend business logic.
 
-They must not be hardcoded into frontend or backend business logic.
+Configuration changes must be validated, permission-checked, and audited. Configuration must not retroactively rewrite completed orders or historical payment records.
 
-### BR-GEN-006: Superseded Commercial Model
+### BR-GEN-006: Superseded commercial model
 
-The platform must not implement a token wallet, token ledger, subscription package, manual QR payment, payment-screenshot verification, or administrator payment-approval workflow.
+The current product must not implement any of the following legacy flows:
 
-These were part of an earlier model and are recorded only as superseded history in `docs/OPEN_QUESTIONS.md`.
+- Token wallet or token ledger.
+- Subscription packages or token bundles.
+- Manual QR/UPI payment as a purchase path.
+- Payment screenshot submission or verification.
+- Employer registration pending payment or administrator payment approval.
 
-### BR-GEN-007: All Payments Through Razorpay
+These concepts are superseded history only. They must not be reintroduced from old prototypes, documents, or code without a new explicit product decision.
 
-All payments on Twodots are made through Razorpay.
+### BR-GEN-007: Razorpay as the only payment provider
 
-No alternative payment path may grant an order, payment, or purchase entitlement.
+All employer purchases are paid through the approved Razorpay Checkout integration. No client-side flag, manual database edit, alternate payment method, or administrative shortcut may create a paid order or purchase entitlement outside the verified payment process.
+
+### BR-GEN-008: Monetary representation
+
+All monetary values used for pricing, orders, and Razorpay requests must be represented as integer paise in backend calculations and persisted financial snapshots. Currency for the current product is `INR`. Floating-point arithmetic must not be used for money.
+
+### BR-GEN-009: No implicit business behavior
+
+When a business rule is unresolved, the system must fail safely or defer the affected operation. Developers and agents must not infer a refund policy, visibility option, price fallback, model confidence threshold, or other commercial behavior from convenience or a prototype.
 
 ---
 
-## 3. Employee Rules
+## 3. Employee rules
 
-### BR-EMP-001: Employee Registration
+### BR-EMP-001: Employee registration
 
-Employees must be able to register for an account and access the employee dashboard after successful registration.
+An employee may create an account using the approved registration flow. The account remains inactive/unverified until the required email OTP verification succeeds. After successful verification, the employee can sign in and use the employee dashboard, subject to ordinary account controls.
 
-### BR-EMP-002: Profile Management
+Successful registration alone must not bypass email verification.
 
-Employees can create and update their professional profiles.
+### BR-EMP-002: Profile management
 
-The profile may contain:
+Employees can create and update their own professional profiles. Supported fields may include:
 
-- Full name.
-- Email.
-- Phone number.
-- Location.
+- Full name and professional headline.
+- Email and phone number.
+- City, region, and country.
 - Skills.
 - Education.
-- Experience.
-- Jobs/job titles.
+- Work experience and job titles.
 - Expected salary.
 - Professional summary.
-- Other approved profile fields.
+- Job-seeking status and approved visibility preferences.
+- Other fields explicitly approved in the SRS/product decisions.
 
-### BR-EMP-003: CV Upload
+Employees may update only their own profile. Protected contact fields and CV data must not become visible to employers merely because the employee profile is complete or searchable.
 
-Employees can upload CVs in PDF or DOCX format.
+### BR-EMP-003: CV upload
 
-The system must validate the uploaded file's type and size.
+Employees may upload CVs in PDF or DOCX format. The backend must validate the actual file content, allowed format, size, and structural safety. A filename extension or browser-provided MIME type alone is insufficient validation.
 
-### BR-EMP-004: ML-Assisted CV Extraction and Categorisation
+CVs must be stored privately. Uploading a CV does not itself confirm extracted information or a suggested category.
 
-An approved ML model scans the uploaded CV, extracts supported profile information, and suggests a category/subcategory from the active categories configured by Superadmin or permitted Subadmins.
+### BR-EMP-004: ML-assisted extraction and categorisation
 
-ML output is advisory. Extracted fields and the suggested category must be shown to the employee for review and must not be auto-applied as final profile data.
+An approved ML model processes an uploaded CV to extract supported profile information and suggest a category/subcategory from the active administrator-configured catalogue.
 
-The employee may manually correct extracted details and may change the suggested category within the active administrator-configured category list.
+ML output is advisory. The system must present extracted fields and the suggested category to the employee for review. It must not silently apply model output as final profile data.
 
-The employee must give final confirmation. Only confirmed details and the confirmed category become effective for the profile and for price resolution.
+The employee may correct extracted fields and change the suggested category/subcategory, provided the selected values belong to the active permitted catalogue. The employee must explicitly confirm the final values.
 
-The selected pre-trained model and self-hosted approach are recorded in OQ-025. Confidence behavior and detailed override UX remain pending OQ-028 and must not be invented. The backend must record the model/version and confidence metadata needed to explain the suggestion without logging full CV contents. Resume data must not be sent to an unapproved external service or used for training without explicit approval.
+Only employee-confirmed profile fields and category/subcategory may be used as authoritative profile data, candidate discovery filters, or inputs to profile-price resolution. An unconfirmed ML suggestion must never determine a purchase price.
 
-### BR-EMP-005: Job Preferences
+The system must retain the minimum useful provenance needed to explain the suggestion, including model identifier/version, processing status, and confidence metadata where available. Do not log full CV contents or send CV data to an unapproved external service. CV data must not be used for model training without explicit approval.
 
-Employees can configure their job-seeking status:
+The selected model and self-hosted approach are tracked in `docs/OPEN_QUESTIONS.md` (OQ-025). Confidence thresholds, confidence presentation, and detailed override UX remain open under OQ-028. Do not invent a confidence threshold or automatic rejection behavior.
+
+### BR-EMP-005: Job-seeking status
+
+Employees may configure their job-seeking status using the approved values:
 
 - Looking for opportunities.
 - Open to better opportunities.
 - Not looking for opportunities.
 
-### BR-EMP-006: Profile Visibility
+The status may be used as a discovery filter only according to the approved product behavior. It does not override profile visibility or protected-data rules.
 
-Employees can configure their profile visibility using the options supported by the platform.
+### BR-EMP-006: Profile visibility
 
-Only profiles eligible for discovery should appear in employer search results.
+Employees may configure profile visibility using the options approved in the SRS and the current product decision. Only profiles eligible for employer discovery may appear in ordinary employer search results.
 
-Exact visibility options follow the SRS until changed by explicit product decision (OBR-018). The prototype (`employee-visibility-preferences.html`) illustrates job-status/availability choices and correctly presents contact/CV protection as a platform invariant, not a toggle (BR-EMP-007, OQ-003); its exact option labels are illustrative pending OQ-003/OBR-018 confirmation.
+The exact option set and labels must not be expanded based solely on a prototype. OBR-018 and OQ-003 remain the references for any unresolved detail. Job-seeking status and profile visibility are related but distinct concepts; do not treat one as a substitute for the other.
 
-### BR-EMP-007: Candidate Information Protection
+### BR-EMP-007: Candidate information protection
 
-Employee CVs and protected contact information must not be exposed to employers without a valid purchase entitlement for that employer–candidate pair.
+CVs, contact information, and any other designated protected candidate fields must not be exposed to an employer unless that employer has a valid purchase entitlement for the specific candidate.
 
-This is a platform invariant. It is not an employee-controlled toggle (OQ-003).
+This is a platform-wide invariant, not an employee-controlled visibility toggle. Employee visibility preferences control discoverability, not whether the platform's purchase authorization can be bypassed.
 
----
+### BR-EMP-008: CV replacement
 
-## 4. Employer Account Rules
+An employee may replace their current CV. Under the approved OBR-009 behavior, an employer with a valid entitlement sees/downloads the employee's latest current CV. Prior versions must remain retained according to the approved retention policy, and each download record must identify the exact CV version served.
 
-### BR-ER-001: Direct Registration
-
-An employer creates an account directly by providing the required account and company/contact information.
-
-A successful registration creates an active employer `User` and `EmployerProfile`.
-
-### BR-ER-002: No Approval Step
-
-Employer account creation must not require:
-
-- A pending registration state.
-- Payment before account use.
-- A QR code payment.
-- A payment screenshot.
-- A company-document verification step.
-- Administrator approval.
-
-Normal account controls such as banning (`is_active`) remain valid after creation.
-
-### BR-ER-003: Employer Profile
-
-The employer profile stores company/contact details used in the employer dashboard and order history.
-
-Employer-owned records must be scoped to the authenticated employer on the backend; an employer must never be able to act on another employer's cart, order, payment, or purchase.
-
-### BR-ER-004: Immediate Employer Capabilities
-
-After account creation, an employer can search candidates, view previews, manage a cart, and check out.
-
-Protected candidate data remains unavailable until BR-PAY and BR-ACC conditions are satisfied.
+The entitlement grants access to the candidate profile; it does not mean every historical CV version is automatically exposed.
 
 ---
 
-## 5. Category and Profile Pricing Rules
+## 4. Employer account rules
 
-### BR-CAT-001: Category Management
+### BR-ER-001: Direct employer registration
 
-Superadmin can create and manage categories, subcategories, and skills.
+An employer creates an account directly by providing the required account and company/contact information. Registration does not require a subscription purchase, QR payment, payment screenshot, company-document review, or administrator approval.
 
-Subadmin access must be permission-controlled.
+The account must complete the required email OTP verification before it becomes active for sign-in. A successful OTP verification creates/enables the usable employer account and its `EmployerProfile`, subject to the implementation's transaction boundaries.
 
-### BR-CAT-002: Category Determination
+### BR-ER-002: No employer approval or payment gate
 
-The approved ML model suggests an employee category/subcategory from the uploaded CV and extracted information.
+Employer onboarding must not include:
 
-The suggestion must be selected from the active categories and subcategories configured by Superadmin or permitted Subadmins. Examples from the product owner are IT, Software Developer, CA, and Law, with subcategories such as WordPress.
+- A pending-payment registration state.
+- Payment before account activation.
+- QR-code or manual UPI payment.
+- Payment screenshot submission.
+- Company-document verification as a prerequisite to ordinary account activation.
+- Subadmin or Superadmin approval before account use.
 
-The employee may change the suggested category within that active administrator-configured list and must confirm the final category. Only the confirmed category is effective for discovery filters and price resolution; an unconfirmed model suggestion must not be used.
+Normal account controls, including suspension/ban and reactivation by authorized staff, remain valid after account creation.
 
-The selected pre-trained model and self-hosted approach are recorded in OQ-025. Confidence behavior and detailed override UX remain pending OQ-028 and must not be invented.
+### BR-ER-003: Employer profile and ownership
 
-### BR-CAT-003: Profile Price Source
+The employer profile stores the company/contact information needed for the employer dashboard and order history.
 
-Each candidate profile's price is derived from its employee-confirmed, active category/subcategory.
+All employer-owned records—including carts, orders, idempotency records, payments, entitlements, tickets, and downloads—must be scoped to the authenticated employer. A request must never be authorized merely because the caller knows another employer's identifier.
 
-The backend is the only authority that resolves the applicable price. The frontend may display a backend-provided price but must not choose or compute the final price.
+### BR-ER-004: Immediate employer capabilities
 
-### BR-CAT-004: Configuration Authority
+After email verification and account activation, an employer may search eligible candidates, view permitted previews, manage a cart, and initiate checkout.
 
-Superadmin may create, update, activate, and deactivate profile prices.
+Protected candidate information remains unavailable until the purchase entitlement requirements in Sections 8–10 are satisfied.
 
-Subadmins may do so only when granted the relevant permission.
+### BR-ER-005: Employer account status
 
-Separate permissions may be used for category management and price management.
-
-### BR-CAT-005: Price Versioning
-
-Profile price changes must be versioned and effective only for future carts and orders.
-
-A completed order must retain the price and price version that applied when the order was created.
-
-### BR-CAT-006: Unpriced Profiles
-
-If an employee has no confirmed, active category or no applicable active price, the profile must not be offered for purchase.
-
-The backend must return a clear "price unavailable" state; it must not fall back to a hardcoded default price.
-
-### BR-CAT-007: Price Authority and Precedence
-
-Superadmin and permitted Subadmins (`manage_profile_prices`) set profile prices.
-
-Prices are configured by category/subcategory. The most specific active price wins: a subcategory price overrides a category-level fallback price. If neither applies, the profile is not purchasable (BR-CAT-006).
-
-Profile-specific manual overrides are not part of the current product.
+A banned, inactive, or otherwise blocked employer must not initiate purchases or access protected candidate information. Existing financial and audit records must remain available to authorized staff for legitimate operational and legal purposes.
 
 ---
 
-## 6. Cart Rules
+## 5. Category and profile pricing rules
 
-### BR-CART-001: Cart Ownership
+### BR-CAT-001: Category catalogue management
 
-Each employer has one active cart.
+Superadmin can create and manage categories, subcategories, and skills. Subadmin access is permission-controlled. Catalogue records referenced by employee profiles, prices, or historical orders must be deactivated rather than destructively deleted where deletion would break historical integrity.
 
-Only the owning employer can view or modify their cart. The client must never supply an employer ID for cart operations.
+### BR-CAT-002: Category determination
 
-### BR-CART-002: Eligible Profiles Only
+The approved ML model suggests a category/subcategory from the active administrator-configured catalogue. The employee may select a different active category/subcategory and must confirm the final choice.
 
-Only eligible, discoverable employee profiles with a resolvable active price may be added to the cart.
+Only the employee-confirmed, active category/subcategory is authoritative for candidate discovery and profile-price resolution. Model output is not a substitute for employee confirmation.
 
-Hidden, ineligible, or unpriced profiles must be rejected by the backend.
+### BR-CAT-003: Profile price source
 
-### BR-CART-003: Duplicate Items
+A candidate's purchase price is resolved from the employee-confirmed category/subcategory and the active price configuration. The backend is the sole authority for price resolution. The frontend may display the returned price but must not calculate or select the final price.
 
-An employer must not hold the same candidate profile in the cart more than once.
+### BR-CAT-004: Price configuration authority
 
-Adding an existing item is idempotent and returns the existing cart item.
+Superadmin may create, update, activate, and deactivate profile prices. A Subadmin may perform these actions only when granted the relevant permission, such as `manage_profile_prices`.
 
-### BR-CART-004: Backend Price Resolution
+Category-management and price-management permissions must be separable.
 
-When a profile is added, the backend records:
+### BR-CAT-005: Price versioning and history
 
-- Candidate profile.
-- Applicable category/subcategory.
-- Applicable profile price version.
-- Unit price in integer paise.
+Price changes must create an auditable new effective configuration/version. A price change applies prospectively; it must not rewrite a completed order, payment, or order-item snapshot.
 
-### BR-CART-005: Price Change Handling
+The price version and amount used by a cart item/order item must be identifiable after later configuration changes.
 
-At checkout, the backend must revalidate each cart item against the current approved price.
+### BR-CAT-006: Unpriced profiles
 
-If a price changed after the item was added, checkout must return a price-change response requiring explicit employer confirmation before a new order is created. The employer must never be silently charged a different amount.
+If a candidate has no confirmed active category/subcategory or no applicable active price, the profile is not purchasable. The backend must return a clear unavailable state. It must not use a hardcoded fallback price or infer a price from a neighbouring category.
 
-### BR-CART-006: No Protected Data in Cart
+### BR-CAT-007: Price precedence
 
-Cart endpoints expose only the information needed to identify the candidate preview and price.
+Prices are configured at category and/or subcategory level. The most specific applicable active price wins: a subcategory price overrides the category-level fallback. If neither applies, the profile is not purchasable under BR-CAT-006.
 
-Cart and cart-item responses must not include protected contact information, CV files, or CV object keys.
+Profile-specific manual price overrides are not part of the current product.
 
-### BR-CART-007: Already-Purchased Profiles
+### BR-CAT-008: Price-change confirmation
 
-If a profile is already covered by a purchase entitlement, checkout must not charge again.
+If a cart item's price or applicable price version changes before checkout, the backend must not silently charge the new amount. It must return a price-change result and require explicit employer confirmation before creating a payable order for the changed total.
 
-Already-purchased profiles must be excluded or rejected as already owned, not repriced or repurchased.
+The confirmation must be bound to the employer's current cart state and the exact revised price snapshot. If the cart changes again, the previous confirmation is no longer valid.
 
 ---
 
-## 7. Order Rules
+## 6. Cart rules
 
-### BR-ORD-001: Order Creation
+### BR-CART-001: Cart ownership
 
-Checkout creates an immutable order from the employer's cart.
+Each employer has one active cart. Only the authenticated owning employer may read or modify it. The client must not supply an employer ID as the authority for cart ownership; the backend derives ownership from the authenticated principal.
 
-The order must capture:
+### BR-CART-002: Eligible profiles only
 
-- Employer.
-- Order number.
+Only discoverable, eligible employee profiles with a confirmed category and resolvable active price may be added to a cart. Hidden, ineligible, unconfirmed, or unpriced profiles must be rejected by the backend.
+
+### BR-CART-003: Duplicate cart items
+
+An employer must not have the same candidate more than once in the active cart. Adding an existing candidate is idempotent and returns the existing cart item rather than creating a duplicate.
+
+### BR-CART-004: Cart price snapshot
+
+When an item is added, the backend records the candidate reference, applicable category/subcategory, price configuration/version, and unit price in integer paise. The cart is not an immutable financial record; checkout must revalidate it under BR-CART-005 and BR-CAT-008.
+
+### BR-CART-005: Checkout revalidation
+
+At checkout, the backend must revalidate every cart item for:
+
+- Cart ownership and current employer status.
+- Candidate eligibility and discoverability.
+- Confirmed category/subcategory.
+- Current applicable price and price version.
+- Existing purchase entitlement for the employer-candidate pair.
+- Duplicate or otherwise invalid cart items.
+
+If any item is no longer eligible or already purchased, checkout must not charge for it. If a price changed, use the explicit confirmation flow in BR-CAT-008. The backend must not silently omit items or change the total without returning a clear result to the employer.
+
+### BR-CART-006: No protected data in cart responses
+
+Cart and cart-item APIs may expose only the candidate preview fields and pricing information needed for cart review. They must not include protected contact information, CV content, private file URLs, or storage object keys.
+
+### BR-CART-007: Already-purchased candidates
+
+If the employer already has a valid entitlement for a candidate, that candidate must be marked as purchased and must not be added for another charge. The backend must reject attempts to repurchase the same employer-candidate pair.
+
+### BR-CART-008: Cart-to-order consistency
+
+Order creation must use a single consistent snapshot of the validated cart. The order total must equal the sum of its immutable order-item amounts. The cart must not be partially converted into an order in a way that loses items or creates a mismatch between displayed and charged totals.
+
+---
+
+## 7. Order rules
+
+### BR-ORD-001: Order creation
+
+Checkout creates an order from the employer's validated cart. The order records at minimum:
+
+- Owning employer.
+- Unique order number/reference.
 - Order status.
-- Cart/price snapshot.
+- Currency (`INR`).
 - Total amount in integer paise.
-- Currency `INR`.
-- Razorpay order reference, once created.
+- Immutable item/price snapshot.
+- Razorpay order reference once created.
 - Creation and update timestamps.
 
-### BR-ORD-002: Order Items
+The order is a financial record. It must not be rebuilt from the employer's current cart after creation.
 
-Each order item must capture:
+### BR-ORD-002: Order-item snapshot
 
-- Candidate profile.
-- Category/subcategory used for pricing.
-- Price version.
-- Unit price in paise.
-- Protected-data access reference, if created later.
+Each order item records the candidate, category/subcategory used for pricing, price version, unit price in paise, and any necessary references to the eventual entitlement. The order item must remain historically accurate if the candidate later changes category, the price changes, or the CV is replaced.
 
-Order items must not be edited after order creation.
+Order items must not be edited after order creation. Corrections must use an explicit, auditable correction/refund process rather than rewriting the original snapshot.
 
-### BR-ORD-003: Order States
+### BR-ORD-003: Order states
 
-Orders must support at least:
+The order lifecycle must support, at minimum, the following business states:
 
 - `pending_payment`
 - `paid`
@@ -320,157 +346,152 @@ Orders must support at least:
 - `cancelled`
 - `refunded`
 
-State transitions must be one-way and permission/service controlled.
+Transitions must be validated by backend services and must not be writable directly by the client. Payment state and order state are related but distinct records; do not collapse them into one ambiguous status field.
 
-### BR-ORD-004: Historical Integrity
+The exact treatment of partial refunds, multiple payment attempts, and refund state mapping remains subject to the unresolved refund/payment decisions in `docs/OPEN_QUESTIONS.md`.
 
-Changing a category, subcategory, or price must not alter any existing order or order item.
+### BR-ORD-004: Historical integrity
 
-### BR-ORD-005: Idempotent Checkout
+Changes to a candidate, category, subcategory, price, employer profile, or current CV must not mutate historical order and order-item snapshots.
 
-Repeated checkout requests using the same idempotency key must return the same order instead of creating duplicate orders or Razorpay orders.
+### BR-ORD-005: Idempotent checkout
 
----
+Checkout must support an idempotency key so that retries caused by network failures, double-clicks, or client timeouts do not create duplicate orders or Razorpay orders.
 
-## 8. Razorpay Payment Rules
+The idempotency scope must include the authenticated employer and the relevant operation/endpoint. Lookup, replay, and response retrieval must always be scoped to that same employer. A key supplied by one employer must never retrieve, reveal, or mutate another employer's order. The client-provided key is not an authorization credential.
 
-### BR-PAY-001: Razorpay Only
+The same employer retrying the same logical checkout with the same key must receive the original result while the key remains valid under the documented idempotency policy. Reusing a key for a different payload must be rejected rather than silently replaying an unrelated result.
 
-All payments are made through Razorpay Checkout.
+### BR-ORD-006: Concurrent checkout protection
 
-The backend creates a Razorpay order using the immutable order amount in integer paise and currency `INR`.
+Concurrent checkout attempts for the same employer/cart must not create duplicate payable orders or duplicate purchase records. Enforce this with database constraints and transaction/locking strategy, not only frontend button disabling.
 
-### BR-PAY-002: Client Cannot Confirm Payment
+### BR-ORD-007: Order visibility
 
-A client-reported success status, payment ID, or browser redirect is not sufficient to mark an order paid or grant access.
-
-### BR-PAY-003: Checkout Signature Verification
-
-The backend must verify the Razorpay Checkout response using Razorpay's signature-verification helper before accepting the payment result.
-
-### BR-PAY-004: Webhook Verification
-
-The backend must verify webhook signatures against the raw request body and the configured webhook secret.
-
-Parsed or re-serialized JSON must not be used for signature verification.
-
-### BR-PAY-005: Duplicate Event Safety
-
-Razorpay payment IDs, order IDs, and webhook event IDs must be stored and used to make payment handling idempotent.
-
-Duplicate callbacks or repeated webhook deliveries must not create duplicate payments, entitlements, or audits with financial effect.
-
-### BR-PAY-006: Payment State
-
-The platform must support payment states sufficient to distinguish:
-
-- Created/pending.
-- Successful and confirmed according to the configured capture mode.
-- Failed.
-- Refunded.
-
-The exact capture mode and status mapping are pending OQ-026.
-
-### BR-PAY-007: Secret Handling
-
-`RAZORPAY_KEY_SECRET` and `RAZORPAY_WEBHOOK_SECRET` must remain server-side secrets.
-
-Only the public Razorpay key may be exposed to the browser for Checkout.
-
-### BR-PAY-008: Payment Records
-
-Payment records must retain:
-
-- Employer.
-- Order.
-- Razorpay order ID.
-- Razorpay payment ID, where available.
-- Amount and currency.
-- Verified status.
-- Relevant webhook event/reference.
-- Timestamp.
-
-Payment records must never be silently deleted or rewritten.
-
-### BR-PAY-009: Platform Fees and GST
-
-The documented Razorpay deductions are 2% per transaction and GST at 18% of that 2%. Platform charges and maintenance charges are ₹0. These values are preserved from `docs/RAZORPAY.md` as client-reference context.
-
-GST applicability depends on whether Twodots is registered, or can register, as an individual business.
-
-The employer-facing payable amount is the cart/order total in INR (sum of backend-resolved profile prices). Razorpay fees/GST are platform-side settlement costs and are not added as separate buyer-facing line items. The backend must not invent or hardcode fee deductions in checkout totals.
-
-### BR-PAY-010: KYC Information
-
-Razorpay onboarding requires proof of address and bank details. GST registration is conditional as described in BR-PAY-009.
-
-The application must not collect or store these details through employer checkout unless an approved onboarding workflow is added.
+An employer may view only its own orders and associated non-sensitive payment summaries. Administrative access is permission-controlled and audited. Order numbers and database identifiers are not authorization mechanisms.
 
 ---
 
-## 9. Purchased Access Rules
+## 8. Razorpay payment rules
 
-### BR-ACC-001: Access Requires Successful Payment
+### BR-PAY-001: Razorpay Checkout
 
-Protected profile data and CV access must be granted only after a payment is verified under BR-PAY and the order is in a successful state.
+The backend creates a Razorpay order using the immutable Twodots order amount in integer paise and currency `INR`. The browser receives only the public key and the minimum Checkout data required to complete payment.
 
-### BR-ACC-002: Purchase Entitlement
+### BR-PAY-002: Client cannot declare payment success
 
-A successful payment creates one purchase entitlement per paid order item, linking:
+A browser redirect, client-reported success flag, payment ID, or frontend callback is not sufficient to mark an order paid or grant access. All payment confirmation is performed and persisted by the backend after verification.
+
+### BR-PAY-003: Checkout signature verification
+
+The backend must verify the Razorpay Checkout signature using the official verification mechanism and the server-side secret. Verification must bind the returned Razorpay order and payment references to the expected Twodots order and authenticated employer.
+
+A valid signature proves the integrity of the Checkout response; it must not be treated as proof of successful capture unless the configured payment-state verification confirms the required successful state.
+
+### BR-PAY-004: Webhook signature verification
+
+Webhook signatures must be verified using the exact raw request body and configured webhook secret. Parsed or re-serialized JSON must not be used to calculate the signature.
+
+Invalid signatures must be rejected and must not change payment, order, or entitlement state.
+
+### BR-PAY-005: Duplicate and out-of-order event safety
+
+Persist and use Razorpay payment IDs, Razorpay order IDs, and webhook event IDs (where supplied) to make processing idempotent. Duplicate webhook deliveries, repeated Checkout callbacks, and out-of-order events must not create duplicate payments, duplicate entitlements, or regress a terminal successful state.
+
+Webhook processing must tolerate retries. The system must record processing outcomes so failed internal processing can be safely retried without repeating financial side effects.
+
+### BR-PAY-006: Payment state and authoritative confirmation
+
+Payment records must distinguish at least created/pending, successful/confirmed, failed, and refunded states as applicable. An order may become paid and entitlements may be created only after the backend has established the required successful payment state according to the approved Razorpay capture configuration.
+
+The exact capture mode and detailed Razorpay status mapping remain open under OQ-026. Until resolved, do not assume that authorization alone is equivalent to captured/settled payment.
+
+### BR-PAY-007: Secret handling
+
+`RAZORPAY_KEY_SECRET` and `RAZORPAY_WEBHOOK_SECRET` must remain server-side secrets and must never be included in frontend bundles, API responses, logs, or client-visible configuration. Only the public Razorpay key may be exposed to the browser.
+
+### BR-PAY-008: Payment records
+
+A payment record must retain the relevant employer and order, Razorpay order ID, Razorpay payment ID when available, amount, currency, verified state, relevant webhook/event reference, and timestamps. Payment records must not be silently deleted or rewritten.
+
+Corrections, reversals, and refunds must be represented through explicit linked records/state transitions with audit history.
+
+### BR-PAY-009: Razorpay fees and GST
+
+The current client-reference notes in `docs/RAZORPAY.md` state a Razorpay deduction of 2% per transaction and GST at 18% of that fee, with platform/maintenance charges of ₹0. These are reference assumptions, not values to hardcode into buyer checkout calculations. Actual fees, taxes, settlement deductions, and GST applicability must be verified against the active Razorpay agreement and applicable tax advice.
+
+The employer-facing payable amount is the backend-calculated cart/order total. Razorpay fees and related platform-side settlement costs are not separate buyer-facing line items under the current approved model. The backend must not add an invented fee or tax surcharge to the employer's order total.
+
+### BR-PAY-010: Razorpay onboarding/KYC
+
+Razorpay onboarding may require business, address, and bank information, and GST-related information depending on the account/business circumstances. Those onboarding requirements are handled through Razorpay's approved onboarding process. Twodots must not collect or store such information through employer checkout unless a separate approved business workflow is introduced.
+
+### BR-PAY-011: Refund and cancellation boundary
+
+A refund/cancellation request or support ticket does not itself move money, mark an order refunded, or revoke an entitlement. Any refund must be an explicit, authorized, auditable action linked to the original order and payment and executed through the approved Razorpay process.
+
+Detailed refund eligibility, partial refunds, timing, evidence, approval levels, and entitlement consequences remain open under OBR-014/OBR-024 and the corresponding items in `docs/OPEN_QUESTIONS.md`. Do not invent those policies.
+
+---
+
+## 9. Purchased access and entitlement rules
+
+### BR-ACC-001: Access requires verified successful payment
+
+Protected candidate profile data and CV access may be granted only after the backend has verified the required successful payment state and the order is in its successful paid state. A pending order, failed payment, unverified callback, or browser redirect grants no access.
+
+### BR-ACC-002: Entitlement creation
+
+A successful paid order creates one entitlement for each eligible paid order item. Each entitlement links at minimum:
 
 - Employer.
 - Candidate profile.
 - Order item.
-- Payment.
+- Verified payment.
 - Purchase timestamp.
+- Price paid in integer paise.
 
-### BR-ACC-003: Entitlement Authorization
+Entitlement creation must be atomic/idempotent with payment fulfillment so retries cannot create duplicates or leave a paid order without recoverable fulfillment state.
 
-Every protected profile or CV request must verify the entitlement on the backend.
+### BR-ACC-003: Entitlement authorization
 
-The backend must deny access when the entitlement is missing, belongs to another employer, or belongs to another candidate.
+Every protected profile or CV request must verify the entitlement on the backend for the authenticated employer and requested candidate. The backend must deny access if the entitlement is missing, belongs to another employer, references another candidate, or is no longer valid under an explicitly approved status rule.
 
-### BR-ACC-004: No Charge Without Order
+A frontend state, cached response, guessed entitlement ID, or direct file URL must not bypass this check.
 
-A cart item, candidate preview, Razorpay Checkout page, or pending order must not grant protected access.
+### BR-ACC-004: No access from cart or pending payment
 
-### BR-ACC-005: Access Duration
+A cart item, candidate preview, Razorpay Checkout page, pending order, failed payment, or unverified payment event must never grant protected access.
 
-A successful purchase grants lifetime access to the purchased candidate profile for that employer account (OBR-021).
+### BR-ACC-005: Access duration
 
-Access remains available while the employer account exists and is not banned. There is no expiry, renewal, or repurchase flow for the same purchased profile.
+Under OBR-021, a successful purchase grants lifetime access to the purchased candidate profile for that employer account. Access has no routine expiry, renewal, or repurchase requirement.
 
-### BR-ACC-006: Access Record
+Access remains usable while the employer account exists and is active/not banned, subject to lawful platform restrictions and any future explicitly approved policy. Account suspension blocks access while the restriction applies; it does not erase the historical purchase.
 
-Successful purchase access must create a record containing:
+### BR-ACC-006: Entitlement record
 
-- Employer.
-- Candidate.
-- Order item.
-- Payment.
-- Timestamp.
-- Price paid in paise.
-- Applicable access validity metadata, once approved.
+The entitlement must retain employer, candidate, order item, payment, purchase timestamp, and price paid. Any validity or revocation metadata must represent only an approved business decision; do not invent an expiry date.
 
-### BR-ACC-007: Repurchase Behavior
+### BR-ACC-007: No duplicate purchase
 
-Charging an employer twice for the same purchased candidate profile is prohibited.
+An employer must not be charged twice for the same candidate while a valid entitlement exists. The UI and API must represent the candidate as purchased and reject another purchase attempt. Enforce uniqueness for the employer-candidate pair at the database/business-service level to protect against concurrent requests.
 
-If a profile is already purchased, the UI and API must show it as purchased and must not offer checkout for it again.
+### BR-ACC-008: Refund relationship
 
-Any approved refund or cancellation is handled through the ticket workflow and audited payment correction; it does not automatically originate from a browser action.
+A refund does not automatically revoke or preserve an entitlement by implication. The entitlement consequence of a full or partial refund must follow an explicitly approved refund policy. Until OBR-024 is resolved, do not automatically delete or revoke entitlements as a side effect of ticket creation or an unapproved refund action.
 
 ---
 
-## 10. Candidate Discovery Rules
+## 10. Candidate discovery and preview rules
 
-### BR-CAN-001: Candidate Search
+### BR-CAN-001: Candidate search
 
-Employers must be able to search eligible employee profiles.
+Employers may search employee profiles that are eligible for discovery. Search results must be generated by the backend using approved visibility, job-status, and eligibility rules.
 
-### BR-CAN-002: Search Filters
+### BR-CAN-002: Search filters
 
-Candidate search should support filters such as:
+The initial search may support:
 
 - Skill or keyword.
 - Category.
@@ -478,115 +499,116 @@ Candidate search should support filters such as:
 - Location.
 - Experience.
 
-Additional filters may be introduced after product approval.
+Additional filters require product approval. Search filters must use employee-confirmed profile data, not unconfirmed ML suggestions.
 
-### BR-CAN-003: Limited Candidate Preview
+### BR-CAN-003: Limited candidate preview
 
-Before purchasing a profile, employers may view a limited candidate preview.
+Before purchase, employers may view a limited preview and the backend-resolved profile price when available. The exact preview field set—including whether a real name is displayed—remains subject to OQ-004/OQ-016 and the relevant product gate. Prototype content is illustrative and must not be treated as approval for additional fields.
 
-The price of the profile may be shown in the preview.
+### BR-CAN-004: Protected information
 
-*Interim prototype note (not a rule change): the current wireframes show an anonymous candidate label with headline, skills, experience, city, category, backend price, and a locked contact/CV block. The exact preview field set and whether a real name is shown remain OQ-004/OQ-016 (Gate G5); implement from that decision, not from the wireframe alone.*
-
-### BR-CAN-004: Protected Information
-
-The following information must remain protected until a successful purchase entitlement exists:
+The following remain protected until a valid entitlement exists:
 
 - Candidate contact information.
-- Full CV.
-- Other designated protected profile information.
+- Full CV and private CV URLs/object keys.
+- Any other fields designated as protected by the approved data classification.
 
-### BR-CAN-005: Visibility Filtering
+### BR-CAN-005: Visibility filtering
 
-Employees whose profiles are not eligible for employer discovery must not appear in ordinary candidate search results.
+Profiles that are hidden, inactive, incomplete where completeness is required, or otherwise ineligible under the approved visibility rules must not appear in ordinary employer discovery results.
 
-### BR-CAN-006: Search Response Privacy
+### BR-CAN-006: Search-response privacy
 
-Protected information must not be exposed through candidate search or preview API responses, even if the frontend does not display it.
+Search and preview APIs must not serialize protected information and rely on the frontend to hide it. The backend response schema itself must omit protected fields unless the request is an authorized purchased-profile request.
+
+### BR-CAN-007: No existence leakage beyond approved preview
+
+Unauthorised endpoints must not expose private profile data through error messages, filtering behavior, debug fields, counts, or object metadata beyond what is intentionally part of the approved candidate discovery experience.
 
 ---
 
-## 11. CV Download Rules
+## 11. CV download and file-access rules
 
-### BR-CV-001: Authorized Download
+### BR-CV-001: Authorized download
 
-An employer may download a candidate's CV only after obtaining access through a successful purchase entitlement.
+An employer may download a candidate CV only when the authenticated employer has a valid entitlement for that candidate.
 
-### BR-CV-002: Backend Validation
+### BR-CV-002: Backend authorization before file delivery
 
-The backend must verify the employer's authorization before issuing a download URL.
+The backend must verify entitlement and candidate/CV ownership before issuing a download. The client must not be able to choose an arbitrary storage key or request a file solely by ID.
 
-### BR-CV-003: Secure File Storage
+### BR-CV-003: Private storage
 
-CV files must be stored securely and must not be publicly accessible by default.
+CVs must be stored privately and must not be publicly readable by default. Any temporary download URL must be short-lived and issued only after authorization. Storage object keys must not be exposed in ordinary candidate, cart, or order responses.
 
-### BR-CV-004: Download History
+### BR-CV-004: Download audit history
 
-The platform must record relevant CV download activity.
-
-Download history should identify:
+The system must record CV download activity with, at minimum:
 
 - Employer.
 - Candidate.
-- CV/document reference and exact CV version.
-- Download timestamp.
-- Related purchase entitlement.
+- CV/document reference and exact version.
+- Related entitlement.
+- Timestamp.
+- Relevant outcome where available.
 
-### BR-CV-005: Download and Purchase Separation
+Where the storage mechanism cannot prove that a user completed the transfer, distinguish URL issuance from confirmed download rather than claiming that issuance proves a completed download.
 
-Purchasing a profile and downloading its CV are distinct actions.
+### BR-CV-005: Purchase and download are separate
 
-A purchase grants access. A download records the actual file-download activity.
+A purchase grants authorized access to the candidate profile and current CV. A download is a separate user action and must create its own access/download history record. A purchase record must not be treated as proof that a CV was downloaded.
 
-### BR-CV-006: Unauthorized Download Prevention
+### BR-CV-006: Direct URL protection
 
-Knowing a file URL or identifier must not be sufficient to download a protected CV.
+Knowing or reusing a file URL, object key, document ID, or download endpoint parameter must not be sufficient to retrieve a protected CV. Authorization must be checked on every new download request.
 
-### BR-CV-007: CV Replacement
+### BR-CV-007: CV replacement
 
-When an employee replaces an uploaded CV after an employer purchased the profile, the latest current CV is shown and downloaded (OBR-009). Previous versions remain retained per policy; download logs record the exact version downloaded.
+After an employee replaces a CV, an employer with a valid entitlement receives the latest current CV under OBR-009. Previous versions remain retained according to the approved retention policy. Each download record identifies the exact version served.
+
+### BR-CV-008: Upload and processing isolation
+
+CV upload, parsing, preview generation, and ML processing must not make the original file or derived content public. Processing failures must not expose a partially processed CV or unreviewed extracted data to employers.
 
 ---
 
-## 12. Subadmin and Permission Group Rules
+## 12. Subadmin and permission-group rules
 
-### BR-PER-001: Permission Groups
+### BR-PER-001: Permission groups
 
-A permission group is a collection of individual permissions.
+A permission group is a named collection of individual permissions. Groups are an administrative convenience; backend authorization must evaluate the effective permissions granted to the actor.
 
-### BR-PER-002: Group Creation
+### BR-PER-002: Group management
 
-Superadmin can create, edit, and manage permission groups.
+Superadmin may create, edit, and manage permission groups. Subadmin access to group-related operations is denied unless an explicit permission and policy allow the operation.
 
-### BR-PER-003: Permission Assignment
+### BR-PER-003: Permission assignment
 
-Superadmin can assign one or more permission groups to a Subadmin.
+Superadmin may assign one or more permission groups to a Subadmin. Assignment and removal must be audited.
 
-### BR-PER-004: Effective Permissions
+### BR-PER-004: Effective permissions
 
-A Subadmin's effective access is determined by the permissions granted through their assigned groups.
+A Subadmin's effective permissions are derived from its currently assigned groups according to the approved permission model. Permission changes must take effect consistently and must not rely on stale client-side role state.
 
-### BR-PER-005: Restricted Access
+### BR-PER-005: Restricted access
 
-A Subadmin must only be able to perform actions explicitly permitted by their assigned permissions.
+A Subadmin may perform only actions explicitly permitted by its effective permissions. Missing, unknown, ambiguous, or invalid permissions must be denied by default.
 
-### BR-PER-006: Permission Enforcement
+### BR-PER-006: Backend enforcement
 
-Permission checks must be enforced by backend APIs and services.
+Permission checks must be enforced by backend APIs and service operations, including non-HTTP/background paths that perform privileged business actions.
 
-### BR-PER-007: Permission Changes
+### BR-PER-007: Permission changes
 
-Changes to a Subadmin's group assignments or permissions must take effect according to the approved authorization model.
+Changes to permission groups or assignments must be validated, audited, and take effect according to the approved authorization model. Revoked permissions must not remain effective because of stale sessions or cached authorization data beyond the documented invalidation behavior.
 
-### BR-PER-008: Administrative Actions
+### BR-PER-008: Administrative audit
 
-Important permission changes must be recorded in audit logs.
+Creation, modification, assignment, and removal of permission groups/permissions must be audit logged with actor, target, change, and timestamp.
 
-### BR-PER-009: Granular Configuration Permissions
+### BR-PER-009: Granular permission catalogue
 
-Configuration permissions should be separated by responsibility.
-
-Examples include:
+Permissions should be separated by responsibility. Indicative codenames include:
 
 - `manage_categories`
 - `manage_profile_prices`
@@ -597,189 +619,241 @@ Examples include:
 - `manage_tickets`
 - `assign_tickets`
 - `view_audit_logs`
+- `manage_users`
+- `export_user_data`
 
-These are indicative identifiers. The final permission catalogue is defined in `docs/ARCHITECTURE.md`.
+This list is not an independent authority to create permissions. The authoritative permission catalogue and exact codenames are defined in `docs/ARCHITECTURE.md` and the implementation's approved permission registry.
 
-### BR-PER-010: Superadmin Authority
+### BR-PER-010: Superadmin authority
 
-Superadmin has full administrative authority over the platform.
-
-Superadmin access must not depend on Subadmin permission-group assignments.
-
----
-
-## 13. Administrative Management Rules
-
-### BR-ADM-001: Category Management
-
-Superadmin can create and manage candidate categories, subcategories, and skills.
-
-Subadmin access must be permission-controlled.
-
-### BR-ADM-002: Employer Management
-
-Superadmin can view and manage employer records.
-
-Subadmin access must be controlled by assigned permissions.
-
-### BR-ADM-003: Employee Management
-
-Superadmin can view and manage employee records.
-
-Subadmin access must be controlled by assigned permissions.
-
-### BR-ADM-004: Order and Payment Management
-
-Administrators with the relevant permissions can view orders, payments, and their status history.
-
-They must not be able to forge a successful payment or create an entitlement outside the verified Razorpay flow.
-
-### BR-ADM-005: Purchase and Download Management
-
-Administrators with the relevant permissions can view purchase and download histories.
-
-### BR-ADM-006: Audit Logs
-
-Superadmin can review important administrative and financial activity.
-
-Subadmin access to audit logs must be permission-controlled.
-
-### BR-ADM-007: Configuration Changes
-
-Administrative changes to prices, categories, platform settings, and permissions must be auditable.
+Superadmin has full administrative authority through the approved role-based bypass and does not depend on Subadmin group assignments. Superadmin access must still be authenticated, audited, and protected by the platform's account-security controls.
 
 ---
 
-## 14. Audit and Logging Rules
+## 13. Administrative management rules
 
-### BR-AUD-001: Important Actions
+### BR-ADM-001: Category and price administration
+
+Superadmin can manage categories, subcategories, skills, and profile prices. Subadmin actions require the corresponding granular permission. Changes must preserve historical references and be audited.
+
+### BR-ADM-002: Employer management
+
+Superadmin may view and manage employer records. Subadmin access is limited by assigned permissions. Administrative actions must not bypass employer ownership checks for ordinary employer-facing operations.
+
+### BR-ADM-003: Employee management
+
+Superadmin may view and manage employee records. Subadmin access is permission-controlled. Administrative access to protected employee data must be limited to legitimate operational needs and audited.
+
+### BR-ADM-004: Order and payment management
+
+Authorized administrators may view orders, payments, and their status history. They must not forge a successful payment, directly set a paid state, or create an entitlement outside the verified Razorpay fulfillment path.
+
+### BR-ADM-005: Purchase and download management
+
+Authorized administrators may view purchase entitlements and CV download/access history. Administrative visibility does not imply permission to alter financial or entitlement records.
+
+### BR-ADM-006: Audit-log access
+
+Superadmin may review platform audit activity. Subadmin access requires the explicit `view_audit_logs` permission or its approved equivalent. Audit-log access itself should be recorded where required by the security design.
+
+### BR-ADM-007: Configuration changes
+
+Changes to prices, categories, platform settings, permissions, and other sensitive configuration must be authorized and audited. Configuration changes must not retroactively alter completed financial records.
+
+### BR-ADM-008: User-management authorization
+
+User-management actions—including list, detail, ban, reactivate, export, deletion requests, group/permission assignment, and self-profile operations—must use deny-by-default named permissions and ownership rules. No role receives a user-management capability merely because a frontend page exposes it.
+
+### BR-ADM-009: Superadmin scope and self-protection
+
+Superadmin holds all approved administrative permissions by role-based bypass. Superadmin may manage users but must not ban, reactivate, export, or delete its own account, or initiate self-service deletion through an administrative endpoint. Superadmin access does not depend on Subadmin permission groups.
+
+### BR-ADM-010: Subadmin scope and anti-escalation
+
+A Subadmin may manage users only within its effective permissions. It must not escalate its own permissions, assign permissions it does not hold, or modify a Superadmin's groups/permissions. Group/permission assignment must be limited to permissions the actor is authorized to grant and to members of the approved permission catalogue. Non-Superadmin users must not self-modify privileged role or permission assignments. Audit-log reads require the approved audit permission.
+
+### BR-ADM-011: Employee and employer self-service scope
+
+Employees and employers may manage only their own account through approved self-service operations, including profile access/update, personal data export, deletion request/status/cancellation, and the relevant OTP verification purpose. They must not supply another user's ID to operate on that user's account.
+
+### BR-ADM-012: Ban and reactivate
+
+Ban and reactivate operations require the approved `manage_users` permission (or its exact architecture-defined equivalent) and must be audited. A ban blocks normal account use and protected access; it does not delete historical orders, payments, entitlements, or audit records.
+
+### BR-ADM-013: CSV export
+
+Administrative user-data export requires `export_user_data` (or its exact architecture-defined equivalent) and must be audited. Exports must include only fields permitted for the export purpose and must be delivered/stored securely.
+
+### BR-ADM-014: Self-service deletion request
+
+The approved account-deletion workflow uses a 31-day grace period:
+
+1. The authenticated user submits a deletion request.
+2. The system creates a pending request and sends an OTP for the `account_deletion` purpose.
+3. Successful OTP verification schedules deletion by setting the approved scheduled-deletion timestamp.
+4. The account remains active during the grace period unless separately suspended for a valid reason.
+5. The user may inspect deletion status and cancel the request during the permitted grace period.
+6. A scheduled background task processes eligible requests after the grace period.
+
+The workflow and task identifiers must remain consistent with `docs/ARCHITECTURE.md` and the implementation. Administrative deletion requests remain pending until handled through the approved administrative process.
+
+Deletion must not destroy records that must be retained for financial integrity, fraud prevention, legal compliance, or auditability. Where a user record is subject to hard deletion, related historical financial records must be preserved or anonymized/pseudonymized using a deliberate retention strategy; they must not be accidentally removed through cascading deletion. Exact retention periods and legally required treatment must follow the approved retention/legal policy. The 31-day user-facing grace period is not itself a complete data-retention policy.
+
+Audit actions must cover request, schedule, cancellation, and completion. Automated completion must identify the system process as the actor.
+
+### BR-ADM-015: Development-only hard delete
+
+Any direct administrative hard-delete endpoint is development-only, guarded by the development setting, and must not be available in production. Production account deletion follows BR-ADM-014 and the approved retention policy.
+
+### BR-ADM-016: Subadmin invitation
+
+Subadmin invitations use the approved email OTP invitation flow. Successful invitation verification establishes the invited account and `SubadminProfile` and sets credentials according to the approved invitation process. An invitation must be bound to the intended email, role, and invitation purpose; it must not be reusable or transferable to another account.
+
+### BR-ADM-017: Deny by default
+
+Backend permission checks deny access when a permission is missing, unknown, ambiguous, revoked, or cannot be reliably evaluated. A permission-check failure must not fall back to allow.
+
+---
+
+## 14. Audit and logging rules
+
+### BR-AUD-001: Actions to audit
 
 The system must record important actions, including:
 
-- Employer registration.
-- CV upload and ML extraction/categorisation result, including model/version and confidence metadata.
-- Employee confirmation and any manual correction of extracted details or category.
-- Category and price changes.
-- Cart-to-order conversion.
-- Razorpay order creation.
-- Verified payment success/failure/refund.
-- Webhook processing and duplicate-event rejection where relevant.
-- Purchase entitlement creation.
-- Full protected profile access.
-- CV downloads.
-- Support ticket creation, assignment, replies, and status changes.
-- Permission-group changes.
-- Subadmin assignments.
-- Important account status changes.
+- Employer and employee registration/verification.
+- CV upload, replacement, processing outcome, and ML model/version metadata.
+- Employee review, correction, and confirmation of extracted fields/category.
+- Category, subcategory, skill, and price changes.
+- Cart-to-order conversion and checkout idempotency outcomes where relevant.
+- Razorpay order creation and payment verification.
+- Webhook receipt, signature rejection, duplicate-event handling, and processing outcome.
+- Payment success, failure, refund, or correction.
+- Entitlement creation and any approved status change.
+- Protected profile access and CV download/URL issuance.
+- Support ticket creation, assignment, replies, internal notes, and status changes.
+- Permission-group and Subadmin assignment changes.
+- Account ban, reactivation, export, deletion request, schedule, cancellation, and completion.
+- Other sensitive administrative or security events.
 
-### BR-AUD-002: Actor Identification
+### BR-AUD-002: Actor identification
 
-Audit records should identify the user, administrator, system process, or webhook event responsible for the action.
+Audit records should identify the responsible authenticated user, administrator, system process, or verified webhook event. Background actions must be distinguishable from human actions.
 
-### BR-AUD-003: Timestamp
+### BR-AUD-003: Timestamp and correlation
 
-Audit records must include an appropriate timestamp.
+Audit records must include an appropriate timestamp and, where useful, correlation identifiers linking related requests, orders, payments, webhook events, or tickets. Correlation identifiers must not be treated as authorization credentials.
 
-### BR-AUD-004: Historical Preservation
+### BR-AUD-004: Historical preservation
 
-Important audit records must not be silently altered or deleted through ordinary administrative operations.
+Important audit records must not be silently altered or deleted through ordinary administrative operations. Corrections must preserve the original event and append a traceable correction where appropriate.
 
-### BR-AUD-005: Sensitive Information
+### BR-AUD-005: Sensitive-data minimization
 
-Logs must not unnecessarily expose passwords, authentication tokens, Razorpay secrets, CV contents, or protected candidate information.
+Logs must not expose passwords, OTP plaintext, authentication tokens, Razorpay secrets, full CV contents, private file URLs/object keys, or protected candidate information. Store only the metadata required for security, troubleshooting, and audit purposes.
 
----
+### BR-AUD-006: Audit failure behavior
 
-## 15. File Upload Rules
-
-### BR-FILE-001: CV Formats
-
-CV uploads must support:
-
-- PDF
-- DOCX
-
-### BR-FILE-002: Support Attachment Formats
-
-If ticket attachments are enabled, they must use an approved allowlist defined in configuration and validated on the backend.
-
-There are no payment-proof uploads in the current model.
-
-### BR-FILE-003: File Size
-
-File-size limits must be configurable through administrative settings.
-
-### BR-FILE-004: Validation
-
-The backend must validate uploaded files, including content type, size, and structural checks. File extensions alone are not sufficient.
-
-### BR-FILE-005: Secure Storage
-
-Uploaded files must be stored securely, with access based on the relevant authorization rules.
+For actions whose integrity depends on an audit record, the implementation must define a transactionally consistent strategy so the business action cannot succeed while its required audit record is silently lost. Do not allow audit infrastructure failure to produce untraceable financial or permission changes.
 
 ---
 
-## 16. Performance and Reliability Rules
+## 15. File upload rules
 
-### BR-REL-001: Order Accuracy
+### BR-FILE-001: CV formats
 
-The displayed order total must match the immutable order and Razorpay order amount in paise.
+Employee CV uploads support PDF and DOCX only unless a new format is explicitly approved.
 
-### BR-REL-002: Payment Reliability
+### BR-FILE-002: Support attachments
 
-A successful Razorpay payment must create the correct entitlement once.
+If support-ticket attachments are enabled, they must use a configured allowlist and be validated by the backend. There is no payment-proof upload in the current product.
 
-Duplicate callbacks, failed verification, and concurrent requests must not create duplicate entitlements or grant access without payment.
+### BR-FILE-003: File-size limits
 
-### BR-REL-003: Transaction Consistency
+File-size limits must be configurable through authorized settings and enforced by the backend. The frontend may provide early feedback but is not the enforcement point.
 
-Order creation, payment state changes, entitlement creation, and audit records must maintain data consistency when failures occur.
+### BR-FILE-004: File validation
 
-### BR-REL-004: Regular Backups
+The backend must validate actual content, format, size, and structural safety. Extension-only or client MIME-only validation is insufficient. Unsafe, malformed, or disallowed files must be rejected.
 
-The platform must support regular data backups.
+### BR-FILE-005: Private storage and access
 
-### BR-REL-005: Responsive Application
+Uploaded files must be stored privately. Access is granted only through the relevant authorization rules. Public bucket/object ACLs and permanent public links are not permitted for CVs or private ticket attachments.
 
-The application must work on desktop and mobile browsers.
+### BR-FILE-006: File lifecycle
 
-### BR-REL-006: Normal Page Performance
-
-Normal application pages should load quickly under expected usage.
+Replacing or deleting a current file must not silently break historical order/download references. Retention and cleanup must respect the approved file-version and account-deletion policies.
 
 ---
 
-## 17. Open Business Decisions
+## 16. Performance, reliability, and consistency rules
 
-The following business decisions are resolved or still open. Open items must be confirmed before the corresponding behavior is finalized.
+### BR-REL-001: Order accuracy
 
-Operational tracking, including recommendations and gates, is in `docs/OPEN_QUESTIONS.md` using the same IDs.
+The displayed payable amount, immutable Twodots order total, and Razorpay order amount must match exactly in integer paise and `INR`.
 
-| ID | Decision required | Status / why it matters |
+### BR-REL-002: Payment fulfillment reliability
+
+A successfully confirmed Razorpay payment must create the correct entitlement exactly once. Duplicate callbacks, failed verification, concurrent requests, webhook retries, and process restarts must not create duplicate entitlements or grant access without payment.
+
+### BR-REL-003: Transaction consistency
+
+Order creation, payment state changes, entitlement creation, and required audit records must remain consistent when a request or worker fails. Use database transactions, uniqueness constraints, idempotent processing, and recoverable background work as appropriate. Do not rely on frontend retries or process memory for financial correctness.
+
+### BR-REL-004: Backups and recovery
+
+The platform must support regular database and file-storage backups, retention, and tested recovery procedures. A backup is not considered reliable until restoration has been tested. Recovery objectives and retention periods are operational decisions documented in the deployment/operations documentation.
+
+### BR-REL-005: Responsive access
+
+The application must support desktop and mobile browsers. Responsive layout must not weaken backend authorization or expose protected data in alternate views.
+
+### BR-REL-006: Performance
+
+Normal application pages and APIs should perform within targets defined by the project’s operational requirements. Search, CV processing, and payment/webhook operations must not block unrelated requests unnecessarily. Exact numerical SLOs remain an operational decision and must not be invented in this business-rules document.
+
+### BR-REL-007: Safe failure
+
+If payment verification, price resolution, entitlement lookup, or permission evaluation is unavailable or ambiguous, the operation must fail closed. The system must not grant access based on stale or partial state.
+
+---
+
+## 17. Open business decisions and dependencies
+
+The following records summarize decisions relevant to this document. `docs/OPEN_QUESTIONS.md` is the operational tracker and must contain the current status, owner, evidence, and gate for each item. If the tracker disagrees with this summary, reconcile the two before implementation.
+
+| ID | Decision | Current documented direction |
 |---|---|---|
-| OBR-006 | Can a previously purchased candidate profile be accessed again without paying again? | **Resolved (owner):** one-time purchase per employer–candidate pair; lifetime access; no repurchase flow. |
-| OBR-008 | Are CV downloads unlimited after purchase? | **Retained in substance:** unlimited downloads after a successful purchase; every download is logged. |
-| OBR-009 | What happens when an employee replaces their CV? | **Resolved:** latest CV is always shown/downloaded; exact downloaded version is logged. |
-| OBR-014 | What are the refund and cancellation rules? | **Direction retained:** manual, audited ticket workflow; no automatic money movement. Razorpay-specific details are open. |
-| OBR-018 | What are the exact candidate visibility options? | **Resolved for now:** follow the SRS; employee-controlled visibility plus employer filters. |
-| OBR-021 | Does purchased access expire, or is it permanent while the account is active? | **Resolved (owner):** one-time purchase, lifetime profile access while account is active/not banned; no expiry and no repurchase. |
-| OBR-022 | Who sets profile prices, and how do category/subcategory overrides work? | **Resolved (owner):** Superadmin/permitted Subadmins set prices; subcategory price overrides category fallback; no profile-specific manual overrides. |
-| OBR-023 | Are Razorpay fees/GST shown to employers, absorbed, or handled another way? | **Resolved (owner):** employer pays cart/order total in INR; Razorpay fees/GST are platform-side settlement costs (client-reference notes in `docs/RAZORPAY.md`), not separate buyer-facing line items. |
-| OBR-024 | What evidence and approval rules apply to Razorpay refunds/cancellations? | **Open:** blocks refund workflow details. |
-| OBR-025 | May an employee change the ML-suggested category and details? | **Resolved (owner):** yes, within active administrator-configured categories; employee final confirmation is required; no administrator re-approval. Audit the final confirmed values and any model suggestion that was changed. Fine-grained confidence/override UX remains OQ-028. |
-| OBR-001–005, 007, 010–013, 015–017, 019–020 | Earlier token, package, QR, manual-payment, approval, and expiry decisions | **Superseded by the pay-as-you-go Razorpay model.** Retained only as history in `docs/OPEN_QUESTIONS.md`. |
+| OBR-006 | Re-access to a purchased candidate | Resolved: one-time purchase per employer-candidate pair; lifetime access while the employer account is active/not banned. |
+| OBR-008 | CV download limits after purchase | Direction retained: unlimited downloads after purchase; each download/access event is logged. |
+| OBR-009 | CV replacement after purchase | Resolved: employer receives the latest current CV; exact version served is logged; historical versions are retained per policy. |
+| OBR-014 | Refund/cancellation policy | Direction retained: manual, audited ticket workflow; no automatic money movement. Detailed policy remains open. |
+| OBR-018 | Exact employee visibility options | Follow the SRS/current approved product decision; do not infer additional options from prototypes. Reconcile with OQ-003. |
+| OBR-021 | Purchase expiry | Resolved: lifetime access while the employer account exists and is active/not banned; no expiry or repurchase. |
+| OBR-022 | Price authority and precedence | Resolved: Superadmin/permitted Subadmins manage prices; subcategory price overrides category fallback; no profile-specific override. |
+| OBR-023 | Razorpay fees/GST presentation | Resolved: employer pays the order total; platform-side fees/GST are not separate buyer-facing line items. Fee assumptions must be verified against current Razorpay terms. |
+| OBR-024 | Refund evidence, approvals, and entitlement effects | Open: blocks final refund workflow and automatic entitlement consequences. |
+| OBR-025 | Employee override of ML suggestions | Resolved: employee may correct extracted data and change the suggested category within active configured options; employee confirmation is final; no administrator re-approval. |
+| OQ-025 | Selected ML model and hosting approach | Refer to `docs/OPEN_QUESTIONS.md`; this business document does not select or authorize a different model/provider. |
+| OQ-026 | Razorpay capture mode and payment status mapping | Open; do not treat authorization as capture until resolved. |
+| OQ-028 | ML confidence behavior and override UX | Open; do not invent thresholds, automatic rejection, or UI behavior. |
+| OQ-003/OQ-004/OQ-016 | Visibility and candidate preview details | Refer to the tracker and approved product gate; prototype fields are not automatically approved. |
+
+Earlier OBR-001–005, OBR-007, OBR-010–013, OBR-015–017, and OBR-019–020 relate to the superseded token, subscription, QR/manual-payment, employer-approval, or expiry model unless the tracker explicitly records a still-relevant residual decision. They must not be implemented as part of the current commercial model.
 
 ---
 
-## 18. Support Ticket Rules (OBR-014, direction accepted; phased implementation)
+## 18. Support ticket rules
 
-### BR-TKT-001: Ticket Availability
+The support-ticket workflow is phased. The following rules define its business boundaries; implementation timing is tracked separately.
 
-Authenticated users must be able to create support tickets and view their own tickets.
+### BR-TKT-001: Ticket availability
 
-### BR-TKT-002: Ticket Categories
+Authenticated users may create support tickets and view tickets they own. A user must not access another user's tickets by changing an identifier.
 
-Tickets must support categories at minimum:
+### BR-TKT-002: Ticket categories
+
+The ticket system must support at least:
 
 - `refund`
 - `cancellation`
@@ -789,9 +863,11 @@ Tickets must support categories at minimum:
 - `support`
 - `other`
 
-### BR-TKT-003: Ticket Statuses
+Additional categories require product approval or configuration authority.
 
-Tickets must support statuses:
+### BR-TKT-003: Ticket statuses
+
+The ticket system must support:
 
 - `open`
 - `in_review`
@@ -800,137 +876,144 @@ Tickets must support statuses:
 - `rejected`
 - `closed`
 
-Status transitions must be permission-checked and audited.
+Status transitions must be validated by the backend, permission-checked, and audited. A status label alone must not trigger an unapproved financial side effect.
 
-### BR-TKT-004: Assignment and Handling
+### BR-TKT-004: Assignment and handling
 
-Superadmin and permitted Subadmins can view and manage tickets according to permissions.
+Superadmin and permitted Subadmins may view and manage tickets according to their permissions. Superadmin may assign tickets to permitted staff under the approved permission model. Assignment must be audited.
 
-Superadmin may assign tickets to permitted staff as allowed by the permission model.
+### BR-TKT-005: Messages and attachments
 
-### BR-TKT-005: Messages and Attachments
+Ticket messages are append-only business records. Internal staff notes are visible only to authorized staff, not to the ticket owner. Attachments, if enabled, follow private-storage and file-validation rules.
 
-Ticket messages are append-only records. Internal staff notes must be visible only to authorized staff, not to the ticket owner. Attachments, if enabled, follow the same private-storage and validation rules as other uploads.
+### BR-TKT-006: No automatic financial side effects
 
-### BR-TKT-006: No Automatic Financial Side Effects
+Creating, assigning, resolving, rejecting, or closing a refund/cancellation ticket must not automatically move money, mark an order refunded, or change an entitlement. Any approved financial correction is a separate explicit, authorized, audited action linked to the ticket, order, and payment.
 
-Creating or resolving a refund/cancellation ticket must not automatically move money or change entitlements.
+### BR-TKT-007: Audit logging
 
-Any approved financial correction must be an explicit, audited action linked to the ticket and the relevant order/payment.
+Ticket creation, assignment, public replies, internal notes, status changes, and resolution actions must be audit logged.
 
-### BR-TKT-007: Audit Logging
+### BR-TKT-008: Privacy and ownership
 
-Ticket creation, assignment, replies, internal notes, status changes, and resolution actions must be audit logged.
-
-### BR-TKT-008: Privacy
-
-Tickets must not expose other users' protected data. Ticket access is limited to the owner and authorized staff.
+Ticket access is limited to the ticket owner and authorized staff. Ticket responses must not expose another user's protected data, internal notes, or unrelated order/payment information.
 
 ---
 
-## 19. OTP Email Verification Rules
+## 19. Email OTP verification rules
 
-### BR-OTP-001: OTP Generation and Format
+### BR-OTP-001: OTP generation and format
 
-Email OTPs are 6-digit numeric codes generated server-side.
+Email OTPs are six-digit numeric codes generated server-side using a cryptographically secure random generator.
 
-### BR-OTP-002: OTP Hashing
+### BR-OTP-002: OTP storage
 
-Only the SHA-256 hash of the OTP is stored. The plaintext OTP is never stored, logged, or returned in any API response.
+The plaintext OTP must never be stored, logged, or returned in an API response. Persist only a secure one-way verifier for the OTP. The implementation must account for the low entropy of six-digit codes and protect stored verifiers with an appropriate server-side secret/keying strategy; a plain fast hash alone is not sufficient protection against offline enumeration after database compromise.
 
-### BR-OTP-003: OTP Expiry
+### BR-OTP-003: OTP expiry
 
-An OTP expires 10 minutes after creation. Expired OTPs cannot be used for verification.
+An OTP expires 10 minutes after creation. Expired OTPs cannot be used.
 
-### BR-OTP-004: Single Use
+### BR-OTP-004: Single use
 
-An OTP is single-use. Once used for a successful verification, it cannot be used again.
+An OTP is single-use. After successful verification, it cannot be used again. Verification and consumption must be atomic so concurrent requests cannot both succeed.
 
-### BR-OTP-005: Max Attempts
+### BR-OTP-005: Maximum attempts
 
-An OTP allows a maximum of 5 verification attempts. After 5 failed attempts, the OTP is rejected.
+An OTP allows a maximum of five failed verification attempts. After the limit is reached, the OTP is rejected. Rate limiting and resend throttling must also protect OTP issuance and verification against abuse; exact operational thresholds belong in the security configuration.
 
-### BR-OTP-006: Registration Flow
+### BR-OTP-006: Registration activation
 
-Registration creates an account with `is_active=False`. The account activates only on successful OTP verification via `POST /auth/otp/verify` (purpose=registration). Until verification succeeds, the account cannot sign in.
+Registration creates an inactive/unverified account. The account becomes active only after successful OTP verification for the `registration` purpose. Until then, the user cannot sign in or access authenticated application functionality.
 
-### BR-OTP-007: Enumeration-Safe Responses
+This rule applies to both employee and employer registration. It does not create an employer administrator-approval step; a verified employer account is usable without manual approval under BR-ER-001/002.
 
-OTP verification failures (missing, wrong, expired, or used OTP) return the same generic error. Registration responses never confirm whether an account exists for a given email.
+### BR-OTP-007: Enumeration-safe responses
 
-### BR-OTP-008: Password-Reset Precondition
+Registration and OTP responses must not disclose whether an email address belongs to an existing account. Wrong, missing, expired, consumed, or invalid OTPs must return a generic verification failure that does not reveal which check failed.
 
-Password reset requires OTP verification before the password is changed. The password-reset request creates and sends a `password_reset` OTP; the confirm endpoint verifies the OTP (single-use, max 5 attempts) inside a transaction with row locking, then resets the password. If the password write fails, the OTP single-use marking rolls back.
+### BR-OTP-008: Password-reset precondition
 
-### BR-OTP-009: Audit and Logging
+Password reset requires successful OTP verification for the `password_reset` purpose before the password is changed. OTP verification and password update must be performed in a transaction with appropriate row locking/atomic consumption. If the password write fails, the OTP consumption must roll back or the flow must otherwise guarantee a safe, retryable state without allowing replay.
 
-Failed OTP verification is audited (`email_otp.failed`, email + purpose only, never the raw OTP). Email delivery failures are logged (email + purpose only, never the OTP).
+### BR-OTP-009: OTP audit and logging
 
-### BR-OTP-010: Single Active OTP
+Failed OTP verification and email-delivery failures may be audited using email reference and purpose only. Never log the plaintext OTP, OTP verifier, or secret key. Audit events must not create an email-enumeration side channel.
 
-Only one unused OTP is active per email+purpose at a time. Creating a new OTP invalidates prior unused OTPs for the same email+purpose.
+### BR-OTP-010: One active OTP per purpose
 
----
+Only one unused OTP may be active per normalized email and purpose at a time. Creating a new OTP invalidates previous unused OTPs for that same email and purpose. OTPs for different purposes must not be interchangeable.
 
-## 20. Admin User Management Rules
+### BR-OTP-011: Purpose binding
 
-### BR-ADM-008: Permission-Based Management
-
-User management (list, detail, ban, reactivate, export, deletion request, group/permission assignment, self-profile) is governed by deny-by-default named permissions. No role gains user-management access without an explicitly granted codename.
-
-### BR-ADM-009: Superadmin Scope
-
-Superadmin holds all permissions by role-based bypass and can manage all users. Superadmin cannot ban, reactivate, export, or delete itself, and cannot request self-service deletion (BR-ADM-009). Superadmin access does not depend on Subadmin permission-group assignments.
-
-### BR-ADM-010: Subadmin Scope
-
-A Subadmin can manage users only within the permissions granted through its assigned permission groups. A Subadmin cannot escalate its own permissions, assign permissions it does not hold, or modify a superadmin's groups/permissions. Group/permission assignment requires the requested permissions to be a subset of the actor's effective permissions and to be members of the permission catalogue. Non-superadmin cannot self-modify. AuditLog read access requires `view_audit_logs`.
-
-### BR-ADM-011: Employee and Employer Scope
-
-Employees and employers can manage only their own account: `GET/PATCH /auth/me/profile`, `GET /auth/me/export-csv`, `POST /auth/me/deletion-request`, `POST /auth/otp/verify` (purpose `account_deletion`), `GET /auth/me/deletion-status`, and `POST /auth/me/deletion-request/cancel`.
-
-### BR-ADM-012: Ban and Reactivate
-
-Ban (`PATCH /api/v1/admin/users/{id}/ban`) and reactivate (`PATCH /api/v1/admin/users/{id}/reactivate`) require `manage_users`. Both actions are audited (`user.banned` / `user.reactivated`).
-
-### BR-ADM-013: CSV Export
-
-CSV export (`GET /api/v1/admin/users/{id}/export-csv`) requires `export_user_data` and is audited (`user.exported`).
-
-### BR-ADM-014: Deletion Request
-
-Self-service deletion uses a 31-day grace period: `POST /auth/me/deletion-request` creates a pending request and sends an `account_deletion` OTP; verifying the OTP schedules hard deletion 31 days out (`deletion_scheduled_at`); the account stays active during grace; `GET /auth/me/deletion-status` reports `none`/`pending`/`scheduled` with `can_cancel`; `POST /auth/me/deletion-request/cancel` cancels. Hard delete is performed by the daily Celery task `apps.accounts.tasks.process_scheduled_deletions` (beat, daily) for users with `deletion_scheduled_at <= now`. Admin-initiated deletion requests remain pending-only. Audit actions: `user.deletion_requested`, `user.deletion_scheduled`, `user.deletion_cancelled`, `user.deletion_completed` (actor=None for completed).
-
-### BR-ADM-015: Dev-Mode Hard Delete
-
-Hard deletion of a user account (`DELETE /api/v1/admin/users/{id}`) is gated by `settings.DEBUG` and available only in development.
-
-### BR-ADM-016: Invitation
-
-Subadmin invitations use a 6-digit email OTP with console email delivery. Invitation verification sets the password and creates/activates the subadmin user and `SubadminProfile`.
-
-### BR-ADM-017: Deny by Default
-
-Permission checks are enforced by backend APIs and services. Deny by default when permissions are missing or ambiguous.
+Every OTP is bound to a specific purpose, such as `registration`, `password_reset`, `account_deletion`, or `subadmin_invitation`. An OTP issued for one purpose must not authorize another operation. Verification endpoints must validate purpose, target account/email, expiry, attempt count, and single-use state.
 
 ---
 
-## 21. Rule Governance
+## 20. Account and user-management rules
 
-These business rules define the expected behavior of Twodots.
+### BR-USER-001: User-management permissions
 
-Implementation must follow these approved rules; unresolved details remain tracked in `docs/OPEN_QUESTIONS.md`.
+User-management operations must be controlled by explicit permissions and ownership rules. The exact permission codenames must match the authoritative catalogue in `docs/ARCHITECTURE.md`; do not create a second divergent list in this document.
 
-Changes to financial behavior, profile pricing, Razorpay payment handling, candidate-data access, permissions, or purchase lifecycle require explicit approval.
+### BR-USER-002: Self-service operations
 
-When a new requirement is introduced:
+Employees and employers may access or update only their own allowed profile fields, export their own data, request/cancel their own deletion, and view their own deletion status. Each operation must derive the user identity from authentication rather than trusting a user ID supplied by the client.
 
-1. Identify the affected business rules.
-2. Determine whether the requirement changes existing behavior.
-3. Update this document.
-4. Update related project and architecture documentation.
-5. Implement the approved change.
-6. Add or update tests covering the changed behavior.
+### BR-USER-003: Ban and reactivation
 
-Do not silently introduce new business rules through code.
+Authorized staff may ban or reactivate accounts according to BR-ADM-012. Every state change must be audited. A banned account must not continue normal authenticated operations through an existing session or token; authorization must evaluate current account status.
+
+### BR-USER-004: User export
+
+User export requires the approved export permission for administrative exports. Self-service export is restricted to the authenticated user's own data. Exported data must be minimized to the approved scope and delivered securely.
+
+### BR-USER-005: Deletion and historical records
+
+Account deletion must follow BR-ADM-014. Financial, payment, order, entitlement, and audit records must not be cascade-deleted merely because a user account is deleted. Preserve the minimum references needed for legal, financial, security, and audit integrity, using anonymization/pseudonymization where appropriate under the approved retention policy.
+
+### BR-USER-006: Development-only destructive operations
+
+Direct hard-delete endpoints are unavailable in production. Development-only destructive operations must be guarded by environment configuration and must not be confused with the production deletion workflow.
+
+---
+
+## 21. Rule governance and change control
+
+These business rules define expected product behavior. They do not assert implementation completeness.
+
+When a new requirement or conflict is identified:
+
+1. Identify the affected rule IDs and related architecture/API/data-model documents.
+2. Determine whether the request changes an approved rule, clarifies an open decision, or merely changes implementation detail.
+3. If it changes business behavior, obtain explicit product-owner approval.
+4. Update this document and the corresponding decision/open-question record.
+5. Reconcile `docs/ARCHITECTURE.md`, SRS, API contracts, data models, prototypes, and agent instructions as applicable.
+6. Implement only after the decision is clear.
+7. Add or update tests covering the rule, including negative authorization and concurrency cases where relevant.
+
+Changes to payment flow, pricing, candidate-data protection, entitlement lifecycle, refunds, permissions, account deletion, or retention require explicit approval. Do not silently introduce business rules through code, UI behavior, defaults, or agent assumptions.
+
+---
+
+## 22. Implementation acceptance checklist
+
+Before treating a feature governed by this document as complete, verify the applicable items:
+
+- [ ] The behavior matches the approved rule IDs and no unresolved decision has been guessed.
+- [ ] Authorization is enforced server-side and scoped to the authenticated owner/actor.
+- [ ] Negative tests prove that another employer/user cannot access the object by changing IDs or replaying keys.
+- [ ] Financial values use integer paise and immutable order snapshots.
+- [ ] Checkout price changes require explicit confirmation.
+- [ ] Checkout retries and concurrent requests cannot create duplicate orders or charges.
+- [ ] Razorpay signatures and payment state are verified server-side before fulfillment.
+- [ ] Webhook retries and out-of-order events are handled idempotently.
+- [ ] Entitlements are created exactly once and are unique per employer-candidate pair.
+- [ ] Protected candidate fields and CV files are absent from unauthorized API responses.
+- [ ] CV download authorization is checked on every request and the served version is auditable.
+- [ ] OTPs are purpose-bound, expiring, single-use, rate-limited, and never logged in plaintext.
+- [ ] Administrative actions and permission changes are audited.
+- [ ] Account deletion cannot cascade-delete financial or audit history.
+- [ ] Tests cover failure, retry, concurrency, and unauthorized-access paths—not only the happy path.
+
+This checklist is a verification aid. It does not replace the individual rules or authorize implementation of an unresolved business decision.
