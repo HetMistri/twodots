@@ -17,16 +17,22 @@ import logging
 
 import razorpay
 from django.conf import settings
-from django.db import transaction
+from django.db import IntegrityError, transaction
+from django.db.models import Sum
 from django.utils import timezone
 from razorpay.errors import BadRequestError, GatewayError, ServerError
 from requests.exceptions import RequestException
 
 from apps.core.audit import record_audit
-from apps.core.exceptions import NotFoundError, TwodotsError
+from apps.core.exceptions import (
+    ConflictError,
+    NotFoundError,
+    TwodotsError,
+    ValidationError,
+)
 from apps.discovery.services import create_entitlement
 from apps.employees.models import Order
-from apps.payments.models import OrderItem, Payment, WebhookEvent
+from apps.payments.models import OrderItem, Payment, RefundRecord, WebhookEvent
 
 logger = logging.getLogger("twodots.payments.services")
 
@@ -588,3 +594,130 @@ def mark_order_failed(*, order, razorpay_payment_id=None):
             metadata={"payment_id": razorpay_payment_id},
         )
     return order
+
+
+# ---------------------------------------------------------------------------
+# Refund intent service (record only; no money movement)
+# ---------------------------------------------------------------------------
+
+# TODO(OBR-024): Refund evidence/approval rules are an open product decision.
+# This service intentionally records a PENDING refund intent only. It does not
+# call Razorpay, does not move money, does not change order/payment status,
+# does not grant or revoke entitlements, and never auto-finalizes. Finalization
+# (who may approve, required evidence, partial/entitlement effects, Razorpay
+# payout) must be implemented only after OBR-024 is resolved.
+
+_REFUNDABLE_PAYMENT_STATUSES = {"authorized", "captured", "confirmed"}
+_NON_REFUNDABLE_ORDER_STATUSES = {Order.Status.CANCELLED, Order.Status.REFUNDED}
+
+# Refunded amounts counted against the remaining refundable amount. A FAILED
+# refund did not move money, so it does not reduce what is left to refund.
+_REFUND_SENTINEL_STATUSES = {RefundRecord.Status.PENDING, RefundRecord.Status.SUCCEEDED}
+
+
+def _refunded_amount_paise(*, payment):
+    """Total already-refunded amount for a payment (excluding failed intents)."""
+    total = (
+        RefundRecord.objects.filter(payment=payment)
+        .exclude(status=RefundRecord.Status.FAILED)
+        .aggregate(total=Sum("amount_paise"))["total"]
+    )
+    return total or 0
+
+
+def create_refund(
+    *,
+    payment_id,
+    razorpay_refund_id,
+    amount_paise,
+    reason,
+    initiated_by,
+):
+    """Record a refund intent against a verified payment. Atomic.
+
+    Idempotent with respect to ``razorpay_refund_id``: a duplicate provider
+    refund ID is rejected rather than creating a second row (the unique
+    constraint backstops concurrent requests).
+
+    Raises :class:`apps.core.exceptions.TwodotsError` subclasses so views emit
+    the standard error envelope.
+    """
+    razorpay_refund_id = (razorpay_refund_id or "").strip()
+    if not razorpay_refund_id:
+        raise ValidationError("razorpay_refund_id is required.")
+    if not amount_paise or amount_paise <= 0:
+        raise ValidationError("amount_paise must be greater than zero.")
+
+    try:
+        with transaction.atomic():
+            payment = (
+                Payment.objects.select_for_update()
+                .select_related("order")
+                .filter(pk=payment_id)
+                .first()
+            )
+            if payment is None:
+                raise NotFoundError("Payment not found.")
+
+            order = payment.order
+            if order is None:
+                raise NotFoundError("Order not found for payment.")
+            if order.status != Order.Status.PAID:
+                raise ConflictError(
+                    "Refunds require a paid order.",
+                    code="order_not_paid",
+                )
+            if payment.status not in _REFUNDABLE_PAYMENT_STATUSES:
+                raise ConflictError(
+                    "Payment is not in a refundable state.",
+                    code="payment_not_refundable",
+                )
+
+            existing = RefundRecord.objects.filter(
+                razorpay_refund_id=razorpay_refund_id
+            ).first()
+            if existing is not None:
+                raise ConflictError(
+                    "A refund with this Razorpay refund ID already exists.",
+                    code="duplicate_refund",
+                )
+
+            remaining = payment.amount_paise - _refunded_amount_paise(payment=payment)
+            if amount_paise > remaining:
+                raise ValidationError(
+                    "Refund amount exceeds the remaining refundable amount.",
+                    code="refund_exceeds_remaining",
+                    fields={"amount_paise": [f"Maximum remaining is {remaining} paise."]},
+                )
+
+            refund = RefundRecord.objects.create(
+                payment=payment,
+                order=order,
+                razorpay_refund_id=razorpay_refund_id,
+                amount_paise=amount_paise,
+                status=RefundRecord.Status.PENDING,
+                reason=reason or "",
+                initiated_by=initiated_by,
+            )
+
+            record_audit(
+                actor=initiated_by,
+                action="refund.intent_recorded",
+                target_type="refund_record",
+                target_id=refund.id,
+                metadata={
+                    "payment_id": payment.id,
+                    "order_id": order.id,
+                    "amount_paise": amount_paise,
+                    "razorpay_refund_id": razorpay_refund_id,
+                    "status": refund.status,
+                },
+                fail_closed=True,
+            )
+            return refund
+    except IntegrityError:
+        # Unique constraint on razorpay_refund_id: concurrent duplicate request.
+        raise ConflictError(
+            "A refund with this Razorpay refund ID already exists.",
+            code="duplicate_refund",
+        )

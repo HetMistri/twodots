@@ -37,9 +37,45 @@ from apps.pricing.services import PriceUnavailable, resolve_price
 
 logger = logging.getLogger("twodots.discovery.views")
 
+# Visibility / eligibility semantics for employer discovery.
+#
+# OQ-003 is now resolved: visibility decides discoverability, and contact/CV
+# protection remains always purchase-gated (BR-EMP-006 / BR-EMP-007).
+# Discovery eligibility invariant: only profiles with visibility=public AND
+# job_status != not_looking are exposed in ordinary employer discovery. Private
+# profiles and not-looking profiles never leak into discovery, neither through
+# the list nor through direct-ID access (404, not 403).
+#
+# NOTE: the ``visibility`` model default remains PRIVATE (opt-in
+# discoverability) per BUSINESS_RULES:995; that default is a business rule and
+# is not changed here. Only public visibility gates discoverability; job_status
+# values other than not_looking remain eligible.
+def _discoverable_queryset():
+    """Base queryset for profiles eligible for ordinary employer discovery.
+
+    Default-deny predicate applied on top of any per-view filter: active user,
+    explicit ``public`` visibility, and job_status != not_looking. Incomplete
+    profiles (no confirmed category/subcategory) are excluded because they
+    cannot be presented or priced.
+    """
+    return EmployeeProfile.objects.filter(
+        user__is_active=True,
+        visibility=EmployeeProfile.Visibility.PUBLIC,
+    ).exclude(
+        job_status=EmployeeProfile.JobStatus.NOT_LOOKING,
+    ).filter(
+        category__isnull=False,
+        subcategory__isnull=False,
+    )
+
 
 class CandidateListView(TwodotsAPIView):
-    """GET /discovery/candidates - list discoverable employee profiles."""
+    """GET /discovery/candidates - list discoverable employee profiles.
+
+    Only publicly visible, still-seeking candidates appear (see
+    ``_discoverable_queryset``). Private, hidden and not-looking profiles are
+    excluded so they never leak into discovery results.
+    """
 
     permission_classes = [IsEmployer]
 
@@ -54,11 +90,7 @@ class CandidateListView(TwodotsAPIView):
         return Response(ser.data)
 
     def get_queryset(self):
-        qs = EmployeeProfile.objects.filter(
-            user__is_active=True,
-            category__isnull=False,
-            subcategory__isnull=False,
-        ).select_related("user", "category", "subcategory")
+        qs = _discoverable_queryset().select_related("user", "category", "subcategory")
 
         keyword = self.request.query_params.get("keyword")
         if keyword:
@@ -104,20 +136,21 @@ class CandidateListView(TwodotsAPIView):
 
 class CandidatePreviewView(TwodotsAPIView):
     """GET /discovery/candidates/<employee_id>/preview - full preview for one
-    employee."""
+    employee.
+
+    Returns 404 (never 403) when the profile is not publicly discoverable:
+    private, not-looking, or lacking a resolvable price. The response body
+    stays on the ``EmployeePreviewSerializer`` whitelist; no protected PII is
+    serialized.
+    """
 
     permission_classes = [IsEmployer]
 
     def get(self, request, employee_id):
         try:
-            employee = EmployeeProfile.objects.select_related(
+            employee = _discoverable_queryset().select_related(
                 "user", "category", "subcategory"
-            ).get(
-                pk=employee_id,
-                user__is_active=True,
-                category__isnull=False,
-                subcategory__isnull=False,
-            )
+            ).get(pk=employee_id)
         except EmployeeProfile.DoesNotExist:
             raise NotFoundError("Employee not found or not discoverable.")
 
@@ -199,12 +232,26 @@ class CVDownloadView(TwodotsAPIView):
 
     def post(self, request, employee_id):
         try:
-            employee = EmployeeProfile.objects.get(pk=employee_id, user__is_active=True)
+            employee = _discoverable_queryset().get(pk=employee_id)
         except EmployeeProfile.DoesNotExist:
-            raise NotFoundError("Employee not found.")
+            # 404 (not 403) for private/hidden or not-looking employees, so
+            # direct-ID access neither reveals the profile nor its entitlements.
+            raise NotFoundError("Employee not found or not discoverable.")
+
+        # Reject profiles that are no longer purchasable (no resolvable price)
+        # before any entitlement check, consistent with CandidatePreviewView.
+        try:
+            resolve_price(
+                category_id=employee.category_id,
+                subcategory_id=employee.subcategory_id,
+            )
+        except PriceUnavailable:
+            raise NotFoundError("Employee profile is not purchasable.")
 
         # authorize_download raises PermissionDeniedError (403) when the
-        # employer has no active entitlement for this employee.
+        # employer has no active entitlement for this employee. This check is
+        # deliberately unchanged: an active entitlement remains required to
+        # receive a CV URL, and no entitlement is implied by visibility.
         entitlement = authorize_download(employer=request.user, employee=employee)
 
         cv = get_current_cv(employee=employee)

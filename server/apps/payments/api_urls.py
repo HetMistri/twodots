@@ -10,6 +10,7 @@ from apps.payments.views import (
     EmployerPurchasesView,
     RazorpayVerifyView,
     RazorpayWebhookView,
+    RefundCreateView,
 )
 
 urlpatterns = [
@@ -24,4 +25,5 @@ urlpatterns = [
     path("payments", EmployerPaymentsView.as_view(), name="employer-payments"),
     path("purchases", EmployerPurchasesView.as_view(), name="employer-purchases"),
     path("downloads", EmployerDownloadsView.as_view(), name="employer-downloads"),
+    path("refunds", RefundCreateView.as_view(), name="refund-create"),
 ]

@@ -132,3 +132,51 @@ class RazorpayVerifyRequestSerializer(serializers.Serializer):
     razorpay_order_id = serializers.CharField()
     razorpay_payment_id = serializers.CharField()
     razorpay_signature = serializers.CharField()
+
+
+# ---------------------------------------------------------------------------
+# Refund intent serializers (record only; no money movement)
+# ---------------------------------------------------------------------------
+
+
+class RefundCreateSerializer(serializers.Serializer):
+    """Validate a refund intent.
+
+    Deliberately does not call Razorpay or move money. It only records intent;
+    approval/finalization is governed by the open OBR-024 policy and is not
+    implemented here.
+    """
+
+    payment_id = serializers.IntegerField(min_value=1)
+    razorpay_refund_id = serializers.CharField(max_length=100, trim_whitespace=True)
+    amount_paise = serializers.IntegerField(min_value=1)
+    reason = serializers.CharField(
+        required=False,
+        allow_blank=True,
+        trim_whitespace=True,
+        max_length=1000,
+    )
+
+    def validate_razorpay_refund_id(self, value):
+        value = (value or "").strip()
+        if not value:
+            raise serializers.ValidationError("razorpay_refund_id is required.")
+        return value
+
+    def validate_reason(self, value):
+        return (value or "").strip()
+
+
+class RefundSerializer(serializers.Serializer):
+    """Read-only representation of a recorded refund intent."""
+
+    id = serializers.IntegerField(read_only=True)
+    razorpay_refund_id = serializers.CharField(read_only=True)
+    amount_paise = serializers.IntegerField(read_only=True)
+    status = serializers.CharField(read_only=True)
+    reason = serializers.CharField(read_only=True, allow_blank=True)
+    order_id = serializers.IntegerField(read_only=True)
+    payment_id = serializers.IntegerField(read_only=True)
+    initiated_by_id = serializers.IntegerField(read_only=True, allow_null=True)
+    created_at = serializers.DateTimeField(read_only=True)
+    updated_at = serializers.DateTimeField(read_only=True)

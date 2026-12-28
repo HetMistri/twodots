@@ -88,11 +88,6 @@ class RefundRecord(TimeStampedModel):
 
     Refund eligibility policy (OBR-024) remains open; this model only records
     refund intent and outcome.
-
-    NOTE: The Ticket FK is listed in the approved findings (F4) but the Ticket
-    model does not yet exist in the codebase (no ``tickets`` app in
-    INSTALLED_APPS). The ``ticket`` FK field is omitted here pending creation
-    of the Ticket model; add it as a nullable FK once that model exists.
     """
 
     class Status(models.TextChoices):
@@ -101,7 +96,7 @@ class RefundRecord(TimeStampedModel):
         FAILED = "failed", "Failed"
 
     payment = models.ForeignKey(
-        "employees.Order",
+        "payments.Payment",
         on_delete=models.PROTECT,
         related_name="refund_records",
     )
@@ -111,6 +106,13 @@ class RefundRecord(TimeStampedModel):
         blank=True,
         on_delete=models.SET_NULL,
         related_name="refund_records_order",
+    )
+    ticket = models.ForeignKey(
+        "tickets.Ticket",
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="refund_records",
     )
     razorpay_refund_id = models.CharField(max_length=100, unique=True)
     amount_paise = models.PositiveBigIntegerField()
@@ -138,6 +140,10 @@ class RefundRecord(TimeStampedModel):
             models.Index(
                 fields=["order"],
                 name="pay_refrec_order_idx",
+            ),
+            models.Index(
+                fields=["ticket"],
+                name="pay_refrec_ticket_idx",
             ),
         ]
 

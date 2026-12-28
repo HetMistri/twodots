@@ -7,6 +7,7 @@ import logging
 from django.utils.decorators import method_decorator
 from django.views.decorators.csrf import csrf_exempt
 from rest_framework import status
+from rest_framework.permissions import BasePermission
 from rest_framework.response import Response
 
 from apps.core.exceptions import NotFoundError, PermissionDeniedError, TwodotsError
@@ -23,9 +24,12 @@ from apps.payments.serializers import (
     PaymentSerializer,
     PurchaseSerializer,
     RazorpayVerifyRequestSerializer,
+    RefundCreateSerializer,
+    RefundSerializer,
 )
 from apps.payments.services import (
     confirm_payment,
+    create_refund,
     handle_webhook_event,
     record_webhook_event,
     verify_checkout_signature,
@@ -271,3 +275,65 @@ class EmployerDownloadsView(TwodotsAPIView):
             return paginator.get_paginated_response(ser.data)
         ser = CVSerializer(qs, many=True)
         return Response(ser.data)
+
+
+# ---------------------------------------------------------------------------
+# Refund intent (admin-only)
+# ---------------------------------------------------------------------------
+
+
+class IsRefundManager(BasePermission):
+    """Gate refund creation behind superadmin or ``manage_refunds`` permission.
+
+    ``manage_refunds`` is a reserved catalogue codename (see
+    apps.core.permissions.PERMISSION_CATALOGUE) but is not yet declared as a
+    Django model permission, so until the payments model declares it only
+    superadmins can record refunds. Subadmins become eligible once the
+    permission is granted via permission groups; this class never grants
+    access implicitly.
+    """
+
+    message = "Recording refunds requires superadmin or manage_refunds permission."
+
+    def has_permission(self, request, view):
+        user = request.user
+        if not user or not user.is_authenticated:
+            return False
+        if getattr(user, "is_superadmin", False):
+            return True
+        return user.has_perm("payments.manage_refunds")
+
+
+class RefundCreateView(TwodotsAPIView):
+    """POST /payments/refunds
+
+    Record a refund intent against an existing verified payment. This endpoint
+    does NOT call Razorpay, does not move money, does not change order
+    status, and does not grant or revoke entitlements. It only records a
+    RefundRecord in ``pending`` state.
+
+    TODO(OBR-024): Refund evidence and approval rules are an open product
+    decision. Finalization/approval (who may approve, required evidence,
+    entitlement revocation, Razorpay payout) is intentionally not implemented
+    here. A recorded intent remains ``pending`` until an approved process
+    acts on it; this API never auto-finalizes.
+
+    Idempotency: a request whose ``razorpay_refund_id`` matches an existing
+    RefundRecord is rejected as a duplicate rather than creating a second row.
+    """
+
+    permission_classes = [IsRefundManager]
+
+    def post(self, request):
+        ser = RefundCreateSerializer(data=request.data)
+        ser.is_valid(raise_exception=True)
+        data = ser.validated_data
+
+        refund = create_refund(
+            payment_id=data["payment_id"],
+            razorpay_refund_id=data["razorpay_refund_id"],
+            amount_paise=data["amount_paise"],
+            reason=data.get("reason", ""),
+            initiated_by=request.user,
+        )
+        return Response(RefundSerializer(refund).data, status=status.HTTP_201_CREATED)

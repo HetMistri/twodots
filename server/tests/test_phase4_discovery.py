@@ -4,19 +4,18 @@ Covers CandidateListView, CandidatePreviewView, cart CRUD and CV download
 authorization. Test-and-report only: no production code is modified.
 """
 
-import hmac
-import hashlib
 import uuid
 
 import pytest
 from django.contrib.auth import get_user_model
-from django.db import IntegrityError
+from django.db import IntegrityError, connection
+from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 from rest_framework import status
 from rest_framework.test import APIClient
 
 from apps.catalog.models import Category, Subcategory
-from apps.discovery.models import Cart, CartItem, CVDownload, PurchaseEntitlement
+from apps.discovery.models import CartItem, CVDownload, PurchaseEntitlement
 from apps.employees.models import EmployeeCV, EmployeeProfile, Order
 from apps.employers.models import EmployerProfile
 from apps.payments.models import OrderItem, Payment
@@ -62,13 +61,16 @@ def _make_employer_client(user):
 
 
 def _make_employee(*, category=None, subcategory=None, headline="Software Engineer",
-                   city="Pune", is_active=True):
+                   city="Pune", is_active=True,
+                   visibility=EmployeeProfile.Visibility.PUBLIC,
+                   job_status=EmployeeProfile.JobStatus.LOOKING):
     u = _make_user("employee")
     u.is_active = is_active
     u.save(update_fields=["is_active"])
     EmployeeProfile.objects.create(
         user=u, category=category, subcategory=subcategory,
         headline=headline, city=city,
+        visibility=visibility, job_status=job_status,
     )
     return u
 
@@ -523,7 +525,7 @@ def test_cv_download_s3_key_not_leaked(api, mock_presigned_download):
     client = _make_employer_client(employer)
     emp = _discoverable_employee()
     profile = emp.employee_profile
-    cv = _make_current_cv(profile, s3_key="super-secret-s3-key")
+    _make_current_cv(profile, s3_key="super-secret-s3-key")
     _make_entitlement(employer, profile)
 
     url = f"/api/v1/discovery/candidates/{profile.id}/cv/download"
@@ -560,3 +562,318 @@ def mock_presigned_download(monkeypatch):
         lambda key, expires_in=3600, filename=None: "https://example.com/presigned-download",
     )
     return True
+
+
+# ---------------------------------------------------------------------------
+# P4-T3: Query / index performance regression tests (Task 4.8)
+# ---------------------------------------------------------------------------
+
+
+def _discoverable_employee_with_price(category, subcategory):
+    """Employee with confirmed category/subcategory and a resolvable price."""
+    return _make_employee(
+        category=category, subcategory=subcategory,
+        headline="Software Engineer", city="Pune",
+    )
+
+
+@pytest.mark.django_db
+def test_candidate_list_query_count_bounded_independent_of_table_size(api):
+    """Regression: the candidate list query count must be bounded by page size
+    and must NOT grow with the total number of candidates (no cross-table N+1).
+
+    Both calls request the same page size and return the same number of rows
+    (one full page), so any difference in query count would indicate per-row
+    work that scales with total table size rather than page size. This is
+    backend-independent (SQLite/PostgreSQL alike) and environment-tolerant:
+    the absolute count may vary, but equality across table sizes must hold.
+    """
+    employer = _make_employer()
+    client = _make_employer_client(employer)
+    category = _make_category()
+    subcategory = _make_subcategory(category)
+    _make_price(subcategory=subcategory)
+
+    PAGE = 20
+
+    def page1_query_count(total):
+        for _ in range(total):
+            _discoverable_employee_with_price(category, subcategory)
+        with CaptureQueriesContext(connection) as ctx:
+            resp = client.get(CANDIDATES, {"page_size": PAGE, "page": 1})
+        assert resp.status_code == status.HTTP_200_OK, resp.data
+        assert len(resp.data["results"]) == min(PAGE, total), resp.data
+        return len(ctx.captured_queries)
+
+    small = page1_query_count(PAGE)      # one full page returned
+    large = page1_query_count(200)       # same full page returned
+    assert small == large, (
+        f"candidate list query count grew with total table size: {small} "
+        f"(20 candidates) vs {large} (200 candidates) — possible cross-table N+1"
+    )
+    assert small <= 2 * PAGE + 5, (
+        f"candidate list query count not bounded by page size: {small} "
+        f"(page_size={PAGE}) — possible per-row N+1"
+    )
+
+
+@pytest.mark.django_db
+def test_discovery_filter_columns_have_indexes():
+    """Regression: the columns used for discovery filtering/listing should be
+    backed by database indexes so filtered lookups stay bounded as the table
+    grows. Reports which columns are missing indexes rather than silently
+    accepting table scans."""
+    from apps.employees.models import EmployeeProfile
+
+    indexed_field_names = set()
+    for index in EmployeeProfile._meta.indexes:
+        indexed_field_names.update(index.fields)
+
+    required = {
+        "category_id",      # category filter
+        "subcategory_id",   # subcategory filter
+        "city",             # city filter
+        "visibility",       # visibility eligibility predicate (P4-T1)
+        "job_status",       # job_status eligibility predicate (P4-T1)
+        "user_id",          # user__is_active filter + select_related join
+        "created_at",       # ordering (-created_at) pagination,
+    }
+    missing = sorted(required - indexed_field_names)
+    assert not missing, (
+        f"EmployeeProfile is missing database indexes on filter columns: {missing}. "
+        f"Existing indexes: {[list(i.fields) for i in EmployeeProfile._meta.indexes]}"
+    )
+
+
+# ---------------------------------------------------------------------------
+# P4-T4: Direct-ID negative / IDOR tests (Task 4.9)
+#
+# A private / not_looking / ineligible employee must return 404 when guessed
+# by ID on the direct-ID discovery path (CandidatePreviewView). These are
+# security-sensitive IDOR negative tests. They currently FAIL because
+# CandidatePreviewView does not filter on visibility/job_status — reported
+# as a production defect (server/apps/discovery/views.py:111-122).
+# ---------------------------------------------------------------------------
+
+
+def _employee_with_visibility_jobstatus(*, visibility, job_status,
+                                        category=None, subcategory=None):
+    emp = _make_employee(
+        category=category, subcategory=subcategory,
+        headline="Software Engineer", city="Pune",
+    )
+    profile = emp.employee_profile
+    profile.visibility = visibility
+    profile.job_status = job_status
+    profile.save(update_fields=["visibility", "job_status"])
+    return emp, profile
+
+
+@pytest.mark.django_db
+def test_candidate_preview_404_private_profile(api):
+    """A private profile must not be reachable by direct ID on the preview path."""
+    employer = _make_employer()
+    client = _make_employer_client(employer)
+    category = _make_category()
+    subcategory = _make_subcategory(category)
+    _make_price(subcategory=subcategory)
+    emp, profile = _employee_with_visibility_jobstatus(
+        visibility=EmployeeProfile.Visibility.PRIVATE,
+        job_status=EmployeeProfile.JobStatus.LOOKING,
+        category=category, subcategory=subcategory,
+    )
+
+    url = f"/api/v1/discovery/candidates/{profile.id}/preview"
+    resp = client.get(url)
+    assert resp.status_code == status.HTTP_404_NOT_FOUND, resp.data
+
+
+@pytest.mark.django_db
+def test_candidate_preview_404_not_looking_profile(api):
+    """A not_looking profile must not be reachable by direct ID on the preview
+    path even when visibility is public (isolates the job_status predicate)."""
+    employer = _make_employer()
+    client = _make_employer_client(employer)
+    category = _make_category()
+    subcategory = _make_subcategory(category)
+    _make_price(subcategory=subcategory)
+    emp, profile = _employee_with_visibility_jobstatus(
+        visibility=EmployeeProfile.Visibility.PUBLIC,
+        job_status=EmployeeProfile.JobStatus.NOT_LOOKING,
+        category=category, subcategory=subcategory,
+    )
+
+    url = f"/api/v1/discovery/candidates/{profile.id}/preview"
+    resp = client.get(url)
+    assert resp.status_code == status.HTTP_404_NOT_FOUND, resp.data
+
+
+@pytest.mark.django_db
+def test_candidate_preview_404_inactive_user(api):
+    """An employee whose user account is inactive must return 404 on preview."""
+    employer = _make_employer()
+    client = _make_employer_client(employer)
+    category = _make_category()
+    subcategory = _make_subcategory(category)
+    _make_price(subcategory=subcategory)
+    emp, profile = _employee_with_visibility_jobstatus(
+        visibility=EmployeeProfile.Visibility.PUBLIC,
+        job_status=EmployeeProfile.JobStatus.LOOKING,
+        category=category, subcategory=subcategory,
+    )
+    emp.is_active = False
+    emp.save(update_fields=["is_active"])
+
+    url = f"/api/v1/discovery/candidates/{profile.id}/preview"
+    resp = client.get(url)
+    assert resp.status_code == status.HTTP_404_NOT_FOUND, resp.data
+
+
+@pytest.mark.django_db
+def test_candidate_preview_404_no_confirmed_category(api):
+    """An employee without a confirmed category/subcategory must return 404 on
+    preview even if visibility is public."""
+    employer = _make_employer()
+    client = _make_employer_client(employer)
+    emp = _make_employee(category=None, subcategory=None,
+                         headline="No Category", city="Pune",
+                         visibility=EmployeeProfile.Visibility.PUBLIC)
+    profile = emp.employee_profile
+
+    url = f"/api/v1/discovery/candidates/{profile.id}/preview"
+    resp = client.get(url)
+    assert resp.status_code == status.HTTP_404_NOT_FOUND, resp.data
+
+
+@pytest.mark.django_db
+def test_candidate_list_excludes_private_and_not_looking(api):
+    """Private and not_looking profiles must not leak into the candidate list
+    (direct-ID IDOR equivalent at the list surface)."""
+    employer = _make_employer()
+    client = _make_employer_client(employer)
+    category = _make_category()
+    subcategory = _make_subcategory(category)
+    _make_price(subcategory=subcategory)
+
+    private_emp, private_profile = _employee_with_visibility_jobstatus(
+        visibility=EmployeeProfile.Visibility.PRIVATE,
+        job_status=EmployeeProfile.JobStatus.LOOKING,
+        category=category, subcategory=subcategory,
+    )
+    not_looking_emp, not_looking_profile = _employee_with_visibility_jobstatus(
+        visibility=EmployeeProfile.Visibility.PUBLIC,
+        job_status=EmployeeProfile.JobStatus.NOT_LOOKING,
+        category=category, subcategory=subcategory,
+    )
+
+    resp = client.get(CANDIDATES)
+    assert resp.status_code == status.HTTP_200_OK, resp.data
+    ids = [c["id"] for c in resp.data["results"]]
+    assert private_profile.id not in ids, ids
+    assert not_looking_profile.id not in ids, ids
+
+
+# ---------------------------------------------------------------------------
+# P4-T4 (extended): CV download direct-ID negative / IDOR tests
+#
+# The CV download path (CVDownloadView) is a direct-ID discovery surface.
+# The discovery gate runs before the entitlement gate, so a private /
+# not_looking / ineligible employee must return 404 even when they have a
+# current CV and an active entitlement -- the entitlement check is never
+# reached for a non-discoverable profile.
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.django_db
+def test_cv_download_404_private_profile(api, mock_presigned_download):
+    """A private profile must not be reachable by direct ID on cv download."""
+    employer = _make_employer()
+    client = _make_employer_client(employer)
+    category = _make_category()
+    subcategory = _make_subcategory(category)
+    _make_price(subcategory=subcategory)
+    emp, profile = _employee_with_visibility_jobstatus(
+        visibility=EmployeeProfile.Visibility.PRIVATE,
+        job_status=EmployeeProfile.JobStatus.LOOKING,
+        category=category, subcategory=subcategory,
+    )
+    _make_current_cv(profile)
+    _make_entitlement(employer, profile)  # active entitlement; discovery gate must win
+
+    url = f"/api/v1/discovery/candidates/{profile.id}/cv/download"
+    resp = client.post(url, format="json")
+    assert resp.status_code == status.HTTP_404_NOT_FOUND, resp.data
+
+
+@pytest.mark.django_db
+def test_cv_download_404_not_looking_profile(api, mock_presigned_download):
+    """A not_looking profile must not be reachable by direct ID on cv download
+    even when visibility is public (isolates the job_status predicate)."""
+    employer = _make_employer()
+    client = _make_employer_client(employer)
+    category = _make_category()
+    subcategory = _make_subcategory(category)
+    _make_price(subcategory=subcategory)
+    emp, profile = _employee_with_visibility_jobstatus(
+        visibility=EmployeeProfile.Visibility.PUBLIC,
+        job_status=EmployeeProfile.JobStatus.NOT_LOOKING,
+        category=category, subcategory=subcategory,
+    )
+    _make_current_cv(profile)
+    _make_entitlement(employer, profile)
+
+    url = f"/api/v1/discovery/candidates/{profile.id}/cv/download"
+    resp = client.post(url, format="json")
+    assert resp.status_code == status.HTTP_404_NOT_FOUND, resp.data
+
+
+@pytest.mark.django_db
+def test_cv_download_404_inactive_user(api, mock_presigned_download):
+    """An employee whose user account is inactive must return 404 on cv download."""
+    employer = _make_employer()
+    client = _make_employer_client(employer)
+    category = _make_category()
+    subcategory = _make_subcategory(category)
+    _make_price(subcategory=subcategory)
+    emp, profile = _employee_with_visibility_jobstatus(
+        visibility=EmployeeProfile.Visibility.PUBLIC,
+        job_status=EmployeeProfile.JobStatus.LOOKING,
+        category=category, subcategory=subcategory,
+    )
+    emp.is_active = False
+    emp.save(update_fields=["is_active"])
+    _make_current_cv(profile)
+    _make_entitlement(employer, profile)
+
+    url = f"/api/v1/discovery/candidates/{profile.id}/cv/download"
+    resp = client.post(url, format="json")
+    assert resp.status_code == status.HTTP_404_NOT_FOUND, resp.data
+
+
+@pytest.mark.django_db
+def test_cv_download_404_no_confirmed_category(api, mock_presigned_download):
+    """An employee without a confirmed category/subcategory must return 404 on
+    cv download even if visibility is public."""
+    employer = _make_employer()
+    client = _make_employer_client(employer)
+    emp = _make_employee(category=None, subcategory=None,
+                         headline="No Category", city="Pune",
+                         visibility=EmployeeProfile.Visibility.PUBLIC)
+    profile = emp.employee_profile
+    _make_current_cv(profile)
+    _make_entitlement(employer, profile)
+
+    url = f"/api/v1/discovery/candidates/{profile.id}/cv/download"
+    resp = client.post(url, format="json")
+    assert resp.status_code == status.HTTP_404_NOT_FOUND, resp.data
+
+
+@pytest.mark.django_db
+def test_cv_download_404_nonexistent(api, mock_presigned_download):
+    """A guessed ID with no matching profile returns 404 on cv download."""
+    employer = _make_employer()
+    client = _make_employer_client(employer)
+
+    url = "/api/v1/discovery/candidates/999999/cv/download"
+    resp = client.post(url, format="json")
+    assert resp.status_code == status.HTTP_404_NOT_FOUND, resp.data

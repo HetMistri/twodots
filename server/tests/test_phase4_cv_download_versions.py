@@ -61,7 +61,8 @@ def _make_employer_client(user):
 def _make_employee(*, category=None, subcategory=None):
     u = _make_user("employee")
     EmployeeProfile.objects.create(
-        user=u, category=category, subcategory=subcategory
+        user=u, category=category, subcategory=subcategory,
+        visibility=EmployeeProfile.Visibility.PUBLIC,
     )
     return u
 

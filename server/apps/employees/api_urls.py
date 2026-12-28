@@ -11,6 +11,7 @@ from apps.employees.views import (
     EducationListView,
     EmployeeDashboardView,
     EmployeeProfileView,
+    EmployerFullProfileView,
     ExperienceDetailView,
     ExperienceListView,
     OrderCheckoutView,
@@ -20,6 +21,11 @@ from apps.employees.views import (
 
 urlpatterns = [
     path("me/profile", EmployeeProfileView.as_view(), name="employee-profile"),
+    path(
+        "<int:employee_id>/full",
+        EmployerFullProfileView.as_view(),
+        name="employer-full-profile",
+    ),
     path("me/experience", ExperienceListView.as_view(), name="experience-list"),
     path(
         "me/experience/<int:pk>",

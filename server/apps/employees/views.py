@@ -21,6 +21,7 @@ from apps.core.permissions import IsEmployee, IsEmployer
 from apps.core.storage import generate_presigned_upload_url
 from apps.core.views import TwodotsAPIView
 from apps.discovery.services import (
+    authorize_download,
     get_cart,
     has_entitlement,
     resolve_cart_price_snapshot,
@@ -186,6 +187,41 @@ class EmployeeProfileView(TwodotsAPIView):
             target_id=profile.id,
         )
         return Response(EmployeeProfileSerializer(profile).data)
+
+
+class EmployerFullProfileView(TwodotsAPIView):
+    """GET /api/v1/employees/<employee_id>/full - full candidate profile.
+
+    Employer-facing counterpart of the privacy-safe preview endpoints. The
+    employer must hold an active ``PurchaseEntitlement`` for the target
+    employee; ``authorize_download`` enforces that server-side and raises
+    403 ``no_active_entitlement`` otherwise. There is no unentitled path
+    that serializes profile data, and CV access remains on the separate
+    entitlement-checked download endpoint.
+    """
+
+    permission_classes = [IsEmployer]
+
+    def get(self, request, employee_id):
+        try:
+            employee = EmployeeProfile.objects.select_related(
+                "user", "category", "subcategory"
+            ).get(pk=employee_id, user__is_active=True)
+        except EmployeeProfile.DoesNotExist:
+            raise NotFoundError("Employee not found.")
+
+        # Raises PermissionDeniedError (403, code=no_active_entitlement) when
+        # the employer has no active entitlement for this employee.
+        authorize_download(employer=request.user, employee=employee)
+
+        payload = EmployeeProfileSerializer(employee).data
+        payload["experiences"] = ExperienceSerializer(
+            employee.experiences.all(), many=True
+        ).data
+        payload["educations"] = EducationSerializer(
+            employee.educations.all(), many=True
+        ).data
+        return Response(payload)
 
 
 class ExperienceListView(TwodotsAPIView):
@@ -777,8 +813,13 @@ class OrderCheckoutView(TwodotsAPIView):
 
     Idempotency is enforced by the unique, indexed ``idempotency_key`` on
     ``Order``, with ``select_for_update`` on the employer profile row to
-    serialize concurrent checkout attempts for the same employer. Monetary
-    values are integer paise (INR only).
+    serialize concurrent checkout attempts for the same employer. Price
+    revalidation and the order/razorpay/order-item writes all happen inside
+    a single ``transaction.atomic()`` block after that lock, so a price
+    change cannot slip between the revalidation and the order creation
+    (BR-CAT-008 TOCTOU): a detected change rolls the transaction back and
+    returns 409 with no order persisted. Monetary values are integer paise
+    (INR only).
     """
 
     permission_classes = [IsEmployer]
@@ -793,41 +834,6 @@ class OrderCheckoutView(TwodotsAPIView):
             raise ValidationError("idempotency_key must be 40 characters or fewer.")
 
         employer = request.user
-
-        # Read cart items from the employer's cart (items come from the cart,
-        # not the request body).
-        cart = get_cart(employer=employer)
-        if cart is None:
-            raise ConflictError("cart_empty", code="cart_empty")
-        cart_items = list(cart.items.all())
-        if not cart_items:
-            raise ConflictError("cart_empty", code="cart_empty")
-
-        # Revalidate each cart item's current price and check entitlements.
-        resolved_items = []
-        total_paise = 0
-        for cart_item in cart_items:
-            try:
-                current_price = resolve_cart_price_snapshot(cart_item=cart_item)
-            except PriceUnavailable:
-                raise ConflictError("price_unavailable", code="price_unavailable")
-            if current_price.price_paise != cart_item.unit_price_paise:
-                raise ConflictError("price_changed", code="price_changed")
-            resolved_items.append(
-                {
-                    "employee_id": cart_item.employee_id,
-                    "unit_price_paise": cart_item.unit_price_paise,
-                    "currency": cart_item.currency,
-                }
-            )
-            total_paise += cart_item.unit_price_paise
-
-            if has_entitlement(employer=employer, employee=cart_item.employee):
-                raise ConflictError("already_purchased", code="already_purchased")
-
-        cart_contents_hash = hashlib.sha256(
-            json.dumps(resolved_items, sort_keys=True).encode()
-        ).hexdigest()
 
         with transaction.atomic():
             # Serialize concurrent checkout attempts for the same employer so
@@ -845,28 +851,79 @@ class OrderCheckoutView(TwodotsAPIView):
                 idempotency_key=idempotency_key, employer=employer
             ).first()
             if existing is not None:
-                # Idempotent replay: return the existing order (200).
+                # Idempotent replay: return the existing order (200) without
+                # re-validating prices -- the stored order is authoritative
+                # and must not regress on a later price change.
                 return Response(
                     OrderDetailSerializer(existing).data,
                     status=status.HTTP_200_OK,
                 )
 
+            # Read the cart and revalidate every price inside the transaction,
+            # after the employer row lock and before any order write. Raising
+            # here rolls the whole transaction back, so a price change detected
+            # now leaves no Order/order-item behind (BR-CAT-008).
+            cart = get_cart(employer=employer)
+            if cart is None:
+                raise ConflictError("cart_empty", code="cart_empty")
+            cart_items = list(cart.items.all())
+            if not cart_items:
+                raise ConflictError("cart_empty", code="cart_empty")
+
+            resolved_items = []
+            total_paise = 0
+            for cart_item in cart_items:
+                try:
+                    current_price = resolve_cart_price_snapshot(cart_item=cart_item)
+                except PriceUnavailable:
+                    raise ConflictError("price_unavailable", code="price_unavailable")
+                if current_price.price_paise != cart_item.unit_price_paise:
+                    raise ConflictError("price_changed", code="price_changed")
+                # Snapshot the resolved ProfilePrice version on the cart item at
+                # checkout time (BR-CAT-008 / TOCTOU closure). Saved atomically
+                # with the order creation below; if any later check raises, the
+                # whole transaction rolls back including these price_version
+                # updates.
+                cart_item.price_version = current_price.version
+                cart_item.save(update_fields=["price_version"])
+                resolved_items.append(
+                    {
+                        "employee_id": cart_item.employee_id,
+                        "unit_price_paise": cart_item.unit_price_paise,
+                        "currency": cart_item.currency,
+                    }
+                )
+                total_paise += cart_item.unit_price_paise
+
+                if has_entitlement(employer=employer, employee=cart_item.employee):
+                    raise ConflictError("already_purchased", code="already_purchased")
+
+            cart_contents_hash = hashlib.sha256(
+                json.dumps(resolved_items, sort_keys=True).encode()
+            ).hexdigest()
+
             # Create the Razorpay order server-side (amount in integer paise).
             razorpay_order = _create_razorpay_order(total_paise, idempotency_key)
 
             try:
-                order = Order.objects.create(
-                    employer=employer,
-                    idempotency_key=idempotency_key,
-                    cart_contents_hash=cart_contents_hash,
-                    total_paise=total_paise,
-                    currency="INR",
-                    status=Order.Status.PENDING_PAYMENT,
-                    razorpay_order_id=razorpay_order["id"],
-                )
+                # Nested savepoint: an IntegrityError here (a concurrent
+                # request won the idempotency key) must not poison the outer
+                # transaction, otherwise the re-fetch below would fail.
+                with transaction.atomic():
+                    order = Order.objects.create(
+                        employer=employer,
+                        idempotency_key=idempotency_key,
+                        cart_contents_hash=cart_contents_hash,
+                        total_paise=total_paise,
+                        currency="INR",
+                        status=Order.Status.PENDING_PAYMENT,
+                        razorpay_order_id=razorpay_order["id"],
+                    )
+                    create_order_items(order=order, cart_items=cart_items)
             except IntegrityError:
                 # Duplicate idempotency key created by a concurrent request.
-                # Re-fetch within the savepoint rollback and return existing.
+                # The savepoint was rolled back; re-fetch and return the
+                # winner's order instead of creating a duplicate.
                 existing = Order.objects.filter(
                     idempotency_key=idempotency_key, employer=employer
                 ).first()
@@ -876,8 +933,6 @@ class OrderCheckoutView(TwodotsAPIView):
                         status=status.HTTP_200_OK,
                     )
                 raise
-
-            create_order_items(order=order, cart_items=cart_items)
 
         return Response(
             OrderDetailSerializer(order).data, status=status.HTTP_201_CREATED

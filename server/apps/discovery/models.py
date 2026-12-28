@@ -38,6 +38,14 @@ class CartItem(TimeStampedModel):
         on_delete=models.PROTECT,
         null=True,
     )
+    price_version = models.PositiveIntegerField(
+        null=True,
+        blank=True,
+        help_text=(
+            "Snapshot of the ProfilePrice.version in effect when the item "
+            "was added to the cart; set by the cart/checkout service."
+        ),
+    )
     unit_price_paise = models.PositiveBigIntegerField()
     currency = models.CharField(max_length=3, default="INR")
 

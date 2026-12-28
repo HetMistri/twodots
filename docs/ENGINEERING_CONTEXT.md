@@ -2,7 +2,7 @@
 
 **Document type:** Engineering context and implementation-state register  
 **Revision:** Reconciled replacement  
-**Source basis:** User-supplied Engineering Context snapshot dated 2026-12-17, with later project decisions supplied in the conversation through 2026-12-27.  
+**Source basis:** User-supplied Engineering Context snapshot dated 2026-12-17, with later project decisions supplied in the conversation through 2026-12-28.  
 **Verification status:** Documentation reconciliation only. The repository was not inspected during this revision; implementation claims below are attributed to the supplied snapshot unless explicitly marked as requiring verification.
 
 > **Purpose:** Give engineers and coding agents one internally consistent, carefully qualified view of the intended architecture, reported implementation state, known gaps, and next verification work. This is a cross-reference document, not an authority that overrides product or architecture decisions.
@@ -642,3 +642,11 @@ For each update:
 - Do not copy secrets, personal data, payment payloads, or CV contents into this document.
 
 **Final rule:** This file describes the engineering context; it does not authorize scope expansion. `AGENTS.md`, `docs/PROJECT.md`, `docs/BUSINESS_RULES.md`, `docs/ARCHITECTURE.md`, and the active implementation task determine what may be built.
+
+
+## 21. Phase completion evidence
+
+Phase completion evidence is recorded per `docs/IMPLEMENTATION_PLAN.md` §16 (definition of done) as phases are implemented and verified. Add one entry per phase when its acceptance criteria are met: in-scope behavior implemented, backend authorization and privacy enforced, data integrity maintained, relevant tests executed, and documentation updated. Record the phase, date, criteria checked, and evidence location (commit, commands run, results) with each entry.
+
+No entries yet. This section is documentation-only; it records that evidence is taken per §16 and is not itself phase completion evidence.
+
