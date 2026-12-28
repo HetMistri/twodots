@@ -6,31 +6,26 @@ Covers:
   3. notes in Razorpay order payload.
 """
 
-import json
 
 import pytest
 from rest_framework import status
 from rest_framework.test import APIClient
 
-from tests.test_phase4_payments import (
-    _make_employer,
-    _make_employee,
-    _discoverable_employee,
-    _make_cart,
-    _make_order,
-    _add_order_item,
-    _make_entitlement,
-    _checkout_signature,
-    _webhook_body_signature,
-    _post_webhook,
-    CHECKOUT,
-    MOCK_RAZORPAY_ORDER,
-    PASSWORD,
-)
-from apps.payments.services import _is_authorized_event
+from apps.discovery.models import PurchaseEntitlement
 from apps.employees.models import Order
 from apps.payments.models import Payment
-from apps.discovery.models import PurchaseEntitlement
+from apps.payments.services import _is_authorized_event
+from tests.test_phase4_payments import (
+    CHECKOUT,
+    MOCK_RAZORPAY_ORDER,
+    _add_order_item,
+    _discoverable_employee,
+    _make_cart,
+    _make_employer,
+    _make_order,
+    _post_webhook,
+    _webhook_body_signature,
+)
 
 User = None  # placeholder, not directly used
 

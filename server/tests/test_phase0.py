@@ -103,8 +103,9 @@ def test_beat_schedule_tasks_exist():
         assert entry["task"] in app.tasks
 
 
+@pytest.mark.django_db
 def test_noop_tasks_complete():
-    assert cleanup_expired_uploads.apply().get() == "ok"
+    assert cleanup_expired_uploads.apply().get()["status"] == "ok"
     assert health_check_task.apply().get() == "healthy"
 
 

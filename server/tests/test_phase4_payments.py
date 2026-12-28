@@ -360,7 +360,7 @@ def test_checkout_cart_contents_hash_stored(api, monkeypatch):
 
 
 @pytest.mark.django_db
-def test_verify_valid_signature_confirms_payment_and_entitlement(api):
+def test_verify_valid_signature_confirms_payment_and_entitlement(api, razorpay_mock):
     employer = _make_employer()
     employee = _discoverable_employee(price_paise=50000)
     profile = employee.employee_profile
@@ -369,6 +369,13 @@ def test_verify_valid_signature_confirms_payment_and_entitlement(api):
     )
     _add_order_item(order, profile, unit_price_paise=50000)
 
+    razorpay_mock(
+        "pay_verify_ok",
+        order_id="order_verify_ok",
+        amount=50000,
+        currency="INR",
+        status="captured",
+    )
     sig = _checkout_signature("order_verify_ok", "pay_verify_ok")
     resp = APIClient().post(
         VERIFY,
@@ -430,7 +437,7 @@ def test_verify_invalid_signature_400(api):
 
 
 @pytest.mark.django_db
-def test_verify_already_confirmed_idempotent(api):
+def test_verify_already_confirmed_idempotent(api, razorpay_mock):
     employer = _make_employer()
     employee = _discoverable_employee(price_paise=50000)
     profile = employee.employee_profile
@@ -439,6 +446,13 @@ def test_verify_already_confirmed_idempotent(api):
     )
     _add_order_item(order, profile, unit_price_paise=50000)
 
+    razorpay_mock(
+        "pay_verify_idem",
+        order_id="order_verify_idem",
+        amount=50000,
+        currency="INR",
+        status="captured",
+    )
     sig = _checkout_signature("order_verify_idem", "pay_verify_idem")
     client = _make_employer_client(employer)
     first = client.post(
@@ -590,7 +604,7 @@ def test_entitlement_unique_per_employer_employee(api):
 
 
 @pytest.mark.django_db
-def test_entitlement_status_active_after_confirmed_payment(api):
+def test_entitlement_status_active_after_confirmed_payment(api, razorpay_mock):
     employer = _make_employer()
     employee = _discoverable_employee(price_paise=50000)
     profile = employee.employee_profile
@@ -599,6 +613,13 @@ def test_entitlement_status_active_after_confirmed_payment(api):
     )
     _add_order_item(order, profile, unit_price_paise=50000)
 
+    razorpay_mock(
+        "pay_ent_ok",
+        order_id="order_ent_ok",
+        amount=50000,
+        currency="INR",
+        status="captured",
+    )
     sig = _checkout_signature("order_ent_ok", "pay_ent_ok")
     client = _make_employer_client(employer)
     client.post(

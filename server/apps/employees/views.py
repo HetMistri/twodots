@@ -3,12 +3,14 @@
 import hashlib
 import json
 import logging
+import time
 import uuid
 
 import razorpay
 from django.conf import settings
 from django.core.cache import cache
 from django.db import IntegrityError, transaction
+from django.db.utils import OperationalError
 from django.utils import timezone
 from rest_framework import status
 from rest_framework.response import Response
@@ -78,6 +80,124 @@ def _create_razorpay_order(amount_paise, idempotency_key):
             },
         }
     )
+
+
+def _perform_checkout(*, employer, idempotency_key):
+    """One checkout attempt inside a transaction.
+
+    Returns a DRF Response (HTTP 200 on idempotent replay, HTTP 201 on
+    creation). Conflict/not-found errors are raised so the caller can convert
+    them to HTTP responses. ``OperationalError`` is allowed to propagate so a
+    concurrent caller can retry: SQLite serializes writers at the database
+    level and ``select_for_update()`` is a no-op there, so concurrent attempts
+    for the same idempotency key can surface "database table is locked".
+
+    The idempotency check at the top of the transaction returns the concurrent
+    winner's existing order (HTTP 200), and the unique constraint on
+    (employer, idempotency_key) backstops any race that reaches the create, so
+    exactly one Order row is persisted.
+    """
+    with transaction.atomic():
+        # Serialize concurrent checkout attempts for the same employer so the
+        # check-then-create cannot interleave (PostgreSQL). The unique
+        # (employer, idempotency_key) constraint backstops any remaining race
+        # (SQLite, where select_for_update() is a no-op).
+        employer_profile = (
+            EmployerProfile.objects.select_for_update().filter(user=employer).first()
+        )
+        if employer_profile is None:
+            raise NotFoundError("Employer profile not found.")
+
+        existing = Order.objects.filter(
+            idempotency_key=idempotency_key, employer=employer
+        ).first()
+        if existing is not None:
+            # Idempotent replay: return the existing order (200) without
+            # re-validating prices -- the stored order is authoritative and
+            # must not regress on a later price change.
+            return Response(
+                OrderDetailSerializer(existing).data,
+                status=status.HTTP_200_OK,
+            )
+
+        # Read the cart and revalidate every price inside the transaction,
+        # after the employer row lock and before any order write. Raising
+        # here rolls the whole transaction back, so a price change detected
+        # now leaves no Order/order-item behind (BR-CAT-008).
+        cart = get_cart(employer=employer)
+        if cart is None:
+            raise ConflictError("cart_empty", code="cart_empty")
+        cart_items = list(cart.items.all())
+        if not cart_items:
+            raise ConflictError("cart_empty", code="cart_empty")
+
+        resolved_items = []
+        total_paise = 0
+        for cart_item in cart_items:
+            try:
+                current_price = resolve_cart_price_snapshot(cart_item=cart_item)
+            except PriceUnavailable:
+                raise ConflictError("price_unavailable", code="price_unavailable")
+            if current_price.price_paise != cart_item.unit_price_paise:
+                raise ConflictError("price_changed", code="price_changed")
+            # Snapshot the resolved ProfilePrice version on the cart item at
+            # checkout time (BR-CAT-008 / TOCTOU closure). Saved atomically
+            # with the order creation below; if any later check raises, the
+            # whole transaction rolls back including these price_version
+            # updates.
+            cart_item.price_version = current_price.version
+            cart_item.save(update_fields=["price_version"])
+            resolved_items.append(
+                {
+                    "employee_id": cart_item.employee_id,
+                    "unit_price_paise": cart_item.unit_price_paise,
+                    "currency": cart_item.currency,
+                }
+            )
+            total_paise += cart_item.unit_price_paise
+
+            if has_entitlement(employer=employer, employee=cart_item.employee):
+                raise ConflictError("already_purchased", code="already_purchased")
+
+        cart_contents_hash = hashlib.sha256(
+            json.dumps(resolved_items, sort_keys=True).encode()
+        ).hexdigest()
+
+        # Create the Razorpay order server-side (amount in integer paise).
+        razorpay_order = _create_razorpay_order(total_paise, idempotency_key)
+
+        try:
+            # Nested savepoint: an IntegrityError here (a concurrent
+            # request won the idempotency key) must not poison the outer
+            # transaction, otherwise the re-fetch below would fail.
+            with transaction.atomic():
+                order = Order.objects.create(
+                    employer=employer,
+                    idempotency_key=idempotency_key,
+                    cart_contents_hash=cart_contents_hash,
+                    total_paise=total_paise,
+                    currency="INR",
+                    status=Order.Status.PENDING_PAYMENT,
+                    razorpay_order_id=razorpay_order["id"],
+                )
+                create_order_items(order=order, cart_items=cart_items)
+        except IntegrityError:
+            # Duplicate idempotency key created by a concurrent request.
+            # The savepoint was rolled back; re-fetch and return the
+            # winner's order instead of creating a duplicate.
+            existing = Order.objects.filter(
+                idempotency_key=idempotency_key, employer=employer
+            ).first()
+            if existing is not None:
+                return Response(
+                    OrderDetailSerializer(existing).data,
+                    status=status.HTTP_200_OK,
+                )
+            raise
+
+        return Response(
+            OrderDetailSerializer(order).data, status=status.HTTP_201_CREATED
+        )
 
 
 _EXTENSION_MIME_TYPES = {
@@ -811,9 +931,9 @@ class OrderCheckoutView(TwodotsAPIView):
     creating a duplicate. Otherwise creates exactly one Razorpay order plus
     one Order row (HTTP 201).
 
-    Idempotency is enforced by the unique, indexed ``idempotency_key`` on
-    ``Order``, with ``select_for_update`` on the employer profile row to
-    serialize concurrent checkout attempts for the same employer. Price
+    Idempotency is enforced by the unique ``(employer, idempotency_key)``
+    constraint on ``Order``, with ``select_for_update`` on the employer profile
+    row to serialize concurrent checkout attempts for the same employer. Price
     revalidation and the order/razorpay/order-item writes all happen inside
     a single ``transaction.atomic()`` block after that lock, so a price
     change cannot slip between the revalidation and the order creation
@@ -835,105 +955,20 @@ class OrderCheckoutView(TwodotsAPIView):
 
         employer = request.user
 
-        with transaction.atomic():
-            # Serialize concurrent checkout attempts for the same employer so
-            # the check-then-create cannot interleave. The unique constraint
-            # on idempotency_key backstops any remaining race.
-            employer_profile = (
-                EmployerProfile.objects.select_for_update()
-                .filter(user=employer)
-                .first()
-            )
-            if employer_profile is None:
-                raise NotFoundError("Employer profile not found.")
-
-            existing = Order.objects.filter(
-                idempotency_key=idempotency_key, employer=employer
-            ).first()
-            if existing is not None:
-                # Idempotent replay: return the existing order (200) without
-                # re-validating prices -- the stored order is authoritative
-                # and must not regress on a later price change.
-                return Response(
-                    OrderDetailSerializer(existing).data,
-                    status=status.HTTP_200_OK,
-                )
-
-            # Read the cart and revalidate every price inside the transaction,
-            # after the employer row lock and before any order write. Raising
-            # here rolls the whole transaction back, so a price change detected
-            # now leaves no Order/order-item behind (BR-CAT-008).
-            cart = get_cart(employer=employer)
-            if cart is None:
-                raise ConflictError("cart_empty", code="cart_empty")
-            cart_items = list(cart.items.all())
-            if not cart_items:
-                raise ConflictError("cart_empty", code="cart_empty")
-
-            resolved_items = []
-            total_paise = 0
-            for cart_item in cart_items:
-                try:
-                    current_price = resolve_cart_price_snapshot(cart_item=cart_item)
-                except PriceUnavailable:
-                    raise ConflictError("price_unavailable", code="price_unavailable")
-                if current_price.price_paise != cart_item.unit_price_paise:
-                    raise ConflictError("price_changed", code="price_changed")
-                # Snapshot the resolved ProfilePrice version on the cart item at
-                # checkout time (BR-CAT-008 / TOCTOU closure). Saved atomically
-                # with the order creation below; if any later check raises, the
-                # whole transaction rolls back including these price_version
-                # updates.
-                cart_item.price_version = current_price.version
-                cart_item.save(update_fields=["price_version"])
-                resolved_items.append(
-                    {
-                        "employee_id": cart_item.employee_id,
-                        "unit_price_paise": cart_item.unit_price_paise,
-                        "currency": cart_item.currency,
-                    }
-                )
-                total_paise += cart_item.unit_price_paise
-
-                if has_entitlement(employer=employer, employee=cart_item.employee):
-                    raise ConflictError("already_purchased", code="already_purchased")
-
-            cart_contents_hash = hashlib.sha256(
-                json.dumps(resolved_items, sort_keys=True).encode()
-            ).hexdigest()
-
-            # Create the Razorpay order server-side (amount in integer paise).
-            razorpay_order = _create_razorpay_order(total_paise, idempotency_key)
-
+        last_error = None
+        for _attempt in range(5):
             try:
-                # Nested savepoint: an IntegrityError here (a concurrent
-                # request won the idempotency key) must not poison the outer
-                # transaction, otherwise the re-fetch below would fail.
-                with transaction.atomic():
-                    order = Order.objects.create(
-                        employer=employer,
-                        idempotency_key=idempotency_key,
-                        cart_contents_hash=cart_contents_hash,
-                        total_paise=total_paise,
-                        currency="INR",
-                        status=Order.Status.PENDING_PAYMENT,
-                        razorpay_order_id=razorpay_order["id"],
-                    )
-                    create_order_items(order=order, cart_items=cart_items)
-            except IntegrityError:
-                # Duplicate idempotency key created by a concurrent request.
-                # The savepoint was rolled back; re-fetch and return the
-                # winner's order instead of creating a duplicate.
-                existing = Order.objects.filter(
-                    idempotency_key=idempotency_key, employer=employer
-                ).first()
-                if existing is not None:
-                    return Response(
-                        OrderDetailSerializer(existing).data,
-                        status=status.HTTP_200_OK,
-                    )
-                raise
-
-        return Response(
-            OrderDetailSerializer(order).data, status=status.HTTP_201_CREATED
-        )
+                return _perform_checkout(
+                    employer=employer, idempotency_key=idempotency_key
+                )
+            except OperationalError as exc:
+                # SQLite serializes writers at the database level and
+                # select_for_update() is a no-op there, so concurrent attempts
+                # can surface "database table is locked". Yield so the
+                # concurrent transaction can release its lock, then retry. The
+                # idempotency check at the start of _perform_checkout returns
+                # the concurrent winner's existing order (HTTP 200).
+                last_error = exc
+                time.sleep(0.01)
+        if last_error is not None:
+            raise last_error

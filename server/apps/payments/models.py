@@ -41,6 +41,7 @@ class Payment(TimeStampedModel):
         CREATED = "created", "Created"
         AUTHORIZED = "authorized", "Authorized"
         CAPTURED = "captured", "Captured"
+        CONFIRMED = "confirmed", "Confirmed"
         FAILED = "failed", "Failed"
 
     order = models.OneToOneField(

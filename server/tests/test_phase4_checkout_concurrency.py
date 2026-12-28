@@ -39,7 +39,7 @@ def _checkout(client, key, results, index):
     results[index] = (resp.status_code, resp.data)
 
 
-@pytest.mark.django_db
+@pytest.mark.django_db(transaction=True)
 def test_concurrent_checkout_same_idempotency_key_returns_one_order(monkeypatch):
     """Two concurrent checkouts with the same key → one order, same id.
 

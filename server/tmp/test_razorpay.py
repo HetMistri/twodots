@@ -1,9 +1,11 @@
 import os
+
 import django
+
 os.environ.setdefault("DJANGO_SETTINGS_MODULE", "server.settings.dev")
 django.setup()
-from django.conf import settings
 import razorpay
+from django.conf import settings
 
 print("KEY_ID:", settings.RAZORPAY_KEY_ID)
 print("WEBHOOK_SECRET:", repr(settings.RAZORPAY_WEBHOOK_SECRET))
@@ -12,6 +14,7 @@ client = razorpay.Client(auth=(settings.RAZORPAY_KEY_ID, settings.RAZORPAY_KEY_S
 
 # Test 1: Order creation
 import uuid
+
 receipt = "order_" + str(uuid.uuid4())[:8]
 order = client.order.create({
     "amount": 50000,
@@ -28,7 +31,9 @@ assert order["receipt"] == receipt
 print("TEST1 PASS")
 
 # Test 2: signature verification with HMAC
-import hmac, hashlib
+import hashlib
+import hmac
+
 order_id = order["id"]
 payment_id = "pay_test_123"
 sig = hmac.new(settings.RAZORPAY_KEY_SECRET.encode(), f"{order_id}|{payment_id}".encode(), hashlib.sha256).hexdigest()

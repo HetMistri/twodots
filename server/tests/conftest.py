@@ -14,6 +14,90 @@ User = get_user_model()
 
 PASSWORD = "Phase2TestPass123!"
 
+# ---------------------------------------------------------------------------
+# Razorpay client mocking (payment.fetch only)
+# ---------------------------------------------------------------------------
+#
+# confirm_payment() calls _fetch_razorpay_payment() which calls
+# _razorpay_client().payment.fetch(payment_id) -- a live Razorpay API call.
+# Tests must never hit the live API, so this fixture replaces
+# apps.payments.services._razorpay_client with a fake client whose
+# payment.fetch() returns controlled responses keyed by payment id.
+#
+# Signature verification (utility.verify_payment_signature /
+# utility.verify_webhook_signature) uses a REAL Razorpay client built from the
+# configured secrets, so checkout/webhook HMAC checks still exercise real
+# signature logic without touching the network. Only payment.fetch() is faked.
+#
+# Tests register expected payments via the returned ``register`` callable before
+# invoking the verify path:
+#     razorpay_mock.register(
+#         "pay_verify_ok",
+#         order_id="order_verify_ok",
+#         amount=50000,
+#         currency="INR",
+#         status="captured",
+#     )
+
+
+@pytest.fixture
+def razorpay_mock(monkeypatch):
+    """Replace ``apps.payments.services._razorpay_client`` with a fake client.
+
+    Returns a ``register(payment_id, *, order_id, amount, currency, status)``
+    callable that pre-populates the fake client's ``payment.fetch()`` responses.
+
+    No live Razorpay API is called.
+    """
+    import razorpay
+    from django.conf import settings
+
+    _real_client = razorpay.Client(
+        auth=(settings.RAZORPAY_KEY_ID, settings.RAZORPAY_KEY_SECRET)
+    )
+
+    payments_by_id = {}
+
+    class _FakePaymentResource:
+        def __init__(self, payments_by_id):
+            self._payments = dict(payments_by_id)
+
+        def fetch(self, payment_id):
+            if payment_id not in self._payments:
+                raise razorpay.errors.BadRequestError(
+                    "The id provided does not exist", response=None
+                )
+            return self._payments[payment_id]
+
+    class _FakeRazorpayClient:
+        def __init__(self):
+            self.payment = _FakePaymentResource(payments_by_id)
+            # Real utility for HMAC signature verification (local, no network).
+            self.utility = _real_client.utility
+
+    def _fake_client():
+        return _FakeRazorpayClient()
+
+    monkeypatch.setattr("apps.payments.services._razorpay_client", _fake_client)
+
+    def register(
+        payment_id,
+        *,
+        order_id,
+        amount,
+        currency="INR",
+        status="captured",
+    ):
+        payments_by_id[payment_id] = {
+            "id": payment_id,
+            "order_id": order_id,
+            "amount": amount,
+            "currency": currency,
+            "status": status,
+        }
+
+    return register
+
 
 @pytest.fixture
 def api():

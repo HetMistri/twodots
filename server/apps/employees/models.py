@@ -84,6 +84,40 @@ class EmployeeProfile(TimeStampedModel):
 
     class Meta:
         db_table = "employees_employee_profile"
+        indexes = [
+            # Composite: discovery eligibility predicate (visibility + job_status).
+            models.Index(
+                fields=["visibility", "job_status"],
+                name="ep_visibility_job_status",
+            ),
+            # Composite: discovery category/subcategory filter within a
+            # visibility bucket; covers visibility, category_id, subcategory_id.
+            models.Index(
+                fields=["visibility", "category_id", "subcategory_id"],
+                name="ep_visibility_cat_sub",
+            ),
+            # Single-column discovery filter / ordering columns.
+            models.Index(
+                fields=["category_id"],
+                name="ep_category_id",
+            ),
+            models.Index(
+                fields=["subcategory_id"],
+                name="ep_subcategory_id",
+            ),
+            models.Index(
+                fields=["city"],
+                name="ep_city",
+            ),
+            models.Index(
+                fields=["user_id"],
+                name="ep_user_id",
+            ),
+            models.Index(
+                fields=["created_at"],
+                name="ep_created_at",
+            ),
+        ]
         permissions = [
             ("view_employees", "Can view employee records"),
             ("manage_employees", "Can edit/deactivate employee accounts"),

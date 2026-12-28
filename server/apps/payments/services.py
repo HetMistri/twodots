@@ -344,15 +344,16 @@ def confirm_payment(*, order, razorpay_payment_id, razorpay_signature):
         # order (amount, currency, order_id, terminal status).
         _verify_razorpay_payment(razorpay_payment=razorpay_payment, order=order)
 
-        razorpay_status = razorpay_payment.get("status") or Payment.Status.AUTHORIZED
-
+        # Persist the canonical internal status: a successfully verified payment is
+        # "confirmed" regardless of the provider's terminal status label
+        # ("captured" / "authorized"). Kept identical to the webhook path.
         payment = Payment.objects.create(
             order=order,
             razorpay_payment_id=razorpay_payment_id,
             razorpay_signature=razorpay_signature,
             amount_paise=order.total_paise,
             currency="INR",
-            status=razorpay_status,
+            status=Payment.Status.CONFIRMED,
             verified_at=timezone.now(),
         )
 
@@ -450,7 +451,7 @@ def handle_webhook_event(*, event_id, event_type, payload, webhook_event=None):
                     razorpay_signature="",
                     amount_paise=order.total_paise,
                     currency="INR",
-                    status="confirmed",
+                    status=Payment.Status.CONFIRMED,
                     verified_at=timezone.now(),
                 )
 
