@@ -61,9 +61,7 @@ def add_to_cart(*, employer, employee_id):
             raise NotFoundError("Employee not found or not discoverable.")
 
         if not employee.category_id or not employee.subcategory_id:
-            raise ConflictError(
-                "profile_not_purchasable", code="profile_not_purchasable"
-            )
+            raise ConflictError("profile_not_purchasable", code="profile_not_purchasable")
 
         try:
             price = resolve_price(
@@ -71,13 +69,9 @@ def add_to_cart(*, employer, employee_id):
                 subcategory_id=employee.subcategory_id,
             )
         except PriceUnavailable:
-            raise ConflictError(
-                "profile_not_purchasable", code="profile_not_purchasable"
-            )
+            raise ConflictError("profile_not_purchasable", code="profile_not_purchasable")
 
-        if PurchaseEntitlement.objects.filter(
-            employer=employer, employee=employee
-        ).exists():
+        if PurchaseEntitlement.objects.filter(employer=employer, employee=employee).exists():
             raise ConflictError("already_purchased", code="already_purchased")
 
         existing = CartItem.objects.filter(cart=cart, employee=employee).first()
@@ -88,6 +82,7 @@ def add_to_cart(*, employer, employee_id):
             cart=cart,
             employee=employee,
             profile_price=price,
+            price_version=price.version,
             unit_price_paise=price.price_paise,
             currency=price.currency,
         )
@@ -188,16 +183,21 @@ def has_entitlement(*, employer, employee):
 
 
 def authorize_download(*, employer, employee):
-    """Verify the employer has an active entitlement; return it or raise 403."""
+    """Verify the employer has an active entitlement; return it or raise 404.
+
+    Missing/non-active entitlements are indistinguishable from a nonexistent or
+    non-discoverable employee: the caller receives 404 (not 403) so the endpoint
+    cannot confirm the profile or entitlement exists (OQ-003 / no-leakage
+    contract). The is_active/employer gate in _require_employer still runs
+    first, so deactivated users are blocked earlier with 401/403.
+    """
     _require_employer(employer)
 
     entitlement = PurchaseEntitlement.objects.filter(
         employer=employer, employee=employee, status="active"
     ).first()
     if entitlement is None:
-        raise PermissionDeniedError(
-            "no_active_entitlement", code="no_active_entitlement"
-        )
+        raise NotFoundError("Active entitlement required.")
     return entitlement
 
 
@@ -228,5 +228,14 @@ def record_cv_download(*, employer, employee, cv, entitlement):
 
 
 def get_current_cv(*, employee):
-    """Return the employee's current EmployeeCV (is_current=True), or None."""
-    return EmployeeCV.objects.filter(employee=employee, is_current=True).first()
+    """Return the employee's current READY generated CV, or None.
+
+    Uploaded CVs are source material only and are never downloadable by
+    employers. Returns None when no generated CV is current and READY.
+    """
+    return EmployeeCV.objects.filter(
+        employee=employee,
+        kind=EmployeeCV.Kind.GENERATED,
+        is_current=True,
+        generation_status=EmployeeCV.GenerationStatus.READY,
+    ).first()

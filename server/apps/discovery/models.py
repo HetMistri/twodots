@@ -13,6 +13,31 @@ class Cart(TimeStampedModel):
         related_name="cart",
         limit_choices_to={"role": "employer"},
     )
+    # BR-CAT-008: price-change confirmation fields.
+    price_confirmation_required = models.BooleanField(
+        default=False,
+        help_text=(
+            "True when a price change was detected and employer confirmation "
+            "is required before checkout."
+        ),
+    )
+    confirmation_token = models.CharField(
+        max_length=64,
+        null=True,
+        blank=True,
+        unique=True,
+        help_text="Single-use token binding a price confirmation to this cart.",
+    )
+    price_confirmed_at = models.DateTimeField(
+        null=True,
+        blank=True,
+        help_text="When the employer confirmed the revised price; drives confirmation expiry.",
+    )
+    confirmed_price_paise = models.PositiveBigIntegerField(
+        null=True,
+        blank=True,
+        help_text="The confirmed (revised) cart total in integer paise, INR only.",
+    )
 
     class Meta:
         db_table = "discovery_cart"
@@ -81,7 +106,7 @@ class PurchaseEntitlement(TimeStampedModel):
         on_delete=models.PROTECT,
     )
     order = models.ForeignKey(
-        "employees.Order",
+        "payments.Order",
         on_delete=models.PROTECT,
     )
     payment = models.ForeignKey(

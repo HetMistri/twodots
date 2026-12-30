@@ -6,7 +6,9 @@ C3 category slug update) plus the Phase 2 defect list:
 - B1: a subcategory-scoped price resolves through its parent category, so
   ``/pricing/resolve`` returns the parent category id/name (not null).
 - B3: ``PlatformSetting`` defaults to ``["pdf", "docx"]`` and migration 0002
-  seeds the pk=1 singleton with the documented non-secret defaults.
+  seeds the pk=1 singleton with the documented non-secret defaults; the OQ-014
+  data migration 0005 corrects the seeded CV limit to 10 MB and data migration
+  0006 corrects the seeded ticket attachment limit to 10 MB.
 - B4: catalog detail reads (``GET /categories/{id}``,
   ``/subcategories/{id}``, ``/skills/{id}``) are ``IsAuthenticated`` only;
   writes still require ``manage_categories``.
@@ -32,7 +34,7 @@ SKILLS = "/api/v1/catalog/skills"
 RESOLVE = "/api/v1/pricing/resolve"
 SETTINGS = "/api/v1/platform/settings"
 
-FIVE_MB = 5 * 1024 * 1024
+TEN_MB = 10 * 1024 * 1024
 
 
 def _create_price(
@@ -82,20 +84,26 @@ def test_platform_setting_fixture_reuses_migrated_singleton_row(platform_setting
     assert platform_setting.pk == 1
     assert PlatformSetting.objects.filter(pk=1).count() == 1
     assert PlatformSetting.objects.count() == 1
-    # The 0002 seed values survive untouched (no duplicate/overwrite).
+    # The 0002 seed is corrected to 10 MB by the OQ-014 data migration 0005,
+    # so the migrated singleton is the effective CV limit (not a 5 MB legacy
+    # value). allowed_cv_types is unchanged by 0005.
     assert platform_setting.allowed_cv_types == ["pdf", "docx"]
-    assert platform_setting.cv_max_size_bytes == FIVE_MB
+    assert platform_setting.cv_max_size_bytes == TEN_MB
 
 
-# --- B3: PlatformSetting defaults + 0002 seed --------------------------------
+# --- B3: PlatformSetting defaults + 0002 seed/0005 correction ----------------
 
 
 def test_b3_platform_setting_orm_default_allowed_cv_types():
-    """``PlatformSetting()`` without an explicit value defaults to pdf/docx."""
+    """``PlatformSetting()`` without an explicit value defaults to pdf/docx.
+
+    OQ-014 approved a 10 MB CV limit (1-20 MB configurable); the ORM default
+    and migrations 0004/0005 both use TEN_MB.
+    """
     setting = PlatformSetting()
     assert setting.allowed_cv_types == ["pdf", "docx"]
-    assert setting.cv_max_size_bytes == FIVE_MB
-    assert setting.ticket_attachment_max_size_bytes == FIVE_MB
+    assert setting.cv_max_size_bytes == TEN_MB
+    assert setting.ticket_attachment_max_size_bytes == TEN_MB
 
 
 @pytest.mark.django_db
@@ -103,19 +111,21 @@ def test_b3_migrated_database_seed_serves_platform_settings_read(
     settings_manager_client,
 ):
     """GET /platform/settings on a migrated DB (no manual row creation) returns
-    the 0002 seed: allowed_cv_types ["pdf", "docx"] and 5 MB limits.
+    the effective singleton: allowed_cv_types ["pdf", "docx"], a 10 MB CV
+    limit (OQ-014, seeded by 0002 and corrected by the data migration 0005)
+    and the 10 MB ticket-attachment limit (corrected by data migration 0006).
 
     Only the ``settings_manager_client``/``db`` fixtures are used -- the
     ``platform_setting`` fixture is deliberately NOT requested, so this fails
-    if migration 0002 stops seeding the singleton.
+    if the migrations stop seeding/correcting the singleton.
     """
     assert PlatformSetting.objects.filter(pk=1).exists()
 
     resp = settings_manager_client.get(SETTINGS)
     assert resp.status_code == 200, resp.content
     assert resp.data["allowed_cv_types"] == ["pdf", "docx"]
-    assert resp.data["cv_max_size_bytes"] == FIVE_MB
-    assert resp.data["ticket_attachment_max_size_bytes"] == FIVE_MB
+    assert resp.data["cv_max_size_bytes"] == TEN_MB
+    assert resp.data["ticket_attachment_max_size_bytes"] == TEN_MB
 
 
 # --- B1: resolve labels for subcategory-scoped prices ------------------------

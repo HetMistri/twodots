@@ -404,7 +404,7 @@ Webhook processing must tolerate retries. The system must record processing outc
 
 Payment records must distinguish at least created/pending, successful/confirmed, failed, and refunded states as applicable. An order may become paid and entitlements may be created only after the backend has established the required successful payment state according to the approved Razorpay capture configuration.
 
-The exact capture mode and detailed Razorpay status mapping remain open under OQ-026. Until resolved, do not assume that authorization alone is equivalent to captured/settled payment.
+The approved Razorpay capture/state model is: auto-capture is completed on `payment.captured`, and manual capture is completed on `payment.authorized`; either verified event may establish the order's successful paid state and trigger entitlement creation. `failed` is treated as terminal for fulfillment, and a payment marked failed that later becomes authorized is not auto-fulfilled — it requires manual re-verification through the Razorpay dashboard. Authorization alone is never treated as captured or settled payment.
 
 ### BR-PAY-007: Secret handling
 
@@ -835,7 +835,7 @@ The following records summarize decisions relevant to this document. `docs/OPEN_
 | OBR-024 | Refund evidence, approvals, and entitlement effects | Open: blocks final refund workflow and automatic entitlement consequences. |
 | OBR-025 | Employee override of ML suggestions | Resolved: employee may correct extracted data and change the suggested category within active configured options; employee confirmation is final; no administrator re-approval. |
 | OQ-025 | Selected ML model and hosting approach | Refer to `docs/OPEN_QUESTIONS.md`; this business document does not select or authorize a different model/provider. |
-| OQ-026 | Razorpay capture mode and payment status mapping | Open; do not treat authorization as capture until resolved. |
+| OQ-026 | Razorpay capture mode and payment status mapping | Resolved: auto-capture via `payment.captured` and manual capture via `payment.authorized`; both verified events establish the paid state and trigger entitlement creation; `failed` is terminal; late-authorized payments require manual dashboard re-verification and are not auto-fulfilled. |
 | OQ-028 | ML confidence behavior and override UX | Open; do not invent thresholds, automatic rejection, or UI behavior. |
 | OQ-003/OQ-004/OQ-016 | Visibility and candidate preview details | Refer to the tracker and approved product gate; prototype fields are not automatically approved. |
 

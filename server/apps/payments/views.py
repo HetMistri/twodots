@@ -15,9 +15,8 @@ from apps.core.pagination import TwodotsPagination
 from apps.core.permissions import IsEmployer
 from apps.core.views import TwodotsAPIView
 from apps.discovery.models import CVDownload, PurchaseEntitlement
-from apps.employees.models import Order
 from apps.employees.serializers import OrderSerializer
-from apps.payments.models import Payment
+from apps.payments.models import Order, Payment
 from apps.payments.serializers import (
     CVSerializer,
     OrderDetailSerializer,

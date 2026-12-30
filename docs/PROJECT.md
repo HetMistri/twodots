@@ -282,7 +282,7 @@ All application payments use Razorpay under the current scope. Manual bank trans
 - Payment, order, and entitlement changes must be transactional where the data store supports it.
 - Webhook replay and out-of-order event handling must follow the approved payment-state model.
 
-The exact Razorpay capture mode and payment-state mapping remain an explicit decision in OQ-026. Until approved, implementation must not invent a success condition.
+The approved Razorpay capture model resolves OQ-026: auto-capture completes on `payment.captured` and manual capture on `payment.authorized`; either verified event establishes the successful paid state and triggers entitlement creation. `failed` is terminal, and a payment marked failed that later becomes authorized is not auto-fulfilled — it requires manual re-verification through the Razorpay dashboard. Authorization alone is never treated as captured or settled payment.
 
 ### 5.8 Purchased profile access and CV downloads
 
@@ -555,7 +555,7 @@ The following items require explicit decisions in the relevant source-of-truth d
 | ML model selection | OQ-025 | Approved model/provider, versioning, deployment, and data-handling constraints |
 | ML confidence and override behavior | OQ-028 | Thresholds, low-confidence UX, employee override, and audit behavior |
 | CV extraction scope | OQ-011 | Exact fields, supported document limitations, and failure behavior |
-| Razorpay capture and payment states | OQ-026 | Capture mode, authoritative success condition, and state mapping |
+| Razorpay capture and payment states | OQ-026 | Resolved: auto-capture via `payment.captured` and manual capture via `payment.authorized`; either verified event establishes the paid state and triggers entitlement creation; `failed` is terminal; late-authorized payments require manual dashboard re-verification and are not auto-fulfilled. |
 | Razorpay onboarding/KYC | OQ-027 | Operational onboarding requirements and responsibility |
 | Refund/cancellation behavior | OBR-024 | Evidence, approval, payment-refund handling, and entitlement consequences |
 | File limits and retention | OQ-014, OQ-013 | Upload limits, CV version retention, deletion, and storage lifecycle |

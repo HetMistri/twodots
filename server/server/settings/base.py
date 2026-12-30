@@ -33,8 +33,14 @@ env = environ.Env(
     ML_MODEL_NAME=(str, "sentence-transformers/all-MiniLM-L6-v2"),
     ML_MODEL_CACHE_DIR=(str, "/tmp/opencode/huggingface"),
     FRONTEND_URL=(str, "http://localhost:5173"),
+    VERCEL_ORIGIN=(str, ""),
     EMAIL_URL=(str, "console://"),
     SUPPORT_EMAIL=(str, "support@twodots.com"),
+    PROFILE_PICTURE_MAX_SIZE_BYTES=(int, 5 * 1024 * 1024),
+    PROFILE_PICTURE_ALLOWED_MIME_TYPES=(
+        list,
+        ["image/jpeg", "image/png", "image/webp"],
+    ),
 )
 
 # Read .env from server/ or project root if present.
@@ -112,9 +118,7 @@ if _default_db["ENGINE"] == "django.db.backends.postgresql":
 AUTH_USER_MODEL = "accounts.User"
 
 AUTH_PASSWORD_VALIDATORS = [
-    {
-        "NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"
-    },
+    {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},
     {"NAME": "django.contrib.auth.password_validation.MinimumLengthValidator"},
     {"NAME": "django.contrib.auth.password_validation.CommonPasswordValidator"},
     {"NAME": "django.contrib.auth.password_validation.NumericPasswordValidator"},
@@ -153,8 +157,12 @@ REST_FRAMEWORK = {
 }
 
 # CORS/CSRF are same-origin by default (Vercel rewrites /api/*). Enable only when
-# explicitly configured.
-CORS_ALLOWED_ORIGINS = env("CORS_ALLOWED_ORIGINS")
+# explicitly configured. VERCEL_ORIGIN is appended to both CORS_ALLOWED_ORIGINS and
+# CSRF_TRUSTED_ORIGINS when set, so the Vercel frontend can reach the EC2 backend.
+CORS_ALLOWED_ORIGINS = list(env("CORS_ALLOWED_ORIGINS"))
+_vercel_origin = env("VERCEL_ORIGIN")
+if _vercel_origin and _vercel_origin not in CORS_ALLOWED_ORIGINS:
+    CORS_ALLOWED_ORIGINS.append(_vercel_origin)
 CORS_ALLOW_CREDENTIALS = True
 CORS_ALLOW_HEADERS = [
     "accept",
@@ -210,9 +218,7 @@ MINIO_SECRET_KEY = env("MINIO_SECRET_KEY")
 MINIO_BUCKET = env("MINIO_BUCKET")
 MINIO_USE_SSL = env("MINIO_USE_SSL")
 AWS_S3_REGION_NAME = (
-    env("AWS_S3_REGION_NAME", default="")
-    or env("AWS_REGION", default="")
-    or "us-east-1"
+    env("AWS_S3_REGION_NAME", default="") or env("AWS_REGION", default="") or "us-east-1"
 )
 
 STORAGES = {
@@ -243,6 +249,8 @@ ML_MODEL_NAME = env("ML_MODEL_NAME")
 ML_MODEL_CACHE_DIR = env("ML_MODEL_CACHE_DIR")
 SUPPORT_EMAIL = env("SUPPORT_EMAIL")
 FRONTEND_URL = env("FRONTEND_URL")
+PROFILE_PICTURE_MAX_SIZE_BYTES = env("PROFILE_PICTURE_MAX_SIZE_BYTES")
+PROFILE_PICTURE_ALLOWED_MIME_TYPES = env("PROFILE_PICTURE_ALLOWED_MIME_TYPES")
 
 # Email: default to console backend for local dev (Django 6.1 MAILERS setting).
 DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", default=SUPPORT_EMAIL)
@@ -255,9 +263,7 @@ _email_url = env("EMAIL_URL", default="")
 if _email_url and not _email_url.startswith("console://"):
     _cfg = env.email_url_config(_email_url)
     MAILERS["default"] = {
-        "BACKEND": _cfg.get(
-            "EMAIL_BACKEND", "django.core.mail.backends.smtp.EmailBackend"
-        ),
+        "BACKEND": _cfg.get("EMAIL_BACKEND", "django.core.mail.backends.smtp.EmailBackend"),
         "HOST": _cfg.get("EMAIL_HOST"),
         "PORT": _cfg.get("EMAIL_PORT"),
         "USER": _cfg.get("EMAIL_HOST_USER"),

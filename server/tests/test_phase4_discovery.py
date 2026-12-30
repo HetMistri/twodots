@@ -16,9 +16,9 @@ from rest_framework.test import APIClient
 
 from apps.catalog.models import Category, Subcategory
 from apps.discovery.models import CartItem, CVDownload, PurchaseEntitlement
-from apps.employees.models import EmployeeCV, EmployeeProfile, Order
+from apps.employees.models import EmployeeCV, EmployeeProfile
 from apps.employers.models import EmployerProfile
-from apps.payments.models import OrderItem, Payment
+from apps.payments.models import Order, OrderItem, Payment
 from apps.pricing.models import ProfilePrice
 
 User = get_user_model()
@@ -267,8 +267,26 @@ def test_candidate_preview_fields_exclude_contact_cv_salary(api):
     row = resp.data["results"][0]
     assert row["id"] == profile.id
     assert "price_paise" in row
-    # Privacy-safe fields only: no contact info, CV, salary.
-    forbidden = {"email", "phone", "s3_key", "expected_salary_paise", "cv", "summary"}
+    # Whitelist fields present (OQ-004/OQ-016 interim):
+    assert "anonymous_label" in row, row
+    assert "headline" in row, row
+    assert "skills" in row, row
+    assert "experience_months" in row, row
+    assert "city" in row, row
+    assert "category" in row, row
+    # Privacy-safe: no candidate name, no contact, no CV, no salary.
+    forbidden = {
+        "email",
+        "phone",
+        "s3_key",
+        "expected_salary_paise",
+        "cv",
+        "summary",
+        "full_name",
+        "country",
+        "subcategory",
+        "visibility",
+    }
     assert not (set(row) & forbidden), set(row)
 
 
@@ -346,8 +364,13 @@ def test_cart_add_creates_item_with_price_snapshot(api):
     assert resp.data["unit_price_paise"] == 50000
     assert resp.data["currency"] == "INR"
     assert resp.data["employee"]["id"] == profile.id
+    # price_version snapshot is set from the resolved ProfilePrice version.
+    assert resp.data["price_version"] is not None, resp.data
 
     assert CartItem.objects.filter(cart__employer=employer, employee=profile).count() == 1
+    item = CartItem.objects.get(cart__employer=employer, employee=profile)
+    assert item.price_version is not None
+    assert item.price_version == item.profile_price.version
 
 
 @pytest.mark.django_db
@@ -459,7 +482,7 @@ def test_cart_total_sums(api):
 
 
 @pytest.mark.django_db
-def test_cv_download_without_entitlement_403(api, mock_presigned_download):
+def test_cv_download_without_entitlement_404(api, mock_presigned_download):
     employer = _make_employer()
     client = _make_employer_client(employer)
     emp = _discoverable_employee()
@@ -467,7 +490,8 @@ def test_cv_download_without_entitlement_403(api, mock_presigned_download):
 
     url = f"/api/v1/discovery/candidates/{emp.employee_profile.id}/cv/download"
     resp = client.post(url, format="json")
-    assert resp.status_code == status.HTTP_403_FORBIDDEN, resp.data
+    assert resp.status_code == status.HTTP_404_NOT_FOUND, resp.data
+    assert resp.data["code"] == "not_found"
 
 
 @pytest.mark.django_db

@@ -90,7 +90,11 @@ class CandidateListView(TwodotsAPIView):
         return Response(ser.data)
 
     def get_queryset(self):
-        qs = _discoverable_queryset().select_related("user", "category", "subcategory")
+        qs = (
+            _discoverable_queryset()
+            .select_related("user", "category", "subcategory")
+            .prefetch_related("skills")
+        )
 
         keyword = self.request.query_params.get("keyword")
         if keyword:
@@ -148,9 +152,12 @@ class CandidatePreviewView(TwodotsAPIView):
 
     def get(self, request, employee_id):
         try:
-            employee = _discoverable_queryset().select_related(
-                "user", "category", "subcategory"
-            ).get(pk=employee_id)
+            employee = (
+                _discoverable_queryset()
+                .select_related("user", "category", "subcategory")
+                .prefetch_related("skills")
+                .get(pk=employee_id)
+            )
         except EmployeeProfile.DoesNotExist:
             raise NotFoundError("Employee not found or not discoverable.")
 
@@ -248,10 +255,11 @@ class CVDownloadView(TwodotsAPIView):
         except PriceUnavailable:
             raise NotFoundError("Employee profile is not purchasable.")
 
-        # authorize_download raises PermissionDeniedError (403) when the
+        # authorize_download raises NotFoundError (404 / code=not_found) when the
         # employer has no active entitlement for this employee. This check is
         # deliberately unchanged: an active entitlement remains required to
-        # receive a CV URL, and no entitlement is implied by visibility.
+        # receive a CV URL, and no entitlement is implied by visibility. The
+        # 404 (rather than 403) avoids disclosing profile/entitlement existence.
         entitlement = authorize_download(employer=request.user, employee=employee)
 
         cv = get_current_cv(employee=employee)

@@ -4,7 +4,7 @@ Covers PurchaseEntitlement status gating on protected profile/CV download:
 
 * An ``active`` PurchaseEntitlement grants CV download access (HTTP 200).
 * A non-active entitlement (``expired``, ``revoked``, ``inactive``) blocks
-  protected access with HTTP 403, both through the API and through the
+  protected access with HTTP 404, both through the API and through the
   ``authorize_download`` service.
 
 Ref policy: OBR-024 (revocation/expiry policy open). This test pins the
@@ -20,12 +20,12 @@ from django.contrib.auth import get_user_model
 from rest_framework import status
 from rest_framework.test import APIClient
 
-from apps.core.exceptions import PermissionDeniedError
+from apps.core.exceptions import NotFoundError
 from apps.discovery.models import CVDownload, PurchaseEntitlement
 from apps.discovery.services import authorize_download
-from apps.employees.models import EmployeeCV, EmployeeProfile, Order
+from apps.employees.models import EmployeeCV, EmployeeProfile
 from apps.employers.models import EmployerProfile
-from apps.payments.models import OrderItem, Payment
+from apps.payments.models import Order, OrderItem, Payment
 from apps.pricing.models import ProfilePrice
 
 User = get_user_model()
@@ -203,10 +203,10 @@ def test_active_entitlement_grants_cv_download(api, mock_presigned_download):
 
 @pytest.mark.django_db
 @pytest.mark.parametrize("entitlement_status", NON_ACTIVE_STATUSES)
-def test_non_active_entitlement_blocks_cv_download_403(
+def test_non_active_entitlement_blocks_cv_download_404(
     api, mock_presigned_download, entitlement_status
 ):
-    """Expired/revoked/inactive entitlement → CV download returns 403."""
+    """Expired/revoked/inactive entitlement → CV download returns 404 not_found."""
     employer = _make_employer()
     client = _make_employer_client(employer)
     emp = _discoverable_employee()
@@ -216,16 +216,16 @@ def test_non_active_entitlement_blocks_cv_download_403(
 
     url = DOWNLOAD_URL.format(profile.id)
     resp = client.post(url, format="json")
-    assert resp.status_code == status.HTTP_403_FORBIDDEN, resp.data
-    assert resp.data["code"] == "no_active_entitlement"
+    assert resp.status_code == status.HTTP_404_NOT_FOUND, resp.data
+    assert resp.data["code"] == "not_found"
 
     # No download record may be created when access is denied.
     assert not CVDownload.objects.filter(employer=employer, employee=profile).exists()
 
 
 @pytest.mark.django_db
-def test_cross_employer_with_active_entitlement_still_403(api, mock_presigned_download):
-    """An employer without any entitlement for the employee gets 403."""
+def test_cross_employer_with_active_entitlement_still_404(api, mock_presigned_download):
+    """An employer without any entitlement for the employee gets 404 not_found."""
     owner = _make_employer()
     other = _make_employer(company="Other")
     client = _make_employer_client(other)
@@ -236,7 +236,8 @@ def test_cross_employer_with_active_entitlement_still_403(api, mock_presigned_do
 
     url = DOWNLOAD_URL.format(profile.id)
     resp = client.post(url, format="json")
-    assert resp.status_code == status.HTTP_403_FORBIDDEN, resp.data
+    assert resp.status_code == status.HTTP_404_NOT_FOUND, resp.data
+    assert resp.data["code"] == "not_found"
 
 
 # ---------------------------------------------------------------------------
@@ -259,26 +260,27 @@ def test_authorize_download_active_returns_entitlement():
 
 @pytest.mark.django_db
 @pytest.mark.parametrize("entitlement_status", NON_ACTIVE_STATUSES)
-def test_authorize_download_non_active_raises_403(entitlement_status):
-    """authorize_download raises PermissionDeniedError for non-active entitlements."""
+def test_authorize_download_non_active_raises_404(entitlement_status):
+    """authorize_download raises NotFoundError (404/not_found) for non-active entitlements."""
     employer = _make_employer()
     emp = _discoverable_employee()
     profile = emp.employee_profile
     _make_entitlement(employer, profile, status=entitlement_status)
 
-    with pytest.raises(PermissionDeniedError) as exc:
+    with pytest.raises(NotFoundError) as exc:
         authorize_download(employer=employer, employee=profile)
-    assert exc.value.code == "no_active_entitlement"
-    assert exc.value.status_code == status.HTTP_403_FORBIDDEN
+    assert exc.value.code == "not_found"
+    assert exc.value.status_code == status.HTTP_404_NOT_FOUND
 
 
 @pytest.mark.django_db
-def test_authorize_download_no_entitlement_raises_403():
-    """authorize_download raises when no entitlement row exists at all."""
+def test_authorize_download_no_entitlement_raises_404():
+    """authorize_download raises NotFoundError (404/not_found) when no entitlement row exists."""
     employer = _make_employer()
     emp = _discoverable_employee()
     profile = emp.employee_profile
 
-    with pytest.raises(PermissionDeniedError) as exc:
+    with pytest.raises(NotFoundError) as exc:
         authorize_download(employer=employer, employee=profile)
-    assert exc.value.code == "no_active_entitlement"
+    assert exc.value.code == "not_found"
+    assert exc.value.status_code == status.HTTP_404_NOT_FOUND

@@ -17,11 +17,20 @@ from rest_framework.response import Response
 
 from apps.catalog.models import Skill, Subcategory
 from apps.core.audit import record_audit
-from apps.core.exceptions import ConflictError, NotFoundError, ValidationError
+from apps.core.exceptions import (
+    ConflictError,
+    NotFoundError,
+    PermissionDeniedError,
+    ValidationError,
+)
 from apps.core.models import PlatformSetting
 from apps.core.permissions import IsEmployee, IsEmployer
-from apps.core.storage import generate_presigned_upload_url
+from apps.core.storage import (
+    generate_presigned_download_url,
+    generate_presigned_upload_url,
+)
 from apps.core.views import TwodotsAPIView
+from apps.discovery.models import Cart
 from apps.discovery.services import (
     authorize_download,
     get_cart,
@@ -34,9 +43,9 @@ from apps.employees.models import (
     EmployeeProfile,
     EmployeeSkill,
     Experience,
-    Order,
 )
 from apps.employees.serializers import (
+    CartConfirmationSerializer,
     CVExtractionSerializer,
     CVUploadIntentSerializer,
     EducationSerializer,
@@ -48,8 +57,19 @@ from apps.employees.serializers import (
     ProfileConfirmSerializer,
     VisibilitySerializer,
 )
-from apps.employees.services import recompute_completion, validate_uploaded_object
+from apps.employees.services import (
+    CONFIRMATION_TTL_SECONDS,
+    clear_profile_picture,
+    confirm_price_change,
+    create_price_confirmation,
+    invalidate_price_confirmation,
+    recompute_completion,
+    request_profile_cv_regeneration,
+    store_profile_picture,
+    validate_uploaded_object,
+)
 from apps.employers.models import EmployerProfile
+from apps.payments.models import Order
 from apps.payments.serializers import OrderDetailSerializer
 from apps.payments.services import create_order_items
 from apps.pricing.services import PriceUnavailable
@@ -66,9 +86,7 @@ def _create_razorpay_order(amount_paise, idempotency_key):
     ``apps.employees.views._create_razorpay_order`` instead of calling the
     real Razorpay API.
     """
-    client = razorpay.Client(
-        auth=(settings.RAZORPAY_KEY_ID, settings.RAZORPAY_KEY_SECRET)
-    )
+    client = razorpay.Client(auth=(settings.RAZORPAY_KEY_ID, settings.RAZORPAY_KEY_SECRET))
     return client.order.create(
         {
             "amount": int(amount_paise),
@@ -102,15 +120,11 @@ def _perform_checkout(*, employer, idempotency_key):
         # check-then-create cannot interleave (PostgreSQL). The unique
         # (employer, idempotency_key) constraint backstops any remaining race
         # (SQLite, where select_for_update() is a no-op).
-        employer_profile = (
-            EmployerProfile.objects.select_for_update().filter(user=employer).first()
-        )
+        employer_profile = EmployerProfile.objects.select_for_update().filter(user=employer).first()
         if employer_profile is None:
             raise NotFoundError("Employer profile not found.")
 
-        existing = Order.objects.filter(
-            idempotency_key=idempotency_key, employer=employer
-        ).first()
+        existing = Order.objects.filter(idempotency_key=idempotency_key, employer=employer).first()
         if existing is not None:
             # Idempotent replay: return the existing order (200) without
             # re-validating prices -- the stored order is authoritative and
@@ -131,6 +145,31 @@ def _perform_checkout(*, employer, idempotency_key):
         if not cart_items:
             raise ConflictError("cart_empty", code="cart_empty")
 
+        # BR-CAT-008: If confirmation is required but the employer has not
+        # yet confirmed, return 409 with the existing confirmation token.
+        if cart.price_confirmation_required:
+            return Response(
+                {
+                    "code": "price_changed",
+                    "message": "Price changed. Confirm the revised price to proceed.",
+                    "fields": {"confirmation_token": cart.confirmation_token},
+                },
+                status=status.HTTP_409_CONFLICT,
+            )
+
+        # BR-CAT-008: If a valid confirmation exists, proceed at the
+        # confirmed price without re-validating individual item prices.
+        use_confirmed_price = False
+        if cart.price_confirmed_at and cart.confirmation_token:
+            elapsed = (timezone.now() - cart.price_confirmed_at).total_seconds()
+            if elapsed <= CONFIRMATION_TTL_SECONDS:
+                use_confirmed_price = True
+            else:
+                # Expired confirmation: invalidate and fall through to normal
+                # validation (which will detect the mismatch and offer a new
+                # confirmation).
+                invalidate_price_confirmation(cart=cart, employer=employer)
+
         resolved_items = []
         total_paise = 0
         for cart_item in cart_items:
@@ -138,8 +177,37 @@ def _perform_checkout(*, employer, idempotency_key):
                 current_price = resolve_cart_price_snapshot(cart_item=cart_item)
             except PriceUnavailable:
                 raise ConflictError("price_unavailable", code="price_unavailable")
-            if current_price.price_paise != cart_item.unit_price_paise:
-                raise ConflictError("price_changed", code="price_changed")
+
+            if not use_confirmed_price:
+                if current_price.price_paise != cart_item.unit_price_paise:
+                    # Price changed: bind a confirmation to the cart and
+                    # return 409 with the confirmation token (BR-CAT-008).
+                    new_total = 0
+                    for ci in cart_items:
+                        try:
+                            cp = resolve_cart_price_snapshot(cart_item=ci)
+                            new_total += cp.price_paise
+                        except PriceUnavailable:
+                            new_total += ci.unit_price_paise
+                    token = create_price_confirmation(
+                        cart=cart,
+                        employer=employer,
+                        confirmed_price_paise=new_total,
+                    )
+                    # Return normally so the outer transaction commits and
+                    # persists the cart confirmation fields.
+                    return Response(
+                        {
+                            "code": "price_changed",
+                            "message": "Price changed. Confirm the revised price to proceed.",
+                            "fields": {"confirmation_token": token},
+                        },
+                        status=status.HTTP_409_CONFLICT,
+                    )
+                total_paise += cart_item.unit_price_paise
+            # When use_confirmed_price is True, total_paise is overridden
+            # below with cart.confirmed_price_paise.
+
             # Snapshot the resolved ProfilePrice version on the cart item at
             # checkout time (BR-CAT-008 / TOCTOU closure). Saved atomically
             # with the order creation below; if any later check raises, the
@@ -154,10 +222,12 @@ def _perform_checkout(*, employer, idempotency_key):
                     "currency": cart_item.currency,
                 }
             )
-            total_paise += cart_item.unit_price_paise
 
             if has_entitlement(employer=employer, employee=cart_item.employee):
                 raise ConflictError("already_purchased", code="already_purchased")
+
+        if use_confirmed_price:
+            total_paise = cart.confirmed_price_paise
 
         cart_contents_hash = hashlib.sha256(
             json.dumps(resolved_items, sort_keys=True).encode()
@@ -195,16 +265,17 @@ def _perform_checkout(*, employer, idempotency_key):
                 )
             raise
 
-        return Response(
-            OrderDetailSerializer(order).data, status=status.HTTP_201_CREATED
-        )
+        # BR-CAT-008: Consume the confirmation (single-use) after a
+        # successful order creation at the confirmed price.
+        if use_confirmed_price:
+            invalidate_price_confirmation(cart=cart, employer=employer)
+
+        return Response(OrderDetailSerializer(order).data, status=status.HTTP_201_CREATED)
 
 
 _EXTENSION_MIME_TYPES = {
     "pdf": "application/pdf",
-    "docx": (
-        "application/vnd.openxmlformats-officedocument" ".wordprocessingml.document"
-    ),
+    "docx": ("application/vnd.openxmlformats-officedocument.wordprocessingml.document"),
 }
 
 _SCALAR_DRAFT_FIELDS = (
@@ -231,9 +302,7 @@ def _sanitize_filename(raw_filename):
     """Return the sanitized basename for an uploaded CV, or raise 400."""
     basename = (raw_filename or "").replace("\\", "/").rsplit("/", 1)[-1].strip()
     if not basename:
-        raise ValidationError(
-            "Filename is required.", fields={"filename": "Filename is required."}
-        )
+        raise ValidationError("Filename is required.", fields={"filename": "Filename is required."})
     if (
         "/" in basename
         or "\\" in basename
@@ -241,13 +310,9 @@ def _sanitize_filename(raw_filename):
         or ";" in basename
         or any(ord(char) < 32 or ord(char) == 127 for char in basename)
     ):
-        raise ValidationError(
-            "Filename is invalid.", fields={"filename": "Filename is invalid."}
-        )
+        raise ValidationError("Filename is invalid.", fields={"filename": "Filename is invalid."})
     if len(basename) > 255:
-        raise ValidationError(
-            "Filename is too long.", fields={"filename": "Filename is too long."}
-        )
+        raise ValidationError("Filename is too long.", fields={"filename": "Filename is too long."})
     return basename
 
 
@@ -270,6 +335,89 @@ def _serializer_error_fields(errors):
         else:
             fields[field] = str(messages)
     return fields
+
+
+def _trigger_profile_cv_regeneration(profile_id, reason):
+    try:
+        return request_profile_cv_regeneration(profile_id, reason=reason)
+    except Exception:
+        logger.warning(
+            "profile CV regeneration trigger failed for profile %s reason %s",
+            profile_id,
+            reason,
+        )
+        return None
+
+
+def _extracted_skills_review(extracted_fields):
+    """Map draft skills against active catalog skills without creating rows."""
+    if not isinstance(extracted_fields, dict):
+        return []
+    raw_skills = extracted_fields.get("skills")
+    if not isinstance(raw_skills, list):
+        return []
+    active_skills = list(Skill.objects.filter(is_active=True).order_by("pk"))
+    by_name = {}
+    by_pk = {}
+    for skill in active_skills:
+        by_pk[skill.pk] = skill
+        key = (skill.name or "").strip().lower()
+        if key and key not in by_name:
+            by_name[key] = skill
+    results = []
+    seen = set()
+    for entry in raw_skills:
+        if isinstance(entry, bool):
+            continue
+        skill = None
+        if isinstance(entry, str):
+            name = entry.strip()
+            if not name:
+                continue
+            skill = by_name.get(name.lower())
+            resolved_name = skill.name if skill is not None else name
+        elif isinstance(entry, int):
+            skill = by_pk.get(entry)
+            resolved_name = skill.name if skill is not None else str(entry)
+        else:
+            continue
+        dedupe_key = resolved_name.strip().lower()
+        if not dedupe_key or dedupe_key in seen:
+            continue
+        seen.add(dedupe_key)
+        results.append(
+            {
+                "name": resolved_name,
+                "skill_id": skill.pk if skill is not None else None,
+                "in_catalog": skill is not None,
+            }
+        )
+    return results
+
+
+def _extraction_payload(cv):
+    subcategory = cv.suggested_category
+    if subcategory is not None:
+        parent_category = subcategory.category
+        primary_category = (
+            parent_category.pk if parent_category is not None else subcategory.category_id
+        )
+        primary_category_name = parent_category.name if parent_category is not None else None
+        sub_category_name = subcategory.name
+    else:
+        primary_category = None
+        primary_category_name = None
+        sub_category_name = None
+    return {
+        "extracted_fields": cv.extracted_fields,
+        "suggested_category": cv.suggested_category_id,
+        "confidence": cv.confidence,
+        "ml_model_version": cv.ml_model_version,
+        "primary_category": primary_category,
+        "primary_category_name": primary_category_name,
+        "sub_category_name": sub_category_name,
+        "skills": _extracted_skills_review(cv.extracted_fields),
+    }
 
 
 class EmployeeProfileView(TwodotsAPIView):
@@ -300,6 +448,7 @@ class EmployeeProfileView(TwodotsAPIView):
         profile.save()
         if dirty:
             recompute_completion(profile.id)
+            _trigger_profile_cv_regeneration(profile.id, "profile_updated")
         record_audit(
             actor=request.user,
             action="profile.updated",
@@ -309,13 +458,56 @@ class EmployeeProfileView(TwodotsAPIView):
         return Response(EmployeeProfileSerializer(profile).data)
 
 
+class ProfilePictureView(TwodotsAPIView):
+    permission_classes = [IsEmployee]
+
+    def post(self, request):
+        profile = _profile(request)
+        upload = request.FILES.get("file")
+        if upload is None:
+            raise ValidationError("file is required.", fields={"file": "This field is required."})
+        store_profile_picture(profile, upload)
+        _trigger_profile_cv_regeneration(profile.id, "profile_picture_updated")
+        record_audit(
+            actor=request.user,
+            action="profile_picture.updated",
+            target_type="employee_profile",
+            target_id=profile.id,
+        )
+        url = generate_presigned_download_url(key=profile.profile_picture_key, expires_in=300)
+        return Response(
+            {
+                "profile_picture_url": url,
+                "profile_picture_updated_at": profile.profile_picture_updated_at,
+                "profile_picture_mime_type": profile.profile_picture_mime_type,
+                "profile_picture_size_bytes": profile.profile_picture_size_bytes,
+            },
+            status=status.HTTP_200_OK,
+        )
+
+    def delete(self, request):
+        profile = _profile(request)
+        cleared = clear_profile_picture(profile)
+        if not cleared:
+            return Response(status=status.HTTP_204_NO_CONTENT)
+        _trigger_profile_cv_regeneration(profile.id, "profile_picture_deleted")
+        record_audit(
+            actor=request.user,
+            action="profile_picture.deleted",
+            target_type="employee_profile",
+            target_id=profile.id,
+        )
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
 class EmployerFullProfileView(TwodotsAPIView):
     """GET /api/v1/employees/<employee_id>/full - full candidate profile.
 
     Employer-facing counterpart of the privacy-safe preview endpoints. The
     employer must hold an active ``PurchaseEntitlement`` for the target
     employee; ``authorize_download`` enforces that server-side and raises
-    403 ``no_active_entitlement`` otherwise. There is no unentitled path
+    404 ``not_found`` otherwise (not 403, so profile/entitlement existence is
+    not disclosed). There is no unentitled path
     that serializes profile data, and CV access remains on the separate
     entitlement-checked download endpoint.
     """
@@ -330,17 +522,20 @@ class EmployerFullProfileView(TwodotsAPIView):
         except EmployeeProfile.DoesNotExist:
             raise NotFoundError("Employee not found.")
 
-        # Raises PermissionDeniedError (403, code=no_active_entitlement) when
+        # Raises NotFoundError (404, code=not_found) when
         # the employer has no active entitlement for this employee.
         authorize_download(employer=request.user, employee=employee)
 
         payload = EmployeeProfileSerializer(employee).data
-        payload["experiences"] = ExperienceSerializer(
-            employee.experiences.all(), many=True
-        ).data
-        payload["educations"] = EducationSerializer(
-            employee.educations.all(), many=True
-        ).data
+        payload["experiences"] = ExperienceSerializer(employee.experiences.all(), many=True).data
+        payload["educations"] = EducationSerializer(employee.educations.all(), many=True).data
+
+        record_audit(
+            actor=request.user,
+            action="profile.viewed_full",
+            target_type="employee_profile",
+            target_id=employee.id,
+        )
         return Response(payload)
 
 
@@ -364,6 +559,7 @@ class ExperienceListView(TwodotsAPIView):
             target_id=exp.id,
         )
         recompute_completion(profile.id)
+        _trigger_profile_cv_regeneration(profile.id, "experience_created")
         return Response(ExperienceSerializer(exp).data, status=status.HTTP_201_CREATED)
 
 
@@ -388,6 +584,7 @@ class ExperienceDetailView(TwodotsAPIView):
             setattr(exp, field, value)
         exp.save()
         recompute_completion(exp.employee_id)
+        _trigger_profile_cv_regeneration(exp.employee_id, "experience_updated")
         record_audit(
             actor=request.user,
             action="experience.updated",
@@ -407,6 +604,7 @@ class ExperienceDetailView(TwodotsAPIView):
             target_id=pk,
         )
         recompute_completion(employee_id)
+        _trigger_profile_cv_regeneration(employee_id, "experience_deleted")
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 
@@ -430,6 +628,7 @@ class EducationListView(TwodotsAPIView):
             target_id=edu.id,
         )
         recompute_completion(profile.id)
+        _trigger_profile_cv_regeneration(profile.id, "education_created")
         return Response(EducationSerializer(edu).data, status=status.HTTP_201_CREATED)
 
 
@@ -454,6 +653,7 @@ class EducationDetailView(TwodotsAPIView):
             setattr(edu, field, value)
         edu.save()
         recompute_completion(edu.employee_id)
+        _trigger_profile_cv_regeneration(edu.employee_id, "education_updated")
         record_audit(
             actor=request.user,
             action="education.updated",
@@ -473,6 +673,7 @@ class EducationDetailView(TwodotsAPIView):
             target_id=pk,
         )
         recompute_completion(employee_id)
+        _trigger_profile_cv_regeneration(employee_id, "education_deleted")
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 
@@ -489,9 +690,7 @@ class CVUploadIntentView(TwodotsAPIView):
         if setting is None:
             raise ValidationError("Platform settings not initialized.")
         if data["size_bytes"] > setting.cv_max_size_bytes:
-            raise ValidationError(
-                "File too large.", fields={"size_bytes": "Exceeds max size."}
-            )
+            raise ValidationError("File too large.", fields={"size_bytes": "Exceeds max size."})
         ext = filename.rsplit(".", 1)[-1].lower() if "." in filename else ""
         if ext not in _normalized_allowed_extensions(setting.allowed_cv_types):
             raise ValidationError(
@@ -500,9 +699,7 @@ class CVUploadIntentView(TwodotsAPIView):
         if _EXTENSION_MIME_TYPES.get(ext) != content_type:
             raise ValidationError(
                 "Declared content type does not match file extension.",
-                fields={
-                    "content_type": "Declared content type does not match file extension."
-                },
+                fields={"content_type": "Declared content type does not match file extension."},
             )
         profile = _profile(request)
         intent_id = str(uuid.uuid4())
@@ -548,12 +745,12 @@ class CVConfirmUploadView(TwodotsAPIView):
         # failure no CV row is created and the current CV is untouched.
         validated = validate_uploaded_object(cached, intent_id=intent_id)
         with transaction.atomic():
-            locked_profile = EmployeeProfile.objects.select_for_update().get(
-                pk=profile.id
-            )
+            locked_profile = EmployeeProfile.objects.select_for_update().get(pk=profile.id)
             last = locked_profile.cvs.order_by("-version").first()
             next_version = (last.version + 1) if last else 1
-            locked_profile.cvs.filter(is_current=True).update(is_current=False)
+            locked_profile.cvs.filter(kind=EmployeeCV.Kind.UPLOADED, is_current=True).update(
+                is_current=False
+            )
             cv = EmployeeCV.objects.create(
                 employee=locked_profile,
                 version=next_version,
@@ -565,6 +762,7 @@ class CVConfirmUploadView(TwodotsAPIView):
                 is_current=True,
                 validated_at=timezone.now(),
                 extraction_status=EmployeeCV.ExtractionStatus.QUEUED,
+                kind=EmployeeCV.Kind.UPLOADED,
             )
 
             def _post_commit(cv_id=cv.id, post_intent_id=intent_id):
@@ -597,21 +795,14 @@ class CVExtractionView(TwodotsAPIView):
 
     def get(self, request):
         profile = _profile(request)
-        cv = profile.cvs.filter(is_current=True).first()
+        cv = profile.cvs.filter(kind=EmployeeCV.Kind.UPLOADED).order_by("-version").first()
         if not cv:
             raise NotFoundError("No current CV.")
-        return Response(
-            {
-                "extracted_fields": cv.extracted_fields,
-                "suggested_category": cv.suggested_category_id,
-                "confidence": cv.confidence,
-                "ml_model_version": cv.ml_model_version,
-            }
-        )
+        return Response(_extraction_payload(cv))
 
     def patch(self, request):
         profile = _profile(request)
-        cv = profile.cvs.filter(is_current=True).first()
+        cv = profile.cvs.filter(kind=EmployeeCV.Kind.UPLOADED).order_by("-version").first()
         if not cv:
             raise NotFoundError("No current CV.")
         ser = CVExtractionSerializer(data=request.data, partial=True)
@@ -628,14 +819,7 @@ class CVExtractionView(TwodotsAPIView):
             target_type="employee_cv",
             target_id=cv.id,
         )
-        return Response(
-            {
-                "extracted_fields": cv.extracted_fields,
-                "suggested_category": cv.suggested_category_id,
-                "confidence": cv.confidence,
-                "ml_model_version": cv.ml_model_version,
-            }
-        )
+        return Response(_extraction_payload(cv))
 
 
 class ProfileConfirmView(TwodotsAPIView):
@@ -643,7 +827,7 @@ class ProfileConfirmView(TwodotsAPIView):
 
     def post(self, request):
         profile = _profile(request)
-        cv = profile.cvs.filter(is_current=True).first()
+        cv = profile.cvs.filter(kind=EmployeeCV.Kind.UPLOADED).order_by("-version").first()
         if not cv:
             raise ValidationError("No current CV to confirm.")
         if cv.extraction_status == EmployeeCV.ExtractionStatus.CONFIRMED:
@@ -654,9 +838,7 @@ class ProfileConfirmView(TwodotsAPIView):
         if cv.extraction_status != EmployeeCV.ExtractionStatus.EXTRACTED:
             raise ValidationError(
                 "CV extraction has not completed.",
-                fields={
-                    "extraction_status": "Extraction must complete before confirmation."
-                },
+                fields={"extraction_status": "Extraction must complete before confirmation."},
             )
         ser = ProfileConfirmSerializer(data=request.data)
         ser.is_valid(raise_exception=True)
@@ -665,9 +847,7 @@ class ProfileConfirmView(TwodotsAPIView):
         category_present = "category_id" in ser.validated_data
         explicit_subcategory = ser.validated_data.get("category_id")
         with transaction.atomic():
-            locked_profile = EmployeeProfile.objects.select_for_update().get(
-                pk=profile.id
-            )
+            locked_profile = EmployeeProfile.objects.select_for_update().get(pk=profile.id)
             locked_cv = EmployeeCV.objects.select_for_update().get(pk=cv.id)
             if locked_cv.extraction_status == EmployeeCV.ExtractionStatus.CONFIRMED:
                 raise ValidationError(
@@ -677,9 +857,7 @@ class ProfileConfirmView(TwodotsAPIView):
             if locked_cv.extraction_status != EmployeeCV.ExtractionStatus.EXTRACTED:
                 raise ValidationError(
                     "CV extraction has not completed.",
-                    fields={
-                        "extraction_status": "Extraction must complete before confirmation."
-                    },
+                    fields={"extraction_status": "Extraction must complete before confirmation."},
                 )
 
             # Category resolution: an explicit active subcategory wins;
@@ -698,9 +876,7 @@ class ProfileConfirmView(TwodotsAPIView):
                     if final_subcategory is None:
                         raise ValidationError(
                             "Selected category is no longer active.",
-                            fields={
-                                "category_id": "Selected category is no longer active."
-                            },
+                            fields={"category_id": "Selected category is no longer active."},
                         )
             elif locked_cv.suggested_category_id:
                 final_subcategory = Subcategory.objects.filter(
@@ -730,9 +906,7 @@ class ProfileConfirmView(TwodotsAPIView):
                 for key in _SCALAR_DRAFT_FIELDS
                 if key in fields and fields[key] is not None and fields[key] != ""
             }
-            draft_ser = EmployeeProfileSerializer(
-                locked_profile, data=candidates, partial=True
-            )
+            draft_ser = EmployeeProfileSerializer(locked_profile, data=candidates, partial=True)
             if not draft_ser.is_valid():
                 raise ValidationError(
                     "Extracted profile fields are invalid.",
@@ -826,9 +1000,7 @@ class ProfileConfirmView(TwodotsAPIView):
                             "Extracted profile fields are invalid.",
                             fields=_serializer_error_fields(entry_ser.errors),
                         )
-                    model.objects.create(
-                        employee=locked_profile, **entry_ser.validated_data
-                    )
+                    model.objects.create(employee=locked_profile, **entry_ser.validated_data)
 
             locked_cv.extraction_status = EmployeeCV.ExtractionStatus.CONFIRMED
             locked_cv.save(update_fields=["extraction_status"])
@@ -844,11 +1016,16 @@ class ProfileConfirmView(TwodotsAPIView):
                 profile.id,
             )
         try:
-            profile.refresh_from_db()
+            _trigger_profile_cv_regeneration(profile.id, "profile_confirmed")
         except Exception:
             logger.warning(
-                "ProfileConfirmView: refresh failed for profile %s", profile.id
+                "ProfileConfirmView: CV regeneration trigger failed for profile %s",
+                profile.id,
             )
+        try:
+            profile.refresh_from_db()
+        except Exception:
+            logger.warning("ProfileConfirmView: refresh failed for profile %s", profile.id)
         try:
             record_audit(
                 actor=request.user,
@@ -857,9 +1034,7 @@ class ProfileConfirmView(TwodotsAPIView):
                 target_id=profile.id,
             )
         except Exception:
-            logger.warning(
-                "ProfileConfirmView: audit failed for profile %s", profile.id
-            )
+            logger.warning("ProfileConfirmView: audit failed for profile %s", profile.id)
         return Response(EmployeeProfileSerializer(profile).data)
 
 
@@ -868,34 +1043,137 @@ class EmployeeDashboardView(TwodotsAPIView):
 
     def get(self, request):
         profile = _profile(request)
-        cv = profile.cvs.filter(is_current=True).first()
+        uploaded_cv = profile.cvs.filter(kind=EmployeeCV.Kind.UPLOADED).order_by("-version").first()
+        current_ready_generated = profile.cvs.filter(
+            kind=EmployeeCV.Kind.GENERATED,
+            is_current=True,
+            generation_status=EmployeeCV.GenerationStatus.READY,
+        ).first()
 
-        # profile_status and next_step are driven by confirmation state, not by
-        # the completion percentage. An unconfirmed profile is a "draft" whose
-        # next step is to confirm; a confirmed profile is "confirmed" and done.
         if profile.confirmed_at:
             profile_status = "confirmed"
-            next_step = "complete"
+            if (
+                current_ready_generated is not None
+                and current_ready_generated.profile_version == profile.profile_version
+            ):
+                next_step = "complete"
+            else:
+                ready_for_current = profile.cvs.filter(
+                    kind=EmployeeCV.Kind.GENERATED,
+                    profile_version=profile.profile_version,
+                    generation_status=EmployeeCV.GenerationStatus.READY,
+                ).exists()
+                latest_for_current = (
+                    profile.cvs.filter(
+                        kind=EmployeeCV.Kind.GENERATED,
+                        profile_version=profile.profile_version,
+                    )
+                    .order_by("-version")
+                    .first()
+                )
+                if (
+                    not ready_for_current
+                    and latest_for_current is not None
+                    and latest_for_current.generation_status == EmployeeCV.GenerationStatus.FAILED
+                ):
+                    next_step = "cv_failed"
+                else:
+                    next_step = "cv_generating"
         else:
             profile_status = "draft"
             next_step = "confirm_profile"
 
-        if not cv:
+        if not uploaded_cv:
             cv_status = "none"
-        elif cv.extraction_status == EmployeeCV.ExtractionStatus.FAILED:
+        elif uploaded_cv.extraction_status == EmployeeCV.ExtractionStatus.FAILED:
             cv_status = "failed"
         else:
-            cv_status = cv.extraction_status
+            cv_status = uploaded_cv.extraction_status
+
+        if current_ready_generated is not None:
+            generated_cv_status = EmployeeCV.GenerationStatus.READY
+        else:
+            latest_generated = (
+                profile.cvs.filter(kind=EmployeeCV.Kind.GENERATED).order_by("-version").first()
+            )
+            generated_cv_status = (
+                latest_generated.generation_status if latest_generated is not None else "none"
+            )
 
         payload = {
             "completion_percent": profile.completion_percent,
             "profile_status": profile_status,
             "next_step": next_step,
             "cv_status": cv_status,
-            "cv_version": cv.version if cv else None,
-            "cv_extraction_status": cv.extraction_status if cv else None,
+            "cv_version": uploaded_cv.version if uploaded_cv else None,
+            "cv_extraction_status": (uploaded_cv.extraction_status if uploaded_cv else None),
+            "generated_cv_status": generated_cv_status,
+            "generated_cv_version": (
+                current_ready_generated.version if current_ready_generated is not None else None
+            ),
+            "profile_version": profile.profile_version,
         }
         return Response(EmployeeDashboardSerializer(payload).data)
+
+
+class EmployeeCVDownloadView(TwodotsAPIView):
+    permission_classes = [IsEmployee]
+    EXPIRES_IN = 3600
+
+    def post(self, request, cv_id):
+        profile = _profile(request)
+        cv = profile.cvs.filter(
+            pk=cv_id,
+            kind=EmployeeCV.Kind.GENERATED,
+            generation_status=EmployeeCV.GenerationStatus.READY,
+        ).first()
+        if cv is None:
+            raise NotFoundError("CV not found.")
+        download_url = generate_presigned_download_url(
+            key=cv.s3_key,
+            expires_in=self.EXPIRES_IN,
+            filename=cv.original_filename,
+        )
+        record_audit(
+            actor=request.user,
+            action="cv.downloaded",
+            target_type="employee_cv",
+            target_id=cv.id,
+            metadata={
+                "cv_id": cv.id,
+                "cv_version": cv.version,
+                "source": "employee",
+            },
+        )
+        return Response(
+            {
+                "download_url": download_url,
+                "cv_version": cv.version,
+                "expires_in": self.EXPIRES_IN,
+            }
+        )
+
+
+class CVGenerateView(TwodotsAPIView):
+    permission_classes = [IsEmployee]
+
+    def post(self, request):
+        profile = _profile(request)
+        if profile.confirmed_at is None:
+            raise ValidationError(
+                "Profile must be confirmed before generating a CV.",
+                fields={"profile": "Profile must be confirmed first."},
+            )
+        version = request_profile_cv_regeneration(profile.id, reason="manual_generate")
+        if version is None:
+            raise ValidationError(
+                "Profile must be confirmed before generating a CV.",
+                fields={"profile": "Profile must be confirmed first."},
+            )
+        return Response(
+            {"profile_version": version, "generation_status": "queued"},
+            status=status.HTTP_202_ACCEPTED,
+        )
 
 
 class VisibilityView(TwodotsAPIView):
@@ -958,9 +1236,7 @@ class OrderCheckoutView(TwodotsAPIView):
         last_error = None
         for _attempt in range(5):
             try:
-                return _perform_checkout(
-                    employer=employer, idempotency_key=idempotency_key
-                )
+                return _perform_checkout(employer=employer, idempotency_key=idempotency_key)
             except OperationalError as exc:
                 # SQLite serializes writers at the database level and
                 # select_for_update() is a no-op there, so concurrent attempts
@@ -972,3 +1248,42 @@ class OrderCheckoutView(TwodotsAPIView):
                 time.sleep(0.01)
         if last_error is not None:
             raise last_error
+
+
+class CartConfirmationView(TwodotsAPIView):
+    """POST /api/v1/employees/checkout/confirm/<cart_id>/
+
+    Employer confirms a price change on their cart. Requires authentication
+    and cart ownership. Validates the confirmation token, sets
+    ``price_confirmed_at`` and ``confirmed_price_paise``, and clears
+    ``price_confirmation_required``. The confirmation remains consumable
+    (single-use) until checkout consumes it.
+
+    The response contains no PII.
+    """
+
+    permission_classes = [IsEmployer]
+
+    def post(self, request, cart_id):
+        ser = CartConfirmationSerializer(data=request.data)
+        ser.is_valid(raise_exception=True)
+        token = ser.validated_data["token"]
+
+        try:
+            cart = Cart.objects.get(pk=cart_id)
+        except Cart.DoesNotExist:
+            raise NotFoundError("Cart not found.")
+
+        if cart.employer_id != request.user.id:
+            raise PermissionDeniedError("cart_owner_only", code="cart_owner_only")
+
+        confirmed_price = confirm_price_change(cart=cart, employer=request.user, token=token)
+
+        return Response(
+            {
+                "confirmed": True,
+                "message": "Price confirmed.",
+                "confirmed_price_paise": confirmed_price,
+            },
+            status=status.HTTP_200_OK,
+        )

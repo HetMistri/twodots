@@ -12,8 +12,7 @@ from rest_framework import status
 from rest_framework.test import APIClient
 
 from apps.discovery.models import PurchaseEntitlement
-from apps.employees.models import Order
-from apps.payments.models import Payment
+from apps.payments.models import Order, Payment
 from apps.payments.services import _is_authorized_event
 from tests.test_phase4_payments import (
     CHECKOUT,
@@ -71,7 +70,8 @@ def test_payment_authorized_webhook_creates_order_and_entitlement():
 
 @pytest.mark.django_db
 def test_payment_authorized_then_captured_idempotent():
-    """payment.authorized then payment.captured (out of order) → idempotent, single Payment, single entitlement."""
+    """payment.authorized then payment.captured (out of order) → idempotent,
+    single Payment, single entitlement."""
     employer = _make_employer()
     employee = _discoverable_employee(price_paise=50000)
     profile = employee.employee_profile
@@ -79,12 +79,16 @@ def test_payment_authorized_then_captured_idempotent():
     _add_order_item(order, profile, unit_price_paise=50000)
 
     # First: authorized
-    _, body_auth, sig_auth = _webhook_body_signature("payment.authorized", "order_auth_captured", "pay_auth_captured")
+    _, body_auth, sig_auth = _webhook_body_signature(
+        "payment.authorized", "order_auth_captured", "pay_auth_captured"
+    )
     resp1 = _post_webhook(APIClient(), body_auth, sig_auth)
     assert resp1.status_code == status.HTTP_200_OK, resp1.data
 
     # Second: captured
-    _, body_cap, sig_cap = _webhook_body_signature("payment.captured", "order_auth_captured", "pay_auth_captured")
+    _, body_cap, sig_cap = _webhook_body_signature(
+        "payment.captured", "order_auth_captured", "pay_auth_captured"
+    )
     resp2 = _post_webhook(APIClient(), body_cap, sig_cap)
     assert resp2.status_code == status.HTTP_200_OK, resp2.data
 
@@ -106,12 +110,16 @@ def test_payment_authorized_then_failed_late_no_regression():
     _add_order_item(order, profile, unit_price_paise=50000)
 
     # First: authorized
-    _, body_auth, sig_auth = _webhook_body_signature("payment.authorized", "order_auth_failed", "pay_auth_failed")
+    _, body_auth, sig_auth = _webhook_body_signature(
+        "payment.authorized", "order_auth_failed", "pay_auth_failed"
+    )
     resp1 = _post_webhook(APIClient(), body_auth, sig_auth)
     assert resp1.status_code == status.HTTP_200_OK, resp1.data
 
     # Second: failed (late)
-    _, body_fail, sig_fail = _webhook_body_signature("payment.failed", "order_auth_failed", "pay_auth_failed")
+    _, body_fail, sig_fail = _webhook_body_signature(
+        "payment.failed", "order_auth_failed", "pay_auth_failed"
+    )
     resp2 = _post_webhook(APIClient(), body_fail, sig_fail)
     assert resp2.status_code == status.HTTP_200_OK, resp2.data
 
@@ -230,6 +238,8 @@ def test_razorpay_order_payload_includes_notes_and_receipt(monkeypatch):
 
     assert payload["amount"] == 50000, f"Expected 50000, got {payload['amount']}"
     assert payload["currency"] == "INR", f"Expected INR, got {payload['currency']}"
-    assert payload["receipt"] == "key-notes", f"Expected receipt key-notes, got {payload['receipt']}"
+    assert payload["receipt"] == "key-notes", (
+        f"Expected receipt key-notes, got {payload['receipt']}"
+    )
     assert payload["notes"]["idempotency_key"] == "key-notes"
     assert payload["notes"]["source"] == "twodots_checkout"

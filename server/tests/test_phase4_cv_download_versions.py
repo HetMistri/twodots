@@ -20,9 +20,9 @@ from rest_framework.test import APIClient
 
 from apps.discovery.models import CVDownload, PurchaseEntitlement
 from apps.discovery.services import get_current_cv
-from apps.employees.models import EmployeeCV, EmployeeProfile, Order
+from apps.employees.models import EmployeeCV, EmployeeProfile
 from apps.employers.models import EmployerProfile
-from apps.payments.models import OrderItem, Payment
+from apps.payments.models import Order, OrderItem, Payment
 from apps.pricing.models import ProfilePrice
 
 User = get_user_model()

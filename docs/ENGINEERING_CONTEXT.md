@@ -648,5 +648,30 @@ For each update:
 
 Phase completion evidence is recorded per `docs/IMPLEMENTATION_PLAN.md` §16 (definition of done) as phases are implemented and verified. Add one entry per phase when its acceptance criteria are met: in-scope behavior implemented, backend authorization and privacy enforced, data integrity maintained, relevant tests executed, and documentation updated. Record the phase, date, criteria checked, and evidence location (commit, commands run, results) with each entry.
 
-No entries yet. This section is documentation-only; it records that evidence is taken per §16 and is not itself phase completion evidence.
+### Final batch — Phase 8 security, Order relocation, OQ-014 corrective migration, test-suite alignment — 2026-12-29
+
+**Status:** Implemented and verified in the working tree. **Not committed**: no commit, push, or deployment was performed; all evidence below is working-tree state.
+
+**Verification evidence (commands run 2026-12-29, backend environment):**
+
+| Check | Command | Result |
+|---|---|---|
+| Full backend suite | `python -m pytest` (from `server/`) | PASS — 467 passed, 0 failed, 22.98s |
+| Targeted suites | `python -m pytest tests/test_phase8_regression.py tests/test_phase1.py tests/test_phase4_entitlement_expiry.py tests/test_phase4_discovery.py` | PASS — 145 passed (phase8 10, phase1 87, phase4 entitlement 10 + discovery 38), 6.67s |
+| Django system check | `python manage.py check --settings=server.settings.test` | PASS — "System check identified no issues (0 silenced)." |
+| Migration consistency | `python manage.py makemigrations --check --dry-run` | PASS — "No changes detected" (exit 0; an informational warning about resolving host `postgres` is emitted because no DB is needed for this check) |
+| Lint on changed Python | `ruff check` on every modified `*.py` file | PASS — "All checks passed!" |
+
+**Key changes in this batch**
+
+- Phase 8 security: entitlement denial returns 404 without leaking resource existence (`server/apps/discovery/services.py` `authorize_download`); the failed-OTP audit records `email_hash` rather than the address (`server/apps/accounts/services.py`).
+- Order relocation: `payments.Order` is now the owner of `employees_order`; foreign keys were repointed via `payments` 0007 and `discovery` 0005; `employees` 0009 is state-only through `SeparateDatabaseAndState`, with no destructive 0010.
+- OQ-014 corrective core data migrations (0005 and 0006): 0005 raises the CV max-size setting from 5 MB to 10 MB under a guard; 0006 raises the ticket-attachment max-size setting from 5 MB to 10 MB.
+- Test-suite alignment: retargeted `Order` imports; 403 → 404/`not_found` expectations; `email` → `email_hash`; 5 MB → 10 MB expectations; `test_phase0` production-environment case.
+
+**Deployment note (material):** migrations `payments` 0007, `discovery` 0005, `employees` 0009, and the core 0005 and 0006 data migrations are **created but not applied to any real database**; the test database applies them. Deployment must run `migrate` — the core 0005 data migration is required to raise existing CV rows to 10 MB and the core 0006 data migration is required to raise existing ticket-attachment rows to 10 MB; otherwise databases that only have 0004 or only have 0005 still enforce the old 5 MB limit. No destructive 0010 exists and none should be applied.
+
+**Scope limits of this entry:** no earlier-phase §21 entries existed in this document, so per-phase commit data is not invented here; this entry records the final overall evidence and the current batch only. The working tree also contains many uncommitted changes from earlier work (server apps, migrations, tests, and docs) that this documentation update did not create.
+
+This section is documentation-only; it records that evidence is taken per §16 and is not itself phase completion evidence.
 

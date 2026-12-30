@@ -61,6 +61,7 @@ def _create_cv(profile, **extra):
         suggested_category=None,
         ml_suggested_category=None,
         confidence=None,
+        kind=EmployeeCV.Kind.UPLOADED,
     )
     fields.update(extra)
     return EmployeeCV.objects.create(**fields)
@@ -190,11 +191,15 @@ def test_draft_never_auto_applied_to_profile(employee, mock_extract_success):
 def test_employee_corrections_stored_in_extracted_fields(
     employee_client, employee, category
 ):
+    cat, sub = category
     profile = employee.employee_profile
     cv = _create_cv(
         profile,
         extraction_status=EmployeeCV.ExtractionStatus.EXTRACTED,
         extracted_fields={"city": "Old City"},
+        suggested_category=sub,
+        ml_suggested_category=sub,
+        confidence=0.9,
     )
     resp = employee_client.patch(
         EXTRACTION,
@@ -204,6 +209,14 @@ def test_employee_corrections_stored_in_extracted_fields(
     assert resp.status_code == 200, resp.data
     assert resp.data["extracted_fields"]["city"] == "Corrected City"
     assert resp.data["extracted_fields"]["skills"] == ["Python"]
+    # Contract-mandated extraction review fields are present.
+    assert "primary_category" in resp.data
+    assert "primary_category_name" in resp.data
+    assert "sub_category_name" in resp.data
+    assert "skills" in resp.data
+    assert resp.data["sub_category_name"] == sub.name
+    assert resp.data["primary_category"] == cat.id
+    assert resp.data["primary_category_name"] == cat.name
     cv.refresh_from_db()
     assert cv.extracted_fields["city"] == "Corrected City"
 
@@ -217,12 +230,18 @@ def test_category_override_within_configured_categories(
     cv = _create_cv(
         profile,
         extraction_status=EmployeeCV.ExtractionStatus.EXTRACTED,
+        suggested_category=sub,
+        ml_suggested_category=sub,
+        confidence=0.9,
     )
     resp = employee_client.patch(
         EXTRACTION, {"suggested_category": sub.id}, format="json"
     )
     assert resp.status_code == 200, resp.data
     assert resp.data["suggested_category"] == sub.id
+    assert resp.data["sub_category_name"] == sub.name
+    assert resp.data["primary_category"] == cat.id
+    assert resp.data["primary_category_name"] == cat.name
     cv.refresh_from_db()
     assert cv.suggested_category_id == sub.id
 

@@ -20,9 +20,9 @@ from rest_framework.test import APIClient
 
 from apps.catalog.models import Category, Subcategory
 from apps.discovery.models import Cart, CartItem, PurchaseEntitlement
-from apps.employees.models import EmployeeProfile, Order
+from apps.employees.models import EmployeeProfile
 from apps.employers.models import EmployerProfile
-from apps.payments.models import OrderItem, Payment, WebhookEvent
+from apps.payments.models import Order, OrderItem, Payment, WebhookEvent
 from apps.pricing.models import ProfilePrice
 
 User = get_user_model()

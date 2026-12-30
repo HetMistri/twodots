@@ -361,6 +361,9 @@ def test_dashboard_returns_completion_status_next_step(employee_client, employee
     assert "next_step" in resp.data
     assert resp.data["profile_status"] == "draft"
     assert resp.data["next_step"] == "confirm_profile"
+    assert resp.data["generated_cv_status"] == "none"
+    assert resp.data["generated_cv_version"] is None
+    assert resp.data["profile_version"] == employee.employee_profile.profile_version
 
 
 @pytest.mark.django_db
@@ -371,7 +374,85 @@ def test_dashboard_confirmed_status(employee_client, employee):
     resp = employee_client.get(DASHBOARD)
     assert resp.status_code == 200, resp.data
     assert resp.data["profile_status"] == "confirmed"
+    # Confirmed but no READY generated CV for the current profile_version ->
+    # cv_generating, not "complete".
+    assert resp.data["next_step"] == "cv_generating"
+    assert resp.data["generated_cv_status"] == "none"
+    assert resp.data["generated_cv_version"] is None
+    assert resp.data["profile_version"] == profile.profile_version
+
+
+@pytest.mark.django_db
+def test_dashboard_confirmed_complete_when_ready_generated_cv_matches_version(
+    employee_client, employee
+):
+    """Confirmed + a current READY GENERATED CV whose profile_version matches
+    the profile -> next_step == "complete"."""
+    profile = employee.employee_profile
+    profile.confirmed_at = timezone.now()
+    profile.profile_version = 3
+    profile.save(update_fields=["confirmed_at", "profile_version", "updated_at"])
+    EmployeeCV.objects.create(
+        employee=profile,
+        version=5,
+        s3_key=f"cv/{profile.id}/generated.pdf",
+        original_filename="generated.pdf",
+        mime_type="application/pdf",
+        size_bytes=1000,
+        sha256="d" * 64,
+        is_current=True,
+        validated_at=timezone.now(),
+        extraction_status=EmployeeCV.ExtractionStatus.NOT_APPLICABLE,
+        kind=EmployeeCV.Kind.GENERATED,
+        generation_status=EmployeeCV.GenerationStatus.READY,
+        template_name="default",
+        template_version="1",
+        generated_at=timezone.now(),
+        profile_version=profile.profile_version,
+    )
+    resp = employee_client.get(DASHBOARD)
+    assert resp.status_code == 200, resp.data
+    assert resp.data["profile_status"] == "confirmed"
     assert resp.data["next_step"] == "complete"
+    assert resp.data["generated_cv_status"] == "ready"
+    assert resp.data["generated_cv_version"] == 5
+    assert resp.data["profile_version"] == profile.profile_version
+
+
+@pytest.mark.django_db
+def test_dashboard_confirmed_cv_failed_when_latest_generation_failed(
+    employee_client, employee
+):
+    """Confirmed + latest generation for current version FAILED and no READY
+    for the current version -> next_step == "cv_failed"."""
+    profile = employee.employee_profile
+    profile.confirmed_at = timezone.now()
+    profile.profile_version = 2
+    profile.save(update_fields=["confirmed_at", "profile_version", "updated_at"])
+    EmployeeCV.objects.create(
+        employee=profile,
+        version=4,
+        s3_key=f"cv/{profile.id}/generated-failed.pdf",
+        original_filename="generated.pdf",
+        mime_type="application/pdf",
+        size_bytes=1000,
+        sha256="d" * 64,
+        is_current=False,
+        validated_at=None,
+        extraction_status=EmployeeCV.ExtractionStatus.NOT_APPLICABLE,
+        kind=EmployeeCV.Kind.GENERATED,
+        generation_status=EmployeeCV.GenerationStatus.FAILED,
+        template_name="default",
+        template_version="1",
+        profile_version=profile.profile_version,
+    )
+    resp = employee_client.get(DASHBOARD)
+    assert resp.status_code == 200, resp.data
+    assert resp.data["profile_status"] == "confirmed"
+    assert resp.data["next_step"] == "cv_failed"
+    assert resp.data["generated_cv_status"] == "failed"
+    assert resp.data["generated_cv_version"] is None
+    assert resp.data["profile_version"] == profile.profile_version
 
 
 @pytest.mark.django_db

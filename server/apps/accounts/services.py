@@ -118,7 +118,8 @@ def verify_email_otp(*, email: str, otp: str, purpose: str):
 
     Returns the EmailOTP record if valid and single-use (marked used), else None.
     Never reveals whether an OTP exists for the email. Failed attempts are audited
-    with action="email_otp.failed" (email + purpose only, never the raw OTP).
+    with action="email_otp.failed" (sha256 email_hash + purpose, never the raw
+    email or the raw OTP).
     """
     email = email.lower().strip()
     otp_hash = _hash_otp(otp)
@@ -135,7 +136,10 @@ def verify_email_otp(*, email: str, otp: str, purpose: str):
             record_audit(
                 action="email_otp.failed",
                 target_type="email_otp",
-                metadata={"email": email, "purpose": purpose},
+                metadata={
+                    "email_hash": hashlib.sha256(email.encode()).hexdigest(),
+                    "purpose": purpose,
+                },
             )
             return None
 
@@ -147,7 +151,10 @@ def verify_email_otp(*, email: str, otp: str, purpose: str):
                 action="email_otp.failed",
                 target_type="email_otp",
                 target_id=record.id,
-                metadata={"email": email, "purpose": purpose},
+                metadata={
+                    "email_hash": hashlib.sha256(email.encode()).hexdigest(),
+                    "purpose": purpose,
+                },
             )
             return None
 
@@ -160,7 +167,10 @@ def verify_email_otp(*, email: str, otp: str, purpose: str):
                 action="email_otp.failed",
                 target_type="email_otp",
                 target_id=record.id,
-                metadata={"email": email, "purpose": purpose},
+                metadata={
+                    "email_hash": hashlib.sha256(email.encode()).hexdigest(),
+                    "purpose": purpose,
+                },
             )
             return None
 
@@ -838,12 +848,51 @@ def cancel_deletion(*, user, actor, reason: str = "") -> dict:
         return get_deletion_status(locked_user, now=now)
 
 
+def _delete_private_objects_for_user(user_id, keys) -> None:
+    """Best-effort delete of a user's private storage objects after deletion.
+
+    Storage failures never fail or mask account deletion: failures are counted
+    and a warning with the user id and error count only (never object keys or
+    PII) is logged.
+    """
+    unique_keys = sorted({key for key in keys if key})
+    if not unique_keys:
+        return
+    try:
+        from apps.core.storage import get_s3_client
+
+        client = get_s3_client()
+        bucket = getattr(settings, "MINIO_BUCKET", None) or "twodots"
+    except Exception:
+        logger.warning(
+            "execute_due_deletions: storage unavailable for user_id=%s errors=%s",
+            user_id,
+            len(unique_keys),
+        )
+        return
+
+    error_count = 0
+    for key in unique_keys:
+        try:
+            client.delete_object(Bucket=bucket, Key=key)
+        except Exception:
+            error_count += 1
+    if error_count:
+        logger.warning(
+            "execute_due_deletions: private storage cleanup failed for user_id=%s errors=%s",
+            user_id,
+            error_count,
+        )
+
+
 def execute_due_deletions(now=None) -> int:
     """Hard-delete users whose deletion_scheduled_at <= now. Returns count.
 
     Per user: transaction.atomic() + select_for_update on the User row, re-check
-    due state, set deleted_at=now, delete profiles then user, and audit
-    user.deletion_completed. Users with a future/absent schedule (including
+    due state, set deleted_at=now, collect private storage keys (employee CVs
+    and profile pictures), delete profiles then user, audit
+    user.deletion_completed, and best-effort remove the collected objects after
+    the transaction commits. Users with a future/absent schedule (including
     cancelled deletions) are untouched.
     """
     now = now or timezone.now()
@@ -857,6 +906,7 @@ def execute_due_deletions(now=None) -> int:
     deleted_count = 0
     for user_id in due_user_ids:
         try:
+            keys_to_delete = []
             with transaction.atomic():
                 user = User.objects.select_for_update().filter(id=user_id).first()
                 if user is None or user.deleted_at is not None:
@@ -864,6 +914,22 @@ def execute_due_deletions(now=None) -> int:
                 if user.deletion_scheduled_at is None or user.deletion_scheduled_at > now:
                     continue
                 scheduled_at = user.deletion_scheduled_at
+                # Gather private object keys BEFORE rows cascade-delete so the
+                # objects can be removed once the transaction commits.
+                from apps.employees.models import EmployeeCV
+
+                keys_to_delete = list(
+                    EmployeeCV.objects.filter(employee__user=user)
+                    .exclude(s3_key="")
+                    .values_list("s3_key", flat=True)
+                )
+                for picture_key, thumbnail_key in EmployeeProfile.objects.filter(
+                    user=user
+                ).values_list("profile_picture_key", "profile_picture_thumbnail_key"):
+                    if picture_key:
+                        keys_to_delete.append(picture_key)
+                    if thumbnail_key:
+                        keys_to_delete.append(thumbnail_key)
                 user.deleted_at = now
                 user.save(update_fields=["deleted_at"])
                 # Null inbound created_by refs before hard delete.
@@ -884,6 +950,13 @@ def execute_due_deletions(now=None) -> int:
                 },
             )
             deleted_count += 1
+            try:
+                _delete_private_objects_for_user(user_id, keys_to_delete)
+            except Exception:
+                logger.warning(
+                    "execute_due_deletions: private storage cleanup failed for user_id=%s",
+                    user_id,
+                )
         except Exception:
             logger.exception("Scheduled account deletion failed for user_id=%s", user_id)
             continue

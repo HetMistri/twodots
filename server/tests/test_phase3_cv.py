@@ -109,8 +109,8 @@ def platform_setting(db):
         pk=1,
         defaults={
             "allowed_cv_types": ["pdf", "docx"],
-            "cv_max_size_bytes": 5 * 1024 * 1024,
-            "ticket_attachment_max_size_bytes": 5 * 1024 * 1024,
+            "cv_max_size_bytes": 10 * 1024 * 1024,
+            "ticket_attachment_max_size_bytes": 10 * 1024 * 1024,
             "support_email": "support@twodots.test",
             "ticket_attachments_enabled": True,
             "ticket_sla_note": "",
@@ -225,7 +225,9 @@ def test_upload_intent_rejects_oversized(employee_client, employee):
         {
             "filename": "cv.pdf",
             "content_type": "application/pdf",
-            "size_bytes": 10 * 1024 * 1024,
+            # 10 MB is the approved OQ-014 CV limit, so the oversized case
+            # must be strictly above it (10 MB + 1 byte).
+            "size_bytes": 10 * 1024 * 1024 + 1,
         },
         format="json",
     )
@@ -566,22 +568,73 @@ def test_version_monotonic(employee_client, employee):
 @pytest.mark.django_db
 def test_is_current_swap_only_one_current(employee_client, employee):
     profile = employee.employee_profile
-    # Only one CV per employee may be is_current=True (partial unique constraint).
-    _create_cv(profile, version=1, is_current=True, original_filename="cv1.pdf")
-    cv2 = _create_cv(profile, version=2, is_current=False, original_filename="cv2.pdf")
+    # Per-kind uniqueness: one current UPLOADED and one current GENERATED may
+    # coexist, but only one current CV per kind.
+    _create_cv(
+        profile,
+        version=1,
+        is_current=True,
+        original_filename="cv1.pdf",
+        kind=EmployeeCV.Kind.UPLOADED,
+    )
+    cv2 = _create_cv(
+        profile,
+        version=2,
+        is_current=False,
+        original_filename="cv2.pdf",
+        kind=EmployeeCV.Kind.UPLOADED,
+    )
 
     # Simulate the confirm-upload swap: unset previous current, set new current.
-    profile.cvs.filter(is_current=True).update(is_current=False)
+    profile.cvs.filter(kind=EmployeeCV.Kind.UPLOADED, is_current=True).update(
+        is_current=False
+    )
     cv2.is_current = True
     cv2.validated_at = timezone.now()
     cv2.save()
 
     list_resp = employee_client.get(CV_LIST)
     assert list_resp.status_code == 200
+    current_uploaded = [
+        cv
+        for cv in list_resp.data
+        if cv["is_current"] and cv["kind"] == EmployeeCV.Kind.UPLOADED
+    ]
+    assert len(current_uploaded) == 1
+    assert current_uploaded[0]["version"] == 2
+    assert current_uploaded[0]["id"] == cv2.id
+
+
+@pytest.mark.django_db
+def test_is_current_one_current_per_kind_can_coexist(employee_client, employee):
+    profile = employee.employee_profile
+    # A current UPLOADED CV and a current READY GENERATED CV can be current at
+    # the same time (partial unique constraint is per (employee, kind)).
+    uploaded = _create_cv(
+        profile,
+        version=1,
+        is_current=True,
+        original_filename="uploaded.pdf",
+        kind=EmployeeCV.Kind.UPLOADED,
+        extraction_status=EmployeeCV.ExtractionStatus.CONFIRMED,
+    )
+    generated = _create_cv(
+        profile,
+        version=2,
+        is_current=True,
+        original_filename="generated.pdf",
+        kind=EmployeeCV.Kind.GENERATED,
+        generation_status=EmployeeCV.GenerationStatus.READY,
+        validated_at=timezone.now(),
+    )
+
+    list_resp = employee_client.get(CV_LIST)
+    assert list_resp.status_code == 200
     current = [cv for cv in list_resp.data if cv["is_current"]]
-    assert len(current) == 1
-    assert current[0]["version"] == 2
-    assert current[0]["id"] == cv2.id
+    assert len(current) == 2
+    kinds = {cv["kind"] for cv in current}
+    assert kinds == {EmployeeCV.Kind.UPLOADED, EmployeeCV.Kind.GENERATED}
+    assert {cv["version"] for cv in current} == {uploaded.version, generated.version}
 
 
 # ================= Privacy / cross-employee =================
@@ -621,6 +674,8 @@ def test_cv_preview_excludes_protected_fields(employee, employee_client):
     resp = employee_client.get(CV_LIST)
     assert resp.status_code == 200, resp.data
     row = resp.data[0]
+    # EmployeeCVSerializer exposes only these read-only fields; s3_key,
+    # extracted_fields and sha256 are never exposed.
     assert set(row) <= {
         "id",
         "version",
@@ -630,6 +685,14 @@ def test_cv_preview_excludes_protected_fields(employee, employee_client):
         "is_current",
         "extraction_status",
         "uploaded_at",
+        "kind",
+        "generation_status",
+        "template_name",
+        "template_version",
+        "generated_at",
+        "profile_version",
+        "source_deleted_at",
+        "error_code",
     }
     assert "s3_key" not in row
     assert "extracted_fields" not in row

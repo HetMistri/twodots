@@ -50,7 +50,7 @@ def test_platform_settings_get_returns_non_secret_fields(
         "updated_at",
     }
     assert set(resp.data) == expected
-    assert resp.data["cv_max_size_bytes"] == 5 * 1024 * 1024
+    assert resp.data["cv_max_size_bytes"] == 10 * 1024 * 1024
     assert resp.data["allowed_cv_types"] == ["pdf", "docx"]
     # No secrets or sensitive values in the public read shape.
     assert "razorpay" not in resp.content.decode().lower()
@@ -80,7 +80,7 @@ def test_platform_settings_patch_requires_manage_platform_settings(
     ):
         assert _patch_settings(client, payload).status_code == 403
     platform_setting.refresh_from_db()
-    assert platform_setting.cv_max_size_bytes == 5 * 1024 * 1024
+    assert platform_setting.cv_max_size_bytes == 10 * 1024 * 1024
     assert SettingRevision.objects.count() == 0
 
 
@@ -161,8 +161,49 @@ def test_platform_settings_patch_validation_rejects_invalid_payloads(
     # A rejected PATCH must not append a revision or mutate the singleton.
     assert SettingRevision.objects.count() == 0
     platform_setting.refresh_from_db()
-    assert platform_setting.cv_max_size_bytes == 5 * 1024 * 1024
+    assert platform_setting.cv_max_size_bytes == 10 * 1024 * 1024
     assert platform_setting.ticket_sla_note == ""
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    "value",
+    [10 * 1024 * 1024, 20 * 1024 * 1024],
+)
+def test_platform_settings_patch_accepts_ticket_attachment_boundaries(
+    settings_manager_client, platform_setting, value
+):
+    """OQ-014: the ticket attachment limit defaults to 10 MB and accepts up to 20 MB."""
+    resp = _patch_settings(
+        settings_manager_client, {"ticket_attachment_max_size_bytes": value}
+    )
+    assert resp.status_code == 200, resp.content
+    assert resp.data["settings"]["ticket_attachment_max_size_bytes"] == value
+    platform_setting.refresh_from_db()
+    assert platform_setting.ticket_attachment_max_size_bytes == value
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    "value",
+    [0, 1024 * 1024 - 1, 20 * 1024 * 1024 + 1],
+)
+def test_platform_settings_patch_rejects_invalid_ticket_attachment_limits(
+    settings_manager_client, platform_setting, value
+):
+    """Ticket limits below 1 MB or above the 20 MB max are rejected.
+
+    Note: 10 MB + 1 is a valid *configured limit* (the setting range is
+    1-20 MB), so it is covered by the attachment boundary test below, which
+    posts an oversized attachment against the default 10 MB limit.
+    """
+    resp = _patch_settings(
+        settings_manager_client, {"ticket_attachment_max_size_bytes": value}
+    )
+    assert resp.status_code == 400, (value, resp.content)
+    platform_setting.refresh_from_db()
+    assert platform_setting.ticket_attachment_max_size_bytes == 10 * 1024 * 1024
+    assert SettingRevision.objects.count() == 0
 
 
 @pytest.mark.django_db
@@ -297,6 +338,6 @@ def test_platform_settings_patch_rolls_back_when_audit_persistence_fails(
 
     # Neither the singleton update nor the revision survived the rollback.
     platform_setting.refresh_from_db()
-    assert platform_setting.cv_max_size_bytes == 5 * 1024 * 1024
+    assert platform_setting.cv_max_size_bytes == 10 * 1024 * 1024
     assert SettingRevision.objects.count() == 0
     assert not AuditLog.objects.filter(action_code="platform_settings.updated").exists()

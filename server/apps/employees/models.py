@@ -81,6 +81,13 @@ class EmployeeProfile(TimeStampedModel):
         on_delete=models.SET_NULL,
         related_name="confirmed_employee_profiles",
     )
+    profile_picture_key = models.CharField(max_length=500, blank=True, default="")
+    profile_picture_thumbnail_key = models.CharField(max_length=500, blank=True, default="")
+    profile_picture_mime_type = models.CharField(max_length=100, blank=True, default="")
+    profile_picture_size_bytes = models.PositiveBigIntegerField(null=True, blank=True)
+    profile_picture_sha256 = models.CharField(max_length=64, blank=True, default="")
+    profile_picture_updated_at = models.DateTimeField(null=True, blank=True)
+    profile_version = models.PositiveIntegerField(default=0)
 
     class Meta:
         db_table = "employees_employee_profile"
@@ -124,19 +131,14 @@ class EmployeeProfile(TimeStampedModel):
         ]
         constraints = [
             models.CheckConstraint(
-                condition=(
-                    Q(expected_salary_paise__isnull=True)
-                    | Q(expected_salary_paise__gt=0)
-                ),
+                condition=(Q(expected_salary_paise__isnull=True) | Q(expected_salary_paise__gt=0)),
                 name="employees_employeeprofile_salary_valid",
             ),
         ]
 
     def clean(self):
         if self.user_id and self.user.role != self.user.Role.EMPLOYEE:
-            raise ValidationError(
-                "EmployeeProfile can only be attached to an employee user."
-            )
+            raise ValidationError("EmployeeProfile can only be attached to an employee user.")
 
     def __str__(self):
         return f"Employee: {self.user.full_name} ({self.user.email})"
@@ -219,7 +221,19 @@ class Education(TimeStampedModel):
 
 
 class EmployeeCV(TimeStampedModel):
+    class Kind(models.TextChoices):
+        UPLOADED = "uploaded", "Uploaded"
+        GENERATED = "generated", "Generated"
+
+    class GenerationStatus(models.TextChoices):
+        NOT_APPLICABLE = "not_applicable", "Not applicable"
+        QUEUED = "queued", "Queued"
+        GENERATING = "generating", "Generating"
+        READY = "ready", "Ready"
+        FAILED = "failed", "Failed"
+
     class ExtractionStatus(models.TextChoices):
+        NOT_APPLICABLE = "not_applicable", "Not applicable"
         QUEUED = "queued", "Queued"
         PROCESSING = "processing", "Processing"
         EXTRACTED = "extracted", "Extracted"
@@ -263,14 +277,36 @@ class EmployeeCV(TimeStampedModel):
     uploaded_at = models.DateTimeField(auto_now_add=True)
     validated_at = models.DateTimeField(null=True, blank=True)
     error_code = models.CharField(max_length=50, blank=True)
+    kind = models.CharField(
+        max_length=20,
+        choices=Kind.choices,
+        default=Kind.UPLOADED,
+    )
+    generation_status = models.CharField(
+        max_length=20,
+        choices=GenerationStatus.choices,
+        default=GenerationStatus.NOT_APPLICABLE,
+    )
+    template_name = models.CharField(max_length=100, blank=True, default="")
+    template_version = models.CharField(max_length=50, blank=True, default="")
+    generated_at = models.DateTimeField(null=True, blank=True)
+    source_cv = models.ForeignKey(
+        "self",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="generated_versions",
+    )
+    source_deleted_at = models.DateTimeField(null=True, blank=True)
+    profile_version = models.PositiveIntegerField(null=True, blank=True)
 
     class Meta:
         db_table = "employees_employeecv"
         constraints = [
             models.UniqueConstraint(
-                fields=["employee"],
+                fields=["employee", "kind"],
                 condition=Q(is_current=True),
-                name="employees_employeecv_one_current_uniq",
+                name="employees_employeecv_one_current_per_kind_uniq",
             ),
             models.UniqueConstraint(
                 fields=["employee", "version"],
@@ -283,6 +319,7 @@ class EmployeeCV(TimeStampedModel):
             models.CheckConstraint(
                 condition=Q(
                     extraction_status__in=[
+                        "not_applicable",
                         "queued",
                         "processing",
                         "extracted",
@@ -292,59 +329,23 @@ class EmployeeCV(TimeStampedModel):
                 ),
                 name="employees_employeecv_extraction_status_valid",
             ),
+            models.CheckConstraint(
+                condition=Q(kind__in=["uploaded", "generated"]),
+                name="employees_employeecv_kind_valid",
+            ),
+            models.CheckConstraint(
+                condition=Q(
+                    generation_status__in=[
+                        "not_applicable",
+                        "queued",
+                        "generating",
+                        "ready",
+                        "failed",
+                    ]
+                ),
+                name="employees_employeecv_generation_status_valid",
+            ),
         ]
 
     def __str__(self):
         return f"CV v{self.version} for {self.employee_id}"
-
-
-class Order(TimeStampedModel):
-    """A Razorpay-backed order for an employer's candidate-profile cart.
-
-    One cart (employer + cart contents) maps to exactly one order, enforced
-    by the composite unique constraint on (employer, idempotency_key).
-    Monetary values are integer paise (INR only).
-    """
-
-    class Status(models.TextChoices):
-        PENDING_PAYMENT = "pending_payment", "Pending Payment"
-        PAID = "paid", "Paid"
-        FAILED = "failed", "Failed"
-        CANCELLED = "cancelled", "Cancelled"
-        REFUNDED = "refunded", "Refunded"
-
-    employer = models.ForeignKey(
-        settings.AUTH_USER_MODEL,
-        on_delete=models.PROTECT,
-        related_name="orders",
-        limit_choices_to={"role": "employer"},
-    )
-    idempotency_key = models.CharField(max_length=255)
-    cart_contents_hash = models.CharField(max_length=64)
-    total_paise = models.PositiveBigIntegerField()
-    currency = models.CharField(max_length=3, default="INR")
-    status = models.CharField(
-        max_length=20,
-        choices=Status.choices,
-        default=Status.PENDING_PAYMENT,
-    )
-    razorpay_order_id = models.CharField(max_length=100, blank=True, null=True)
-    razorpay_payment_id = models.CharField(max_length=100, blank=True, null=True)
-
-    class Meta:
-        db_table = "employees_order"
-        indexes = [
-            models.Index(
-                fields=["employer", "-created_at"],
-                name="employees_order_employer_idx",
-            ),
-        ]
-        constraints = [
-            models.UniqueConstraint(
-                fields=["employer", "idempotency_key"],
-                name="uniq_employer_idempotency_key",
-            ),
-        ]
-
-    def __str__(self):
-        return f"Order {self.id} ({self.status}) for employer {self.employer_id}"

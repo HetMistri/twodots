@@ -41,7 +41,12 @@ from apps.pricing.serializers import (
     ProfilePriceSerializer,
     ProfilePriceUpdateSerializer,
 )
-from apps.pricing.services import create_price_version, resolve_price, retire_price
+from apps.pricing.services import (
+    create_price_version,
+    resolve_price,
+    resolve_price_for_employee,
+    retire_price,
+)
 
 
 def _get_object_or_404(model, pk):
@@ -209,6 +214,26 @@ class PriceResolveView(TwodotsAPIView):
             subcategory_id=subcategory.id if subcategory is not None else None,
             at=at,
         )
+        return Response(
+            ProfilePriceResolveSerializer(price).data, status=status.HTTP_200_OK
+        )
+
+
+class EmployeePriceResolveView(TwodotsAPIView):
+    """Employee-scoped price resolution (Phase 2).
+
+    GET /api/v1/pricing/resolve/{employee_id}/
+
+    Resolves the active price for an employee's confirmed active
+    category/subcategory (subcategory precedence, category fallback).
+    Requires authentication: unauthenticated callers receive 401.
+    The response contains no PII (price, scope labels and money only).
+    """
+
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request, employee_id):
+        price = resolve_price_for_employee(employee_id=employee_id)
         return Response(
             ProfilePriceResolveSerializer(price).data, status=status.HTTP_200_OK
         )

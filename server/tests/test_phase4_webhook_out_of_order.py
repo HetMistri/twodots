@@ -17,8 +17,7 @@ from rest_framework import status
 from rest_framework.test import APIClient
 
 from apps.discovery.models import PurchaseEntitlement
-from apps.employees.models import Order
-from apps.payments.models import Payment, WebhookEvent
+from apps.payments.models import Order, Payment, WebhookEvent
 from tests.test_phase4_payments import (
     _add_order_item,
     _discoverable_employee,

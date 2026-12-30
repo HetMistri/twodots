@@ -199,10 +199,32 @@ def test_prod_settings_reject_console_email():
 
 
 def test_prod_settings_allow_console_email_when_flagged():
-    # Local Compose stacks opt in explicitly.
-    proc = _run_prod_setup({"EMAIL_URL": "console://", "ALLOW_CONSOLE_EMAIL": "true"})
+    # Local Compose stacks opt in explicitly. Prod also requires the Vercel/
+    # CORS origin configuration, so simulate a configured deployment here.
+    proc = _run_prod_setup(
+        {
+            "EMAIL_URL": "console://",
+            "ALLOW_CONSOLE_EMAIL": "true",
+            "CORS_ALLOWED_ORIGINS": "https://app.example.vercel.app",
+        }
+    )
     assert proc.returncode == 0
     assert "SETUP OK" in proc.stdout
+
+
+def test_prod_settings_require_cors_origins():
+    # Intended fail-fast: prod must know the Vercel frontend origin, otherwise
+    # cross-origin/CSRF configuration is incomplete. This must not be relaxed.
+    proc = _run_prod_setup(
+        {
+            "EMAIL_URL": "smtp://user:pass@example.com:587",
+            "ALLOW_CONSOLE_EMAIL": None,
+            "CORS_ALLOWED_ORIGINS": None,
+            "VERCEL_ORIGIN": None,
+        }
+    )
+    assert proc.returncode != 0
+    assert "CORS_ALLOWED_ORIGINS or VERCEL_ORIGIN must be set in production" in proc.stderr
 
 
 @pytest.mark.django_db

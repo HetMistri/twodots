@@ -15,8 +15,8 @@ from apps.admin_dashboard.permissions import IsStaffAdmin
 from apps.admin_dashboard.serializers import AdminSummarySerializer
 from apps.core.views import TwodotsAPIView
 from apps.discovery.models import PurchaseEntitlement
-from apps.employees.models import EmployeeProfile, Order
-from apps.payments.models import Payment, RefundRecord
+from apps.employees.models import EmployeeProfile
+from apps.payments.models import Order, Payment, RefundRecord
 
 
 def _status_counts(qs, field):

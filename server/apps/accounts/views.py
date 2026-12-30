@@ -399,7 +399,10 @@ class PasswordResetRequestView(TwodotsAPIView):
             action="password_reset.otp_sent",
             target_type="user",
             target_id=user.id if user else None,
-            metadata={"email": email, "purpose": "password_reset"},
+            metadata={
+                "email_hash": hashlib.sha256(email.encode()).hexdigest(),
+                "purpose": "password_reset",
+            },
         )
         return Response(
             {
@@ -893,11 +896,12 @@ class UserDetailView(TwodotsAPIView):
                 codename__in=PERMISSION_CATALOGUE.keys()
             ).order_by("codename")
         ]
+        can_view_pii = request.user.has_perm("accounts.view_user_pii")
+
         data = {
             "id": u.id,
             "email": u.email,
             "full_name": u.full_name,
-            "phone": u.phone,
             "role": u.role,
             "is_active": u.is_active,
             "date_joined": u.date_joined,
@@ -910,37 +914,39 @@ class UserDetailView(TwodotsAPIView):
             ),
             "available_permissions": available_permissions,
         }
+        if can_view_pii:
+            data["phone"] = u.phone
         if u.role == User.Role.EMPLOYEE:
             try:
                 p = u.employee_profile
-                data.update(
-                    {
-                        "headline": p.headline,
-                        "summary": p.summary,
-                        "city": p.city,
-                        "country": p.country,
-                        "experience_months": p.experience_months,
-                        "expected_salary_paise": p.expected_salary_paise,
-                        "job_status": p.job_status,
-                    }
-                )
+                employee_data = {
+                    "headline": p.headline,
+                    "summary": p.summary,
+                    "experience_months": p.experience_months,
+                    "expected_salary_paise": p.expected_salary_paise,
+                    "job_status": p.job_status,
+                }
+                if can_view_pii:
+                    employee_data["city"] = p.city
+                    employee_data["country"] = p.country
+                data.update(employee_data)
             except EmployeeProfile.DoesNotExist:
                 pass
         elif u.role == User.Role.EMPLOYER:
             try:
                 p = u.employer_profile
-                data.update(
-                    {
-                        "company_name": p.company_name,
-                        "contact_person": p.contact_person,
-                        "contact_email": p.email,
-                        "phone_profile": p.phone,
-                        "address": p.address,
-                        "website": p.website,
-                        "industry": p.industry,
-                        "description": p.description,
-                    }
-                )
+                employer_data = {
+                    "company_name": p.company_name,
+                    "website": p.website,
+                    "industry": p.industry,
+                    "description": p.description,
+                }
+                if can_view_pii:
+                    employer_data["contact_person"] = p.contact_person
+                    employer_data["contact_email"] = p.email
+                    employer_data["phone_profile"] = p.phone
+                    employer_data["address"] = p.address
+                data.update(employer_data)
             except EmployerProfile.DoesNotExist:
                 pass
         return Response(UserDetailSerializer(data).data)

@@ -14,22 +14,31 @@ from apps.pricing.services import PriceUnavailable, resolve_price
 class EmployeePreviewSerializer(serializers.Serializer):
     """Privacy-safe preview of an employee profile for employer discovery.
 
-    Includes only fields safe to show before a purchase: id, name, headline,
-    location, experience, category/subcategory names, resolved price and
-    visibility. Explicitly excludes phone, email, contact info, CV, full
-    experience/education and salary.
+    Whitelist (OQ-004/OQ-016 interim): anonymous label + headline + top skills
+    + total experience + city + category + backend-resolved price.
+    Explicitly excludes candidate name, contact info, CV, salary, full
+    employment/education history.
     """
 
     id = serializers.IntegerField(read_only=True)
-    full_name = serializers.CharField(read_only=True, source="user.full_name")
+    anonymous_label = serializers.SerializerMethodField(read_only=True)
     headline = serializers.CharField(read_only=True)
     city = serializers.CharField(read_only=True)
-    country = serializers.CharField(read_only=True)
     experience_months = serializers.IntegerField(read_only=True, allow_null=True)
     category = serializers.CharField(read_only=True, source="category.name")
-    subcategory = serializers.CharField(read_only=True, source="subcategory.name")
+    skills = serializers.SerializerMethodField(read_only=True)
     price_paise = serializers.SerializerMethodField()
-    visibility = serializers.CharField(read_only=True)
+
+    def get_anonymous_label(self, obj):
+        """Anonymous candidate label instead of the real name (OQ-016 interim)."""
+        return f"Candidate {obj.id}"
+
+    def get_skills(self, obj):
+        """Top skill names for the preview whitelist.
+
+        Relies on the caller prefetching ``skills`` to avoid per-row queries.
+        """
+        return [skill.name for skill in obj.skills.all()]
 
     def get_price_paise(self, obj):
         """Resolve the current price for the employee's confirmed category.
@@ -59,6 +68,7 @@ class CartItemSerializer(serializers.ModelSerializer):
             "id",
             "employee",
             "profile_price_id",
+            "price_version",
             "unit_price_paise",
             "currency",
             "added_at",

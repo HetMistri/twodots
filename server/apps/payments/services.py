@@ -31,8 +31,7 @@ from apps.core.exceptions import (
     ValidationError,
 )
 from apps.discovery.services import create_entitlement
-from apps.employees.models import Order
-from apps.payments.models import OrderItem, Payment, RefundRecord, WebhookEvent
+from apps.payments.models import Order, OrderItem, Payment, RefundRecord, WebhookEvent
 
 logger = logging.getLogger("twodots.payments.services")
 

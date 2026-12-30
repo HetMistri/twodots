@@ -6,7 +6,11 @@ are not used, matching the convention in ``apps.accounts.urls``.
 
 from django.urls import path
 
-from apps.pricing.views import PriceResolveView, ProfilePriceViewSet
+from apps.pricing.views import (
+    EmployeePriceResolveView,
+    PriceResolveView,
+    ProfilePriceViewSet,
+)
 
 urlpatterns = [
     path(
@@ -26,4 +30,9 @@ urlpatterns = [
         name="profile-price-detail",
     ),
     path("resolve", PriceResolveView.as_view(), name="price-resolve"),
+    path(
+        "resolve/<int:employee_id>",
+        EmployeePriceResolveView.as_view(),
+        name="employee-price-resolve",
+    ),
 ]

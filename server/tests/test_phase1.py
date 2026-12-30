@@ -1,3 +1,5 @@
+import hashlib
+
 import pytest
 from django.contrib.auth import get_user_model
 from rest_framework.test import APIClient
@@ -556,7 +558,7 @@ def test_email_otp_enumeration_safe(api):
     assert resp2.status_code == 400
     assert resp2.data == resp.data
 
-    # Failed OTP verification is audited (email_otp.failed), email + purpose only.
+    # Failed OTP verification is audited (email_otp.failed), sha256 email_hash + purpose only.
     assert AuditLog.objects.filter(action_code="email_otp.failed").exists()
 
 
@@ -581,8 +583,13 @@ def test_failed_otp_is_audited_without_raw_otp(api):
     )
     assert resp.status_code == 400
     audit = AuditLog.objects.filter(action_code="email_otp.failed").latest("created_at")
-    assert audit.metadata.get("email") == "audit-otp@test.com"
+    assert audit.metadata["email_hash"] == hashlib.sha256(
+        b"audit-otp@test.com"
+    ).hexdigest()
     assert audit.metadata.get("purpose") == "registration"
+    # The raw email address and its plaintext "email" key must not be stored.
+    assert "email" not in audit.metadata
+    assert "audit-otp@test.com" not in str(audit.metadata)
     # No raw OTP and no full email address leak in the audit metadata.
     assert "otp" not in audit.metadata
     assert "000000" not in str(audit.metadata)

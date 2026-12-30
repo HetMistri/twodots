@@ -4,11 +4,11 @@ from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 from django.db.models import Q
 
-# Interim OQ-014 defaults: 5 MB CV and ticket-attachment limits, configurable
+# OQ-014 defaults: 10 MB CV and 10 MB ticket-attachment limits, configurable
 # within 1 MB - 20 MB. Allowed CV types restricted to pdf/docx.
 ONE_MB = 1_048_576
 TWENTY_MB = 20_971_520
-FIVE_MB = 5 * ONE_MB
+TEN_MB = 10 * ONE_MB
 
 
 def _default_allowed_cv_types():
@@ -36,12 +36,12 @@ class PlatformSetting(TimeStampedModel):
     """
 
     cv_max_size_bytes = models.PositiveBigIntegerField(
-        default=FIVE_MB,
+        default=TEN_MB,
         validators=[MinValueValidator(ONE_MB), MaxValueValidator(TWENTY_MB)],
         help_text="Maximum CV upload size in bytes (1-20 MB).",
     )
     ticket_attachment_max_size_bytes = models.PositiveBigIntegerField(
-        default=FIVE_MB,
+        default=TEN_MB,
         validators=[MinValueValidator(ONE_MB), MaxValueValidator(TWENTY_MB)],
         help_text="Maximum ticket attachment size in bytes (1-20 MB).",
     )

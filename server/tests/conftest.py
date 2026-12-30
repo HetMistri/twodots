@@ -243,8 +243,8 @@ def platform_setting(db):
         pk=1,
         defaults={
             "allowed_cv_types": ["pdf", "docx"],
-            "cv_max_size_bytes": 5 * 1024 * 1024,
-            "ticket_attachment_max_size_bytes": 5 * 1024 * 1024,
+            "cv_max_size_bytes": 10 * 1024 * 1024,
+            "ticket_attachment_max_size_bytes": 10 * 1024 * 1024,
             "support_email": "support@twodots.test",
             "ticket_attachments_enabled": True,
             "ticket_sla_note": "",

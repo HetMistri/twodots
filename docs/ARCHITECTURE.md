@@ -343,7 +343,7 @@ The EC2 instance is the only public backend application entry point. PostgreSQL 
 - Review dependency licenses.
 - Avoid duplicate libraries.
 - Do not install infrastructure dependencies without a concrete requirement.
-- Keep ML dependencies isolated in `requirements-ml.txt` where practical.
+- Keep ML dependencies in the production requirements file (`requirements.txt`) so deployment images include them.
 - Do not load the ML model inside every web worker.
 - Model loading and inference must be handled by a controlled worker lifecycle.
 - Monitor model memory consumption against EC2 instance capacity.
@@ -372,9 +372,8 @@ twodots/
 ├── server/
 │   ├── Dockerfile
 │   ├── .dockerignore
-│   ├── requirements.txt
+│   ├── requirements.txt              # Includes ML runtime deps
 │   ├── requirements-dev.txt
-│   ├── requirements-ml.txt
 │   ├── manage.py
 │   ├── ruff.toml
 │   ├── pytest.ini
@@ -1259,8 +1258,8 @@ Rules:
 - Concurrent callback and webhook processing must result in one fulfillment.
 - Provider event IDs and payment IDs are unique.
 - Amount, currency, and provider order association must match the internal order.
-- The final capture/confirmation rule remains gated by OQ-026.
-- No implementation may guess capture semantics.
+- Capture/confirmation follows the approved Razorpay capture model: `payment.captured` for auto-capture and `payment.authorized` for manual capture; either verified event establishes the successful paid state and drives fulfillment. `failed` is terminal; late-authorized payments require manual re-verification via the Razorpay dashboard and are not auto-fulfilled.
+- Capture semantics are fixed by this architecture; no implementation may guess them.
 
 ### 8.6 Protected profile and CV download
 
@@ -2127,7 +2126,7 @@ Proposed targets (OQ-006):
 | Candidate search p95 | Less than 300 ms for 20-row page |
 | Other JSON endpoints p95 | Less than 200 ms |
 | Candidate pool | 50,000 discoverable profiles |
-| CV upload limit | 5 MB default, configurable |
+| CV upload limit | 10 MB default, configurable 1–20 MB |
 | List page size | 20 default, 50 maximum |
 | Backup | Nightly DB + files |
 | RPO | 24 hours |

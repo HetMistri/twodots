@@ -25,10 +25,15 @@ _ORPHAN_GRACE_SECONDS = int(
 )
 
 # Storage prefixes that may hold upload-intent objects. Configurable per
-# deployment; defaults cover the CV upload prefix used by the employee flow
-# and the quarantine prefix referenced in the architecture.
+# deployment; defaults cover the CV upload prefix used by the employee flow,
+# the quarantine prefix referenced in the architecture, and private employee
+# profile-picture uploads.
 _UPLOAD_PREFIXES = tuple(
-    getattr(settings, "UPLOAD_CLEANUP_PREFIXES", ("cv/", "quarantine/"))
+    getattr(
+        settings,
+        "UPLOAD_CLEANUP_PREFIXES",
+        ("cv/", "quarantine/", "profile-pictures/"),
+    )
 )
 
 
@@ -42,9 +47,10 @@ def _list_objects(client, bucket, prefix):
 
 def _protected_object_keys():
     """Keys that must never be treated as orphans: every UploadIntent
-    ``object_key``/``validated_key`` plus every validated CV stored through
-    ``EmployeeCV.s3_key``. Keeping keys of non-expired intents protected
-    guarantees we never delete objects whose intent is not expired."""
+    ``object_key``/``validated_key``, every validated CV stored through
+    ``EmployeeCV.s3_key``, and every active employee profile picture and
+    thumbnail key. Keeping keys of non-expired intents protected guarantees we
+    never delete objects whose intent is not expired."""
     protected = set()
     from apps.core.models import UploadIntent
 
@@ -65,6 +71,18 @@ def _protected_object_keys():
         logger.debug(
             "cleanup_expired_uploads: could not load EmployeeCV protected keys"
         )
+    try:
+        from apps.employees.models import EmployeeProfile
+
+        for picture_key, thumbnail_key in EmployeeProfile.objects.all().values_list(
+            "profile_picture_key", "profile_picture_thumbnail_key"
+        ):
+            if picture_key:
+                protected.add(picture_key)
+            if thumbnail_key:
+                protected.add(thumbnail_key)
+    except Exception:  # employees app is always installed; be defensive anyway
+        logger.debug("cleanup_expired_uploads: could not load EmployeeProfile protected keys")
     return protected
 
 
@@ -125,10 +143,12 @@ def cleanup_expired_uploads(self):
       Rows are marked ``EXPIRED`` before they are deleted.
     * Deletes each deleted intent's ``object_key`` and ``validated_key`` from
       object storage.
-    * Sweeps the configured upload prefixes for objects that match no
-      ``UploadIntent.object_key/validated_key`` and no ``EmployeeCV.s3_key``,
-      deleting only objects older than the orphan grace age so in-flight
-      uploads are never removed mid-transfer.
+    * Sweeps the configured upload prefixes (default ``cv/``, ``quarantine/``,
+      and ``profile-pictures/``) for objects that match no
+      ``UploadIntent.object_key/validated_key``, no ``EmployeeCV.s3_key``, and
+      no ``EmployeeProfile.profile_picture_key``/
+      ``profile_picture_thumbnail_key``, deleting only objects older than the
+      orphan grace age so in-flight uploads are never removed mid-transfer.
     * Is idempotent and safe to run concurrently: row locks serialize
       concurrent runs on databases that support ``SELECT ... FOR UPDATE``
       (SQLite ignores the clause), and object deletion is idempotent.

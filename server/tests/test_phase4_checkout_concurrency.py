@@ -10,11 +10,9 @@ Covers F22d:
 
 The real Razorpay API is not called; ``_create_razorpay_order`` is monkeypatched.
 
-BLOCKER: checkout raises HTTP 500 in the current working tree because
-apps/employees/views.py:864 references Order.Status.CREATED, which was removed
-from the Order model (the working-tree model change replaced CREATED with
-PENDING_PAYMENT but did not update views.py). Until that reference is
-resolved, checkout idempotency cannot be exercised through the API.
+The Order.Status.CREATED reference that previously caused checkout to 500 has
+been replaced with Order.Status.PENDING_PAYMENT in apps/employees/views.py,
+so checkout idempotency can now be exercised through the API.
 """
 
 import threading
@@ -22,7 +20,7 @@ import threading
 import pytest
 from rest_framework import status
 
-from apps.employees.models import Order
+from apps.payments.models import Order
 from tests.test_phase4_payments import (
     CHECKOUT,
     MOCK_RAZORPAY_ORDER,
@@ -43,9 +41,9 @@ def _checkout(client, key, results, index):
 def test_concurrent_checkout_same_idempotency_key_returns_one_order(monkeypatch):
     """Two concurrent checkouts with the same key → one order, same id.
 
-    Blocked in the current tree: checkout 500s due to Order.Status.CREATED
-    (views.py:864). The test is written to validate idempotency once checkout
-    is fixed.
+    Order.Status.CREATED was replaced with Order.Status.PENDING_PAYMENT in
+    apps/employees/views.py, so checkout no longer 500s on the idempotency
+    path and the test now validates idempotency.
     """
     monkeypatch.setattr(
         "apps.employees.views._create_razorpay_order",

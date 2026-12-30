@@ -8,7 +8,7 @@ class OrderItem(TimeStampedModel):
     """A snapshot line item within an employer's Razorpay order."""
 
     order = models.ForeignKey(
-        "employees.Order",
+        "payments.Order",
         on_delete=models.PROTECT,
         related_name="items",
     )
@@ -45,7 +45,7 @@ class Payment(TimeStampedModel):
         FAILED = "failed", "Failed"
 
     order = models.OneToOneField(
-        "employees.Order",
+        "payments.Order",
         on_delete=models.PROTECT,
         related_name="payment",
     )
@@ -102,10 +102,10 @@ class RefundRecord(TimeStampedModel):
         related_name="refund_records",
     )
     order = models.ForeignKey(
-        "employees.Order",
+        "payments.Order",
         null=True,
         blank=True,
-        on_delete=models.SET_NULL,
+        on_delete=models.PROTECT,
         related_name="refund_records_order",
     )
     ticket = models.ForeignKey(
@@ -150,3 +150,59 @@ class RefundRecord(TimeStampedModel):
 
     def __str__(self):
         return f"RefundRecord {self.razorpay_refund_id} status={self.status}"
+
+
+class Order(TimeStampedModel):
+    """A Razorpay-backed order for an employer's candidate-profile cart.
+
+    One cart (employer + cart contents) maps to exactly one order, enforced
+    by the composite unique constraint on (employer, idempotency_key).
+    Monetary values are integer paise (INR only).
+
+    Relocated from the employees app to the payments app. The database table
+    remains ``employees_order`` so existing rows and FK references are
+    unaffected; no data migration is required.
+    """
+
+    class Status(models.TextChoices):
+        PENDING_PAYMENT = "pending_payment", "Pending Payment"
+        PAID = "paid", "Paid"
+        FAILED = "failed", "Failed"
+        CANCELLED = "cancelled", "Cancelled"
+        REFUNDED = "refunded", "Refunded"
+
+    employer = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        related_name="orders",
+        limit_choices_to={"role": "employer"},
+    )
+    idempotency_key = models.CharField(max_length=255)
+    cart_contents_hash = models.CharField(max_length=64)
+    total_paise = models.PositiveBigIntegerField()
+    currency = models.CharField(max_length=3, default="INR")
+    status = models.CharField(
+        max_length=20,
+        choices=Status.choices,
+        default=Status.PENDING_PAYMENT,
+    )
+    razorpay_order_id = models.CharField(max_length=100, blank=True, null=True)
+    razorpay_payment_id = models.CharField(max_length=100, blank=True, null=True)
+
+    class Meta:
+        db_table = "employees_order"
+        indexes = [
+            models.Index(
+                fields=["employer", "-created_at"],
+                name="employees_order_employer_idx",
+            ),
+        ]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["employer", "idempotency_key"],
+                name="uniq_employer_idempotency_key",
+            ),
+        ]
+
+    def __str__(self):
+        return f"Order {self.id} ({self.status}) for employer {self.employer_id}"

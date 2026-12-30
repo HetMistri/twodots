@@ -14,7 +14,8 @@ explicit category and/or subcategory id.
 from django.db import models, transaction
 from django.utils import timezone
 
-from apps.core.exceptions import ConflictError
+from apps.core.exceptions import ConflictError, NotFoundError
+from apps.employees.models import EmployeeProfile
 from apps.pricing.models import ProfilePrice
 
 
@@ -138,3 +139,50 @@ def retire_price(*, price):
     price.is_active = False
     price.save(update_fields=["is_active"])
     return price
+
+
+def resolve_price_for_employee(*, employee_id, at=None):
+    """Resolve the active price for an employee's confirmed category/subcategory.
+
+    Employee-confirmed category only is authoritative (BR-CAT-003/006):
+    ML suggestions and unclassified profiles are never priced. Subcategory
+    price overrides category fallback (most specific active price wins).
+
+    Returns the resolved :model:`pricing.ProfilePrice`, or raises
+    :class:`NotFoundError` (404) when the employee profile does not exist, or
+    :class:`PriceUnavailable` (409) when no confirmed active scope or no
+    resolvable price exists.
+    """
+    try:
+        profile = (
+            EmployeeProfile.objects.select_related("category", "subcategory")
+            .get(pk=employee_id)
+        )
+    except EmployeeProfile.DoesNotExist:
+        raise NotFoundError("Employee profile not found")
+
+    # Employee-confirmed category only is authoritative (BR-CAT-003/006).
+    # ML suggestions and unclassified profiles are never priced.
+    if (
+        profile.category_id is None
+        or profile.category_source
+        not in (
+            EmployeeProfile.CategorySource.EMPLOYEE_OVERRIDE,
+            EmployeeProfile.CategorySource.ADMIN_OVERRIDE,
+        )
+    ):
+        raise PriceUnavailable(
+            "No confirmed category is set for this employee; price cannot be resolved."
+        )
+
+    # Active category/subcategory only.
+    if profile.category is not None and not profile.category.is_active:
+        raise PriceUnavailable("Employee's category is not active.")
+    if profile.subcategory is not None and not profile.subcategory.is_active:
+        raise PriceUnavailable("Employee's subcategory is not active.")
+
+    return resolve_price(
+        category_id=profile.category_id,
+        subcategory_id=profile.subcategory_id,
+        at=at,
+    )
