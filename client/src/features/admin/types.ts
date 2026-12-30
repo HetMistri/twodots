@@ -1,0 +1,1 @@
+export interface PlatformSettings { support_email?: string; upload_max_mb?: number; allowed_formats?: string[] }

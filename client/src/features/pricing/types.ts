@@ -1,0 +1,2 @@
+export interface PriceVersion { id: string; category_id?: string; subcategory_id?: string; amount_paise: number; currency?: string; effective_from?: string; retired_at?: string | null; is_active?: boolean }
+export interface ListResponse<T> { items: T[]; count?: number }
