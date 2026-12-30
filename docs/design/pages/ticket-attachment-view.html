@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Attachments — Ticket #T-1055 · Twodots</title>
+<meta name="description" content="Twodots">
+<link rel="stylesheet" href="wireframe.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;500;600;700&family=Poppins:wght@500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* Wireframe states appendix (ticket-attachment-view, page-local) */
+.wf-states{margin-top:28px;border:1.5px dashed var(--line-200);border-radius:var(--r-lg);background:#fff;padding:20px 22px}
+.wf-states>h2{font-size:17px;margin-bottom:4px}
+.wf-state{border:1px solid var(--line-100);border-radius:var(--r-md);padding:14px 16px;margin-top:12px;background:var(--surface-50)}
+.wf-state h3{font-size:14px;margin-bottom:6px}
+.meta-list{display:flex;flex-direction:column;gap:8px}
+.meta-item{display:flex;align-items:center;gap:10px;background:var(--surface-100);border:1px solid var(--line-100);border-radius:var(--r-md);padding:10px 13px}
+.meta-item .ic{margin-top:1px}
+.meta-item .name{font-weight:700;color:var(--ink-900)}
+.meta-item .flex1{flex:1;min-width:0}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="i-home" viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 22v-8h6v8"/></symbol>
+<symbol id="i-life" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="4"/><path d="m4.9 4.9 4.2 4.2m5.8 5.8 4.2 4.2m0-14.2-4.2 4.2m-5.8 5.8-4.2 4.2"/></symbol>
+<symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></symbol>
+<symbol id="i-user-staff" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/><path d="M16 11v3a1 1 0 0 1-1 1h-6a1 1 0 0 1-1-1v-3z"/><circle cx="12" cy="16" r="1"/></symbol>
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></symbol>
+<symbol id="i-dl" viewBox="0 0 24 24"><path d="M12 3v12m0 0 4-4m-4 4-4-4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></symbol>
+<symbol id="i-file" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M9 13h6M9 17h6"/></symbol>
+<symbol id="i-lock" viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+<symbol id="i-alert" viewBox="0 0 24 24"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/><path d="M12 9v4m0 4h.01"/></symbol>
+<symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
+<symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+<symbol id="i-arrow-left" viewBox="0 0 24 24"><path d="M19 12H5M5 12l7 7-7 7"/></symbol>
+<symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></symbol>
+<symbol id="i-receipt" viewBox="0 0 24 24"><path d="M9 11l3 3L22 4M4.1 19.5l1.5 4.3c.2.6.8 1 1.4.7h13.2c.6-.3 1.1-.9 1.1-1.6V7.7c0-.6-.4-1-1-1h-2"/><path d="M17 14h2M12 14h2M17 19h2M12 19h2M9 14h2M9 19h2M7 7h10M15 9h2M10 9h2"/></symbol>
+<symbol id="i-settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.1-1.2l2-1.6-2-3.4-2.4 1a7 7 0 0 0-2-1.2L14 3h-4l-.5 2.6a7 7 0 0 0-2 1.2l-2.4-1-2 3.4 2 1.6A7 7 0 0 0 5 12c0 .4 0 .8.1 1.2l-2 1.6 2 3.4 2.4-1a7 7 0 0 0 2 1.2L10 21h4l.5-2.6a7 7 0 0 0 2-1.2l2.4 1 2-3.4-2-1.6c.1-.4.1-.8.1-1.2Z"/></symbol>
+</defs></svg>
+<div class="wrap"><div class="shell">
+<aside class="side" data-side aria-label="Support navigation">
+  <div class="brand"><span class="logo-mark">2·</span><span><b>Twodots</b><small>Support workspace</small></span></div>
+  <a class="snav" href="employee-dashboard.html"><svg class="ic"><use href="#i-home"/></svg>Dashboard</a>
+  <a class="snav" href="employee-support.html" aria-current="page"><svg class="ic"><use href="#i-life"/></svg>My tickets</a>
+  <div class="grp">Account</div>
+  <a class="snav" href="employee-settings.html"><svg class="ic"><use href="#i-settings"/></svg>Settings</a>
+  <div class="foot">
+    <button class="snav" data-toast="Logged out"><svg class="ic"><use href="#i-x"/></svg>Log out</button>
+  </div>
+</aside>
+<div class="main">
+<div class="top"><button class="iconbtn mobnav" data-menu aria-label="Open navigation"><svg class="ic"><use href="#i-menu"/></svg></button><span class="ttl" data-top-title>Attachments</span>
+  <div class="search"><svg class="ic sm"><use href="#i-search"/></svg><input placeholder="Search tickets…" aria-label="Search tickets"></div>
+  <span class="avatar" style="background:#0077B6">NL</span></div>
+<div class="page"><article class="screen on" data-screen="ticket-attachment-view" data-title="Attachments — Ticket #T-1055">
+  <div class="pagehead"><div><p class="crumb">Support › <b>Ticket #T-1055</b> › Attachments</p><h1>Attachments — Ticket #T-1055</h1><p class="sub">Refund request — wrong profile purchased · Order #ORD-2081 · Attachment metadata only.</p></div><div class="acts"><a class="btn ghost sm" href="ticket-thread-owner.html"><svg class="ic sm"><use href="#i-arrow-left"/></svg>Back to thread</a></div></div>
+
+  <div class="card"><div class="hd"><div><h3>Attachment metadata</h3><p class="sub">Filename, size and type only. Download is disabled until the attachment endpoint exists.</p></div></div>
+  <div class="meta-list">
+    <div class="meta-item"><svg class="ic"><use href="#i-file"/></svg><div class="flex1"><div class="name">receipt-order-2081.pdf</div><div class="cap mut" style="margin-top:2px">PDF · 142 KB · uploaded 2 Dec · 09:14 · by You</div></div><button class="btn sec sm" disabled aria-describedby="dlNote" style="flex:none"><svg class="ic sm"><use href="#i-dl"/></svg>Download — pending endpoint</button></div>
+  </div>
+  <p class="cap mut" id="dlNote" style="margin-top:8px">Metadata-only view: the <code class="pcode">file_key</code>/storage URL is never rendered as a link, and no download action exists until the ticket-attachment download endpoint is resolved (UNRESOLVED).</p>
+  <div class="alert a-info" style="margin-top:14px"><svg class="ic" aria-hidden="true"><use href="#i-eye"/></svg><p class="small"><b>Attachment upload</b> is gated by the same server flag as the ticket thread — when off, upload stays disabled with "Attachments unavailable".</p></div>
+  </div>
+
+  <!-- Wireframe states appendix -->
+  <section class="wf-states" aria-label="Wireframe states"><h2>Wireframe states</h2><p class="small mut">Alternate states for the ticket attachment metadata view. The main screen above shows one attachment with a disabled download (success state). Everything below is part of the same wireframe.</p>
+  <div class="wf-state"><h3>Loading</h3><p class="small mut">Attachment metadata loads while the server attachment flag is checked.</p><div class="skel" style="height:72px;margin-top:10px" aria-hidden="true"></div><p class="cap mut" style="margin-top:8px" role="status">Loading attachments…</p></div>
+  <div class="wf-state"><h3>Empty — no attachments</h3><div class="empty"><div class="eic"><svg class="ic lg" aria-hidden="true"><use href="#i-file"/></svg></div><h3>No attachments</h3><p class="small mut" style="margin:8px 0 16px">No files have been attached to this ticket yet.</p></div></div>
+  <div class="wf-state"><h3>Error</h3><div class="errsum"><h4><svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg>Could not load attachments</h4><p class="small">Attachment metadata for ticket #T-1055 could not be loaded. <button class="btn ghost sm" data-toast="Retrying…">Retry</button></p></div></div>
+  <div class="wf-state"><h3>Download disabled (endpoint pending)</h3><p class="small mut"><button class="btn sec sm" disabled>Download — pending endpoint</button> — disabled-with-reason until the ticket-attachment download endpoint exists. No file_key/storage link is rendered.</p></div>
+  </section>
+
+</article></div>
+<div class="footbar"><span style="margin-left:auto" class="row"><a class="btn sec sm" href="ticket-thread-owner.html">Back to thread</a></span></div>
+</div></div></div>
+
+<!-- ============ MODALS ============ -->
+<div class="scrim" data-scrim hidden></div>
+<div class="toast" id="toast" hidden role="status" aria-live="polite"><svg class="ic" style="color:var(--frost)"><use href="#i-check"/></svg><span id="toastMsg"></span><button class="iconbtn" style="background:transparent;border-color:rgba(255,255,255,.3);color:#fff;width:36px;height:36px" data-toast-close aria-label="Dismiss notification"><svg class="ic sm"><use href="#i-x"/></svg></button></div>
+<script>
+(function(){"use strict";
+var $=function(s,c){return (c||document).querySelector(s)},$$=function(s,c){return Array.prototype.slice.call((c||document).querySelectorAll(s))};
+var toastTimer=null;
+function toast(msg){var t=$("#toast");if(!t)return;var m=$("#toastMsg");if(m)m.textContent=msg;t.hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(function(){t.hidden=true},4600);}
+document.addEventListener("click",function(e){
+  var menu=e.target.closest("[data-menu]"); if(menu){var side=$(".side"),sc=$("[data-scrim]"); if(side){side.classList.toggle("open"); if(sc)sc.hidden=!side.classList.contains("open");}}
+  if(e.target.hasAttribute&&e.target.hasAttribute("data-scrim")){$$(".side.open,.filters.open").forEach(function(x){x.classList.remove("open")});e.target.hidden=true;}
+  var om=e.target.closest("[data-open-modal]"); if(om){var m=document.getElementById(om.dataset.openModal);if(m){m.hidden=false;var f=m.querySelector("button,input,select,textarea");if(f)f.focus();}}
+  var cm=e.target.closest("[data-close-modal]"); if(cm){var box=cm.closest(".modal");if(box)box.hidden=true;}
+  if(e.target.classList&&e.target.classList.contains("modal"))e.target.hidden=true;
+  var tb=e.target.closest("[data-toast]"); if(tb)toast(tb.dataset.toast);
+  var tc=e.target.closest("[data-toast-close]"); if(tc)$("#toast").hidden=true;
+});
+document.addEventListener("keydown",function(e){if(e.key==="Escape"){$$(".modal").forEach(function(m){m.hidden=true});$$(".side.open,.filters.open").forEach(function(x){x.classList.remove("open")});var s=$("[data-scrim]");if(s)s.hidden=true;}});
+})();
+</script>
+</body>
+</html>

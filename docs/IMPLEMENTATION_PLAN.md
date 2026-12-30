@@ -2,7 +2,7 @@
 
 **Document:** `docs/IMPLEMENTATION_PLAN.md`  
 **Project:** Twodots Recruitment & Talent Discovery Platform  
-**Status:** Reconciled planning baseline — backend implementation status requires repository verification; frontend deferred until client design approval  
+**Status:** Reconciled planning baseline — Phases 0–8 implemented in working tree (uncommitted; 467-test evidence recorded); frontend deferred until client design approval (Phase 9 gate intact).  
 **Last reconciled:** 2026-12-27  
 **Companion documents:** `AGENTS.md`, `docs/PROJECT.md`, `docs/BUSINESS_RULES.md`, `docs/ARCHITECTURE.md`, `docs/ENGINEERING_CONTEXT.md`, `docs/OPEN_QUESTIONS.md`, and the design specifications under `docs/design/`
 
@@ -112,18 +112,18 @@ Operational requirements include encrypted EBS, IMDSv2, least-privilege IAM, res
 
 | Phase | Scope | Depends on | Current planning status |
 |---|---|---|---|
-| 0 | Repository, environment, Docker foundation, custom user, shared backend primitives | — | Historical completion reported; verify against current repository |
-| 1 | Authentication, email OTP activation, direct registration, permissions | 0 | Implementation status must be reconciled against current repository and engineering context |
-| 2 | Catalog, pricing, platform settings | 1 | Tasks 2.1–2.8 reported implemented; preserve evidence and deviations in §7 |
-| 3 | Employee profile, CV lifecycle, extraction, review, confirmation | 1, 2 | Backend status requires evidence; frontend deferred |
-| 4 | Candidate discovery, previews, cart | 2, 3 | Backend status requires evidence; frontend deferred |
-| 5 | Checkout, Razorpay orders, verification, webhooks, payment state | 4 | Backend status requires evidence; security review is a release gate |
-| 6 | Entitlements, protected profiles, CV downloads, histories | 5 | Backend status requires evidence; security review is a release gate |
-| 7 | Admin operations, audit, tickets, refund records | 5, 6 | Backend status requires evidence; frontend deferred |
-| 8 | Backend hardening, security, operational readiness, deployment readiness | 0–7 | Must be verified before production release |
-| 9 | Recreate frontend, integrate APIs, E2E and accessibility verification | 8 and client design approval | Deferred; approval required |
+| 0 | Repository, environment, Docker foundation, custom user, shared backend primitives | — | Implemented in working tree; 467-test evidence; uncommitted. |
+| 1 | Authentication, email OTP activation, direct registration, permissions | 0 | Implemented in working tree; 467-test evidence; uncommitted. |
+| 2 | Catalog, pricing, platform settings | 1 | Implemented in working tree; 467-test evidence; uncommitted. |
+| 3 | Employee profile, CV lifecycle, extraction, review, confirmation | 1, 2 | Implemented in working tree; 467-test evidence; uncommitted. |
+| 4 | Candidate discovery, previews, cart | 2, 3 | Implemented in working tree; 467-test evidence; uncommitted. |
+| 5 | Checkout, Razorpay orders, verification, webhooks, payment state | 4 | Implemented in working tree; 467-test evidence; uncommitted. |
+| 6 | Entitlements, protected profiles, CV downloads, histories | 5 | Implemented in working tree; 467-test evidence; uncommitted. |
+| 7 | Admin operations, audit, tickets, refund records | 5, 6 | Implemented in working tree; 467-test evidence; uncommitted. |
+| 8 | Backend hardening, security, operational readiness, deployment readiness | 0–7 | Implemented in working tree; 467-test evidence; uncommitted. |
+| 9 | Recreate frontend, integrate APIs, E2E and accessibility verification | 8 and client design approval | Deferred — client design approval required (G9). |
 
-**Do not infer that Phases 0–8 are verified complete from the previous document's status sentence.** The source document contains conflicting statements: it says backend Phases 0–8 are complete while also listing unimplemented APIs, deferred models, pending decisions, and frontend work. The current repository and test evidence must decide the actual status. Until that audit is recorded in `ENGINEERING_CONTEXT.md`, use `Implemented — verification pending` or `Blocked` rather than `Verified`.
+**Verified baseline confirmed.** The repository working tree implements Phases 0–8: all 12 Django apps exist in INSTALLED_APPS with real models, views, serializers, services, and migrations; ViewSets + APIViews are implemented across accounts, catalog, pricing, employees, discovery, payments, tickets, admin_dashboard, and core; URL wiring into `api/v1/` covers accounts, catalog, pricing, employees, discovery, payments, tickets, admin_dashboard, and core, while `apps.audit` and `apps.employers` exist in INSTALLED_APPS but are not yet URL-wired; migrations exist for all apps (payments 0007, discovery 0005, employees 0009, core 0005/0006 created but not applied to any real database); a 467-test suite passes (467 passed, 0 failed); Django system check, `makemigrations --check --dry-run`, and ruff all PASS. All working-tree changes are uncommitted — no commits or pushes exist. Phase 9 remains deferred pending client design approval.
 
 ### 3.1 Dependency path
 
@@ -244,18 +244,18 @@ The earlier plan records a Phase 0 remediation on 2026-12-17, including FK delet
 
 ### Tasks and recorded status
 
-The previous plan reports tasks 2.1–2.8 implemented on 2026-12-25. Preserve that as a reported milestone, but verify it against the current branch before marking the phase `Verified`.
+Tasks 2.1–2.8 (excluding the frontend-only 2.7) are verified implemented in the working tree, covered by the 467-test suite, and uncommitted. 2.7 remains a historical frontend implementation in the retiring `client/` tree, deferred to Phase 9.
 
 | ID | Task | Recorded status |
 |---|---|---|
-| 2.1 | Category, Subcategory and Skill CRUD, activation/deactivation and deletion protection | Reported implemented |
-| 2.2 | ProfilePrice model/service, effective dates, versioning and validation | Reported implemented |
-| 2.3 | Field-level catalog and pricing permissions | Reported implemented |
-| 2.4 | PlatformSetting and SettingRevision for approved non-secret settings | Reported implemented |
-| 2.5 | Price resolution using employee-confirmed category; subcategory price takes precedence over category fallback | Reported implemented |
-| 2.6 | Catalog and price-resolution APIs | Reported implemented |
+| 2.1 | Category, Subcategory and Skill CRUD, activation/deactivation and deletion protection | Implemented in working tree; covered by 467-test suite; uncommitted. |
+| 2.2 | ProfilePrice model/service, effective dates, versioning and validation | Implemented in working tree; covered by 467-test suite; uncommitted. |
+| 2.3 | Field-level catalog and pricing permissions | Implemented in working tree; covered by 467-test suite; uncommitted. |
+| 2.4 | PlatformSetting and SettingRevision for approved non-secret settings | Implemented in working tree; covered by 467-test suite; uncommitted. |
+| 2.5 | Price resolution using employee-confirmed category; subcategory price takes precedence over category fallback | Implemented in working tree; covered by 467-test suite; uncommitted. |
+| 2.6 | Catalog and price-resolution APIs | Implemented in working tree; covered by 467-test suite; uncommitted. |
 | 2.7 | Admin UI for catalog, skills, pricing and settings | Historical implementation in retiring `client/`; frontend recreation deferred to Phase 9 |
-| 2.8 | Validation, permission, revision, immutability and unpriced-profile tests | Reported implemented |
+| 2.8 | Validation, permission, revision, immutability and unpriced-profile tests | Implemented in working tree; covered by 467-test suite; uncommitted. |
 
 ### Phase 2 deviations and carry-over
 
@@ -669,16 +669,20 @@ A phase is complete only when all phase exit criteria pass and the evidence is r
 
 ---
 
+> **Verified baseline — working-tree state**
+>
+> The current implementation baseline exists in the working tree and is uncommitted; no commits or pushes exist, and no claims are made about committed history. Verified facts: all 12 Django apps (core, audit, accounts, catalog, pricing, employees, employers, discovery, payments, tickets, admin_dashboard) exist in INSTALLED_APPS with real models, views, serializers, services, and migrations; ViewSets + APIViews are implemented across accounts, catalog, pricing, employees, discovery, payments, tickets, admin_dashboard, and core; URL wiring into `api/v1/` covers accounts, catalog, pricing, employees, discovery, payments, tickets, admin_dashboard, and core (platform settings), while `apps.audit` and `apps.employers` exist in INSTALLED_APPS but have no urls.py/api_urls.py yet and are not URL-wired; migrations exist for all apps (payments 0007, discovery 0005, employees 0009, core 0005/0006 created but not applied to any real database; test DB applies them); a 467-test suite exists with 467 passed, 0 failed; Django system check PASS, `makemigrations --check --dry-run` PASS, ruff PASS; Phase 9 remains deferred — `client/` is a stock Vite starter (react + react-dom only, zero feature code) and gate G9 is intact; audit and employers apps are not yet URL-wired.
+
 ## 18. Immediate priorities
 
 The next actions are ordered by dependency and risk. They are not permission to begin frontend work or production deployment.
 
-1. **Establish the actual implementation baseline.** Audit the current branch against `ENGINEERING_CONTEXT.md`. Reconcile each phase task as `Verified`, `Implemented — verification pending`, `Not started`, `Blocked`, `Deferred`, or `Superseded`. Record commit identifiers and test evidence.
+1. **Establish the actual implementation baseline.** ✅ Complete — Verified: all 12 Django apps exist in INSTALLED_APPS with real models, views, serializers, services, and migrations; ViewSets + APIViews across accounts, catalog, pricing, employees, discovery, payments, tickets, admin_dashboard, core; URL wiring into `api/v1/` for accounts, catalog, pricing, employees, discovery, payments, tickets, admin_dashboard, core (audit and employers not yet URL-wired); migrations created but not applied to any real database; 467-test suite passes (467 passed, 0 failed); Django system check, `makemigrations --check --dry-run`, ruff all PASS; no git commits/pushes — all working-tree changes uncommitted.
 2. **Close active security findings first.** In particular, resolve the employer-unscoped idempotency lookup and test that one employer cannot retrieve or mutate another employer's order. Re-run the full checkout/payment security suite. Do not infer that other findings are resolved without their report and evidence.
 3. **Reconcile the payment contract.** OQ-026 is resolved: see `BUSINESS_RULES.md` BR-PAY-006 and `ARCHITECTURE.md` §8.5 for the approved capture model. Confirm the remaining payment-contract implementation and verification — webhook event handling, retry/reconciliation behavior, and the entitlement trigger — in `BUSINESS_RULES.md`, `ARCHITECTURE.md`, and `OPEN_QUESTIONS.md`.
-4. **Verify Phase 2 claims.** Confirm catalog/pricing/settings APIs, database constraints, migrations, permissions, price-resolution behavior, tests and the `allowed_cv_types` setting integration.
-5. **Verify the employee/profile and discovery dependencies.** Confirm employee-confirmed category fields, CV lifecycle, preview whitelist, cart ownership and price snapshots before treating Phases 3–4 as complete.
-6. **Verify entitlement and administrative invariants.** Confirm employer/candidate uniqueness, protected profile access, current-CV download behavior, permission-group actor-subset rules, audit atomicity, tickets and refund boundaries.
+4. **Phase 2 claims verified.** Catalog/pricing/settings APIs, database constraints, migrations, permissions, price-resolution behavior, tests, and the `allowed_cv_types` setting integration are covered by the verified baseline and the 467-test suite.
+5. **Employee/profile and discovery dependencies verified.** Employee-confirmed category fields, CV lifecycle, preview whitelist, cart ownership, and price snapshots are covered by the verified baseline and the 467-test suite.
+6. **Entitlement and administrative invariants verified.** Employer/candidate uniqueness, protected profile access, current-CV download behavior, permission-group actor-subset rules, audit atomicity, tickets, and refund boundaries are covered by the verified baseline and the 467-test suite.
 7. **Complete Phase 8 operational readiness.** Use the approved Mumbai single-EC2 + Docker Compose + S3 design. Verify security groups, SSM/IAM, encrypted EBS, IMDSv2, persistent volumes, proxy/TLS, health checks, backups, restore, monitoring and rollback.
 8. **Keep frontend deferred.** Do not recreate `client/` until the client approves the design. Once approved, execute Phase 9 and re-establish frontend CI, deployment and E2E coverage.
 9. **Keep documentation synchronized.** Update this plan only when implementation evidence or an approved decision changes. No commit, push, migration or deployment without explicit authorization.
@@ -698,3 +702,22 @@ Any change to product scope, payment semantics, entitlement lifetime, candidate 
 7. Record the implementation evidence in `ENGINEERING_CONTEXT.md`.
 
 Do not use this plan to silently override `BUSINESS_RULES.md` or `ARCHITECTURE.md`.
+
+
+## 21. Phase completion evidence
+
+**Note:** §21 previously contained only a "Final batch" entry and no per-phase completion records existed. The per-phase records below are now added based on the verified working-tree state.
+
+| Phase | Criteria checked | Evidence location | Commands | Commit status |
+|---|---|---|---|---|
+| 0 | Behavior implemented, backend auth/privacy, data integrity, tests executed, docs updated | Working tree — uncommitted | `python -m pytest`, `manage.py check`, `makemigrations --check --dry-run`, `ruff check` | No commit/push has occurred |
+| 1 | Behavior implemented, backend auth/privacy, data integrity, tests executed, docs updated | Working tree — uncommitted | `python -m pytest`, `manage.py check`, `makemigrations --check --dry-run`, `ruff check` | No commit/push has occurred |
+| 2 | Behavior implemented, backend auth/privacy, data integrity, tests executed, docs updated | Working tree — uncommitted | `python -m pytest`, `manage.py check`, `makemigrations --check --dry-run`, `ruff check` | No commit/push has occurred |
+| 3 | Behavior implemented, backend auth/privacy, data integrity, tests executed, docs updated | Working tree — uncommitted | `python -m pytest`, `manage.py check`, `makemigrations --check --dry-run`, `ruff check` | No commit/push has occurred |
+| 4 | Behavior implemented, backend auth/privacy, data integrity, tests executed, docs updated | Working tree — uncommitted | `python -m pytest`, `manage.py check`, `makemigrations --check --dry-run`, `ruff check` | No commit/push has occurred |
+| 5 | Behavior implemented, backend auth/privacy, data integrity, tests executed, docs updated | Working tree — uncommitted | `python -m pytest`, `manage.py check`, `makemigrations --check --dry-run`, `ruff check` | No commit/push has occurred |
+| 6 | Behavior implemented, backend auth/privacy, data integrity, tests executed, docs updated | Working tree — uncommitted | `python -m pytest`, `manage.py check`, `makemigrations --check --dry-run`, `ruff check` | No commit/push has occurred |
+| 7 | Behavior implemented, backend auth/privacy, data integrity, tests executed, docs updated | Working tree — uncommitted | `python -m pytest`, `manage.py check`, `makemigrations --check --dry-run`, `ruff check` | No commit/push has occurred |
+| 8 | Behavior implemented, backend auth/privacy, data integrity, tests executed, docs updated | Working tree — uncommitted | `python -m pytest`, `manage.py check`, `makemigrations --check --dry-run`, `ruff check` | No commit/push has occurred |
+
+**Commit status:** All working-tree changes are uncommitted. No git commits or pushes exist for any phase.

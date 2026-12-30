@@ -1,0 +1,113 @@
+<!doctype html>
+<!-- FE-ADMIN-002 | Subadmin invite acceptance: OTP verify, then set password. Errors are generic — never reveal whether an email/account/invite exists. Until a Superadmin assigns the new subadmin to a permission group, the account has zero access (deny-by-default; union of group codenames once assigned). -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Accept your invite — Subadmin · Twodots</title>
+<meta name="description" content="Twodots">
+<link rel="stylesheet" href="wireframe.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;500;600;700&family=Poppins:wght@500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* FE-ADMIN-002 page-local styles only */
+.invite-wrap{min-height:100svh;display:grid;place-items:center;padding:24px 16px;background:var(--surface-100,#E3EEF5)}
+.invite-card{width:min(480px,100%);background:#fff;border:1px solid var(--line-200,#DCE6EF);border-radius:14px;padding:28px}
+.invite-card h1{font-size:24px;margin:10px 0 6px}
+.invite-steps{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 4px}
+.wireframe-states{margin-top:16px}
+.wireframe-states table{width:100%;border-collapse:collapse}
+.wireframe-states th,.wireframe-states td{text-align:left;vertical-align:top;padding:8px 10px;border-bottom:1px solid var(--line-200,#DCE6EF);font-size:13px}
+
+/* FE-ADMIN-FIX-005 wf-states specimens */
+.wf-states{margin-top:16px}
+.wf-state{border:1px solid var(--line-200,#DCE6EF);border-radius:10px;padding:12px 14px;margin:12px 0}
+.wf-state h3{font-size:15px;margin-bottom:6px}
+.wf-skel{height:14px;border-radius:6px;background:var(--surface-100,#E3EEF5);margin:8px 0}
+
+.wf-states table{width:100%;border-collapse:collapse}
+.wf-states th,.wf-states td{text-align:left;vertical-align:top;padding:8px 10px;border-bottom:1px solid var(--line-200,#DCE6EF);font-size:13px}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+<symbol id="i-alert" viewBox="0 0 24 24"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/><path d="M12 9v4m0 4h.01"/></symbol>
+<symbol id="i-lock" viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol>
+<symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+<symbol id="i-key" viewBox="0 0 24 24"><circle cx="7.5" cy="15.5" r="4.5"/><path d="m11 12 10-10M17 4l3 3M14 7l3 3"/></symbol>
+</defs></svg>
+<main class="invite-wrap">
+  <div class="invite-card">
+    <div class="brand"><span class="logo-mark">2·</span><span><b>Twodots</b><small>Subadmin invite</small></span></div>
+    <h1>Accept your subadmin invite</h1>
+    <p class="small mut">Verify the one-time code we sent you, then set your password. Your account has <b>no access yet</b> — a Superadmin assigns groups before you can sign in to any admin section.</p>
+    <div class="invite-steps" aria-label="Invite steps">
+      <span class="badge b-brand"><svg class="ic sm"><use href="#i-check"/></svg> 1 · Verify code</span>
+      <span class="badge b-neu">2 · Set password</span>
+      <span class="badge b-neu">3 · Groups assigned by Superadmin</span>
+    </div>
+
+    <div class="alert a-err" id="otpError" role="alert" hidden style="margin:14px 0">
+      <svg class="ic"><use href="#i-alert"/></svg>
+      <p class="small"><b>We couldn’t verify that code.</b> Check the code and try again. If it keeps failing, ask for a new invite email.</p>
+    </div>
+
+    <form id="otpForm" style="margin-top:16px">
+      <div class="field">
+        <label for="otp">One-time code <span class="req">*</span></label>
+        <input id="otp" class="inp num" inputmode="numeric" autocomplete="one-time-code" aria-describedby="otpHint otpError" placeholder="Enter the code from your email">
+        <p class="cap" id="otpHint" style="margin-top:6px">We never show whether a specific code, email, or invite exists — an incorrect or expired code always shows the same message above.</p>
+      </div>
+      <button class="btn pri" type="submit" style="margin-top:14px">Verify code</button>
+      <button class="btn ghost" type="button" data-toast="A new code will be sent to the invited email address">Resend code</button>
+    </form>
+
+    <div class="div" style="margin:22px 0"></div>
+
+    <form id="pwForm">
+      <h2 style="font-size:18px">Set your password</h2>
+      <p class="small mut" style="margin:6px 0 14px">Available after your code is verified. Setting a password does not grant any permissions.</p>
+      <div class="field" style="margin-bottom:12px">
+        <label for="newpw">New password <span class="req">*</span></label>
+        <input id="newpw" class="inp" type="password" autocomplete="new-password" aria-describedby="pwHint">
+        <p class="cap" id="pwHint" style="margin-top:6px">Follow the password rules shown by the server when you set it. Password managers and paste stay enabled.</p>
+      </div>
+      <div class="field" style="margin-bottom:14px">
+        <label for="newpw2">Confirm new password <span class="req">*</span></label>
+        <input id="newpw2" class="inp" type="password" autocomplete="new-password">
+      </div>
+      <div class="alert a-info" style="margin-bottom:16px"><svg class="ic"><use href="#i-lock"/></svg><p class="small"><b>Zero access until groups are assigned.</b> After you set your password you still cannot enter any admin section. A Superadmin must assign you to a permission group first — that decision is theirs, not something this screen can grant.</p></div>
+      <button class="btn pri" type="submit">Set password and continue</button>
+    </form>
+
+    <section class="wf-states">
+      <h2>Wireframe states</h2>
+      <div class="wf-state" data-specimen="denied"><h3>403 / E301 — denied specimen</h3><p class="small">You don’t have access to this section.</p><p class="cap" style="margin-top:6px">Requires a valid, unused invite and the correct one-time code (no account permission yet — access stays at zero until a Superadmin assigns a group). This specimen is vague by design: it shows no record, owner, count, or existence details for the invite-acceptance step. Gating from the signed-in user’s permissions list is UX only — the backend denies by default.</p></div><div class="wf-state" data-specimen="loading"><h3>Loading specimen</h3><div aria-hidden="true"><div class="wf-skel" style="width:55%"></div><div class="wf-skel" style="width:82%"></div><div class="wf-skel" style="width:68%"></div></div><p class="cap" style="margin-top:6px">While data loads, skeleton rows stand in for the invite-acceptance step; no totals or record data appear until permitted data arrives. Empty and error variants reuse this frame with the messages in the table below.</p></div><div class="tblwrap"><table><thead><tr><th scope="col">State</th><th scope="col">What the user sees</th></tr></thead><tbody>
+        <tr><td><b>Invalid or expired code</b></td><td>Generic message only: “We couldn’t verify that code. Check the code and try again.” No hint about whether the email, account, or invite exists.</td></tr>
+        <tr><td><b>Invite already used</b></td><td>The same generic verification failure. Direct the user to sign in or ask for a new invite; never confirm the account’s state.</td></tr>
+        <tr><td><b>Password does not meet the rules</b></td><td>Inline field error naming the unmet rule, keeping other entered values. This is the only state that describes the user’s own input.</td></tr>
+        <tr><td><b>Passwords do not match</b></td><td>Inline error on the confirm field: “Passwords do not match.” Focus moves to the confirm field.</td></tr>
+        <tr><td><b>Load / submit error</b></td><td>Inline error with retry. No server details, and no change to whether the invite exists.</td></tr>
+        <tr><td><b>Success — zero access</b></td><td>Password set. The user lands on a “no access yet” message until a Superadmin assigns a group (see the 403/E301 denied pattern).</td></tr>
+        <tr><td><b>403 / E301 — no permission</b></td><td>Not applicable while unauthenticated: invalid or expired invites receive only the generic message above, with no resource metadata.</td></tr>
+      </tbody></table></div>
+    </section>
+  </div>
+</main>
+<div class="toast" id="toast" hidden role="status" aria-live="polite"><svg class="ic" style="color:var(--frost)"><use href="#i-check"/></svg><span id="toastMsg"></span><button class="iconbtn" style="background:transparent;border-color:rgba(255,255,255,.3);color:#fff;width:36px;height:36px" data-toast-close aria-label="Dismiss notification"><svg class="ic sm"><use href="#i-x"/></svg></button></div>
+<script>
+(function(){"use strict";
+var toastTimer=null;
+function toast(msg){var t=document.getElementById("toast"),m=document.getElementById("toastMsg");if(!t)return;if(m)m.textContent=msg;t.hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(function(){t.hidden=true;},4600);}
+document.addEventListener("click",function(e){
+  var tb=e.target.closest("[data-toast]"); if(tb)toast(tb.dataset.toast);
+  var tc=e.target.closest("[data-toast-close]"); if(tc)document.getElementById("toast").hidden=true;
+});
+/* Prototype only: no backend, so submitting the code demonstrates the generic error state. */
+document.getElementById("otpForm").addEventListener("submit",function(e){e.preventDefault();var err=document.getElementById("otpError");err.hidden=false;document.getElementById("otp").focus();});
+document.getElementById("pwForm").addEventListener("submit",function(e){e.preventDefault();toast("Password rules are enforced by the server — this prototype does not set passwords");});
+})();
+</script>
+</body>
+</html>

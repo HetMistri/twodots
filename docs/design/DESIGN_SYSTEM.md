@@ -4,7 +4,7 @@
 **Project:** Twodots Recruitment & Talent Discovery Platform  
 **Status:** v1.0 (baseline) — 2026-12-15  
 **Color source:** `docs/design/pallet.png`, `docs/design/color_description.png`  
-**Companion docs:** `docs/PROJECT.md`, `docs/BUSINESS_RULES.md`, `docs/ARCHITECTURE.md`
+**Companion docs:** `docs/PROJECT.md`, `docs/BUSINESS_RULES.md`, `docs/ARCHITECTURE.md`, `docs/design/WIREFRAME_GUIDE.md` (prototype inventory, restored), `docs/design/REFERENCES.md` (reference repository), `docs/design/UI_IMPLEMENTATION.md` (implementation guide: Vite/React port architecture, API-client/session+CSRF contract, component consolidation, security+accessibility implementation checklists, testing, and Phase-9 sequence)
 
 This document defines the visual and interaction foundation for the Twodots web application. It is a product-aware design system: UI decisions must reinforce the platform's core rules around privacy, verified payments, and role-based access.
 
@@ -245,7 +245,7 @@ Specs: height 44px (default), 36px (compact), padding 16-20px, radius 10px, font
 This is the core marketplace card. It must enforce privacy by design.
 
 **Preview (before purchase) — allowed:**
-- Anonymous label (e.g., "Candidate IT-104") — interim prototype behaviour pending OQ-004/OQ-016; do not show a real name in previews unless/until that decision says so
+- Anonymous backend-live label `Candidate {id}` (e.g. the candidate’s numeric id) — **backend-live behaviour, superseding the interim “Candidate IT-104” prototype wording**; do not show a real name in previews
 - Confirmed category & subcategory
 - Key skills (chips)
 - Experience summary (years/role level), location (as allowed), availability
@@ -367,7 +367,7 @@ Small pill (radius 999px, 12px text, 600 weight, soft bg + strong text).
 
 ## 9. Accessibility Checklist (WCAG 2.1 AA)
 
-**Status (2026-12-17): not yet verified.** The prototype implements several items in source (visible `:focus-visible` rings, `aria-label`s, `prefers-reduced-motion` in `wireframe.css`, no colour-alone status), but no keyboard/screen-reader/contrast audit of the React port has been run. Treat every box below as a **port-time exit gate** (Phase 8.5), not as achieved.
+**Status: NOT VERIFIED — every box below remains unchecked.** The prototype implements several items in source (visible `:focus-visible` rings, `aria-label`s, `prefers-reduced-motion` in `wireframe.css`, no colour-alone status), but no keyboard/screen-reader/contrast audit of the React port has been run and no accessibility claim is made for the prototype. Treat every box below as a **port-time exit gate** (Phase 8.5 / Phase 9), not as achieved, and never report it as verified until that audit has actually run.
 
 - [ ] Text contrast >= 4.5:1 (normal), >= 3:1 (large text/UI components).
 - [ ] Focus visible on all interactive elements.
@@ -447,10 +447,11 @@ Small pill (radius 999px, 12px text, 600 weight, soft bg + strong text).
 
 ## 11. Implementation Notes
 
-- **Prototype status:** `docs/design/pages/` is a hi-fi HTML/CSS/JS prototype only — it is not production code and is not imported by the React client. It is **static reference material** for client review of content, style, and layouts: it calls no endpoints and loads no dynamic data. The same screen under different `.html` names (per panel/role) is intentional for review; consolidation into shared components happens during development/porting (see `design-suggestion.md` §3/§7), not by editing prototype pages. The React client still contains only the Vite starter (`react`/`react-dom`); routing, data-fetching, forms and styling libraries named in `docs/ARCHITECTURE.md` §4 are planned, not installed. Porting must consume the wireframes as a UX spec (see `WIREFRAME_GUIDE.md` "Porting to React"), not copy the per-page HTML/JS verbatim (shell and modals are duplicated in every file).
+- **Prototype status:** `docs/design/pages/` is a hi-fi HTML/CSS/JS prototype only — it is not production code and is not imported by the React client. It is **static reference material** for client review of content, style, and layouts: it calls no endpoints and loads no dynamic data. The same screen under different `.html` names (per panel/role) is intentional for review; consolidation into shared components happens during development/porting (see `design-suggestion.md` §3/§7, restored non-binding), not by editing prototype pages. **Frontend reality:** `client/` is the stock Vite starter — zero feature code (only the Vite/React template `src/`; `react`/`react-dom` dependencies; no routing, data-fetching, forms or styling libraries installed — those named in `docs/ARCHITECTURE.md` §4 are planned, not installed). **No “no frontend exists” claim applies:** a starter shell exists, but the feature frontend is **Phase 9 and gated on client design approval** — do not start feature implementation before that gate. Porting must consume the wireframes as a UX spec (see `WIREFRAME_GUIDE.md` "Porting to React"), not copy the per-page HTML/JS verbatim (shell and modals are duplicated in every file). Implementation sequencing lives in `docs/design/UI_IMPLEMENTATION.md` (Vite/React port architecture, API-client/session+CSRF contract, component consolidation, security+accessibility implementation checklists, testing, and Phase-9 sequence).
 - **Token source of truth:** for values where this document and the prototype previously differed, `docs/design/pages/wireframe.css` `:root` is authoritative for the prototype; the tables above have been aligned to it (radius, warning colour, sidebar width, type sizes, modal shadow). Chart-only steps (`--sky`, `--frost`, `--mist`, `--ice`) exist in `wireframe.css` and are covered by §2.5.
 - **Pattern governance:** page structure/behaviour follows `docs/design/SAAS_UI_POLICY.md` (archetypes, data-view policy, error taxonomy `E001`–`E501`). The backend error envelope currently returns DRF-style codes, not E-codes — aligning the API contract to the E-code taxonomy is a Phase 1 task (see `docs/IMPLEMENTATION_PLAN.md` §5), not a prototype change.
-- **Known prototype gaps** (missing screens, redundant pages, user-facing jargon) are recorded as suggestions only in `docs/design/design-suggestion.md`; the prototype pages are not redesigned by that document.
+- **Known prototype gaps** (missing screens, redundant pages, user-facing jargon) are recorded as suggestions only in `docs/design/design-suggestion.md` (restored from git, non-binding banner prepended — §10 decisions still need `docs/OPEN_QUESTIONS.md` entries); the prototype pages are not redesigned by that document. See also `docs/design/REFERENCES.md` for the external reference repository behind the overhaul patterns.
+- **Consolidation targets (review artifacts preserved):** duplicate per-role page pairs — subadmin/superadmin dashboard, users, categories-skills, profile-prices, orders-payments, audit-log, settings; employee/employer support; employer my-purchases/orders-payments/download-history — remain separate prototype files for per-role review. They consolidate **at port time only** into one permission-filtered admin area / one tickets component / one tabbed Purchases area (see `WIREFRAME_GUIDE.md` consolidation targets); the prototype copies are preserved, not merged.
 - The token system above should be mapped into a global CSS file (or Tailwind theme extension) when UI implementation begins.
 - Prefer semantic tokens (`--color-primary`) over raw brand hex values in components.
 - Do not hardcode business/commercial values in UI; prices, categories, and settings come from the backend.

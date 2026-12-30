@@ -33,7 +33,6 @@
 <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></symbol>
 <symbol id="i-brief" viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2M2 13h20"/></symbol>
 <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></symbol>
-<symbol id="i-bell" viewBox="0 0 24 24"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 8-3 8h18s-3-1-3-8M10.3 21a2 2 0 0 0 3.4 0"/></symbol>
 <symbol id="i-out" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></symbol>
 <symbol id="i-chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
 <symbol id="i-card" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></symbol>
@@ -61,7 +60,6 @@
       </div>
     </aside><div class="main"><div class="top"><button class="iconbtn mobnav" data-menu aria-label="Open navigation"><svg class="ic"><use href="#i-menu"/></svg></button><span class="ttl" data-top-title>My profile</span>
         <div class="search"><svg class="ic sm"><use href="#i-search"/></svg><input placeholder="Search your profile sections…" aria-label="Search"></div>
-        <button class="iconbtn" aria-label="Notifications, 2 unread" data-toast="2 notifications: CV scanned · profile confirmed"><svg class="ic"><use href="#i-bell"/></svg><span class="dot"></span></button>
         <span class="avatar" aria-label="Priya Sharma">PS</span></div>
       <div class="page"><article class="screen on" data-screen="emp-profile" data-title="My profile">
           <div class="pagehead"><div><p class="crumb">Employee › <b>My profile</b></p><h1>My profile</h1></div><div class="acts"><button class="btn sec" data-toast="Draft saved">Save draft</button><button class="btn pri" data-toast="Profile saved — confirmed fields updated">Save profile</button></div></div>
@@ -71,22 +69,36 @@
               <div class="field"><label>Summary</label><textarea class="inp">Frontend developer with 4 years building WordPress and React products for agencies and startups…</textarea></div>
               <div class="frow"><div class="field"><label>Location</label><input class="inp" value="Pune, Maharashtra"></div><div class="field"><label>Expected salary (private)</label><input class="inp" value="₹9–12 LPA"></div></div>
             </div>
-            <div class="card"><div class="spread"><h3>Skills</h3><button class="btn sec sm" data-toast="Skill picker from the admin list"><svg class="ic sm"><use href="#i-plus"/></svg> Add skill</button></div><div class="row"><span class="chip">React <button data-toast="Removed" aria-label="Remove React"><svg class="ic sm"><use href="#i-x"/></svg></button></span><span class="chip">WordPress <button data-toast="Removed" aria-label="Remove WordPress"><svg class="ic sm"><use href="#i-x"/></svg></button></span><span class="chip">JavaScript</span><span class="chip neu">+ Add from list…</span></div></div>
-            <div class="card"><div class="spread"><h3>Experience &amp; education</h3><button class="btn sec sm" data-toast="Experience/education editor"><svg class="ic sm"><use href="#i-plus"/></svg> Add entry</button></div>
+            <div class="card"><div class="spread"><h3>Skills</h3><button class="btn sec sm" data-toast="Skill picker from the admin list"><svg class="ic sm"><use href="#i-plus"/></svg> Add skill</button></div><div class="row"><span class="chip">React <button data-toast="Removed" aria-label="Remove React"><svg class="ic sm"><use href="#i-x"/></svg></button></span><span class="chip">WordPress <button data-toast="Removed" aria-label="Remove WordPress"><svg class="ic sm"><use href="#i-x"/></svg></button></span><span class="chip">JavaScript</span><span class="chip neu">Canva · not in catalog</span><span class="chip neu">+ Add from list…</span></div></div>
+            <div class="card"><div class="spread"><h3>Experience &amp; education</h3><button class="btn sec sm" type="button" data-expand="exp-form" aria-expanded="false" aria-controls="exp-form"><svg class="ic sm"><use href="#i-plus"/></svg> Add entry</button></div>
               <div class="div"></div>
-              <div class="row" style="align-items:flex-start"><span class="minia"><svg class="ic sm"><use href="#i-brief"/></svg></span><div style="flex:1;min-width:200px"><b style="color:var(--ink-900)">Frontend Developer — WebCraft Studio</b><p class="small mut">2022 — Present · Pune · React, WordPress themes</p></div><button class="btn ghost sm" data-toast="Entry editor">Edit</button></div>
+              <div class="row" style="align-items:flex-start"><span class="minia"><svg class="ic sm"><use href="#i-brief"/></svg></span><div style="flex:1;min-width:200px"><b style="color:var(--ink-900)">Frontend Developer — WebCraft Studio</b><p class="small mut">2022 — Present · Pune · React, WordPress themes</p></div><button class="btn ghost sm" type="button" data-expand="exp-form" aria-expanded="false" aria-controls="exp-form">Edit</button></div>
               <div class="div"></div>
-              <div class="row" style="align-items:flex-start"><span class="minia"><svg class="ic sm"><use href="#i-scroll"/></svg></span><div style="flex:1;min-width:200px"><b style="color:var(--ink-900)">B.Tech, Computer Technology</b><p class="small mut">Ganpat University · 2018–2022</p></div><button class="btn ghost sm" data-toast="Entry editor">Edit</button></div>
+              <div class="row" style="align-items:flex-start"><span class="minia"><svg class="ic sm"><use href="#i-scroll"/></svg></span><div style="flex:1;min-width:200px"><b style="color:var(--ink-900)">B.Tech, Computer Technology</b><p class="small mut">Ganpat University · 2018–2022</p></div><button class="btn ghost sm" type="button" data-expand="exp-form" aria-expanded="false" aria-controls="exp-form">Edit</button></div>
             </div>
+            <div class="card" id="exp-form" hidden><h3 style="font-size:16px">Add or edit entry</h3><p class="cap" style="margin-bottom:12px">Experience</p>
+              <div class="frow"><div class="field"><label for="xp-role">Role <span class="req">*</span></label><input id="xp-role" class="inp" placeholder="e.g. Frontend Developer"></div><div class="field"><label for="xp-co">Company</label><input id="xp-co" class="inp" placeholder="e.g. WebCraft Studio"></div></div>
+              <div class="frow"><div class="field"><label for="xp-start">Start</label><input id="xp-start" class="inp" placeholder="e.g. Jan 2022"></div><div class="field"><label for="xp-end">End</label><input id="xp-end" class="inp" placeholder="Present"></div></div>
+              <div class="field"><label for="xp-desc">What you did</label><textarea id="xp-desc" class="inp" placeholder="Responsibilities and highlights…"></textarea></div>
+              <p class="cap" style="margin-bottom:12px">Education</p>
+              <div class="frow"><div class="field"><label for="ed-qual">Qualification</label><input id="ed-qual" class="inp" placeholder="e.g. B.Tech, Computer Technology"></div><div class="field"><label for="ed-inst">Institution</label><input id="ed-inst" class="inp" placeholder="University / college"></div></div>
+              <div class="row" style="justify-content:flex-end"><button class="btn sec sm" type="button" data-expand="exp-form" aria-expanded="true" aria-controls="exp-form">Cancel</button><button class="btn pri sm" type="button" data-toast="Entry saved to your profile">Save entry</button></div></div>
           </div>
-          <div class="stack"><div class="card"><h3>Completeness</h3><div class="row" style="margin-top:12px"><div class="ring" style="--p:72;width:96px;height:96px" role="img" aria-label="72 percent"><b style="width:68px;height:68px;font-size:17px">72%</b></div><div class="small"><p><b style="color:var(--ink-900)">Missing:</b> 2 skills, 1 experience entry, locations.</p></div></div>
+          <div class="stack"><div class="card"><h3>Profile picture</h3><div class="row" style="margin-top:12px"><span class="avatar lg" aria-label="Priya Sharma">PS</span><div style="flex:1;min-width:160px"><p class="small mut">Uploads go directly to private storage; your preview appears here when the upload finishes.</p></div></div><div class="row" style="margin-top:12px"><button class="btn sec sm" type="button" data-toast="Choose a picture — it uploads directly, then previews here"><svg class="ic sm"><use href="#i-up"/></svg> Upload picture</button><button class="btn ghost sm" type="button" data-toast="Replace — choose a new picture">Replace</button><button class="btn ghost sm" type="button" data-toast="Picture removed">Remove</button></div></div><div class="card"><h3>Completeness</h3><div class="row" style="margin-top:12px"><div class="ring" style="--p:72;width:96px;height:96px" role="img" aria-label="72 percent"><b style="width:68px;height:68px;font-size:17px">72%</b></div><div class="small"><p><b style="color:var(--ink-900)">Missing:</b> 2 skills, 1 experience entry, locations.</p></div></div>
             <div class="div"></div><div class="hbars">
               <div class="hb"><span>Details</span><div class="trk"><i style="width:100%"></i></div><b>Done</b></div>
               <div class="hb"><span>Skills</span><div class="trk"><i style="width:60%"></i></div><b>60%</b></div>
               <div class="hb"><span>Experience</span><div class="trk"><i style="width:50%"></i></div><b>50%</b></div>
               <div class="hb"><span>Preferences</span><div class="trk"><i style="width:100%"></i></div><b>Done</b></div></div></div>
             </div></div>
-        </article></div><div class="footbar"><span style="margin-left:auto" class="row"><a class="btn sec sm" href="employee-upload-cv.html">Upload CV</a><a class="btn pri sm" href="employee-review-confirm.html">Review suggestion</a></span></div></div></div></div>
+        
+<!-- ============ WIREFRAME STATES (appendix) ============ -->
+<section aria-label="Wireframe states appendix" style="margin:28px auto;max-width:1280px;width:calc(100% - 40px)">
+  <div class="spread" style="margin-bottom:12px"><h2 style="font-size:20px">Wireframe states</h2><span class="proto-tag">Appendix — alternate states</span></div>
+  <p class="small mut" style="margin-bottom:14px">Alternate states for this page — port-time implementation renders one at a time.</p>
+  <div class="grid g2"><div class="card"><h3 style="font-size:16px;margin-bottom:10px">No experience or education yet</h3><div class="empty" style="padding:14px"><div class="eic"><svg class="ic"><use href="#i-brief"/></svg></div><h4>Nothing here yet</h4><p class="small mut" style="margin:6px 0 12px">Add your most recent role or qualification.</p><button class="btn pri sm" type="button" data-expand="exp-form" aria-expanded="false" aria-controls="exp-form">Add entry</button></div></div><div class="card"><h3 style="font-size:16px;margin-bottom:10px">Entry form has a problem</h3><div class="field"><label>Role <span class="req">*</span></label><input class="inp bad" value="" aria-describedby="exp-err"><p class="err" id="exp-err"><svg class="ic sm"><use href="#i-alert"/></svg> Enter the role or qualification.</p></div></div><div class="card"><h3 style="font-size:16px;margin-bottom:10px">Saving entry</h3><button class="btn pri sm" type="button" disabled aria-busy="true">Saving…</button><button class="btn sec sm" type="button">Cancel</button></div><div class="card"><h3 style="font-size:16px;margin-bottom:10px">Profile picture — uploading</h3><div class="row"><span class="avatar">PS</span><div style="flex:1;min-width:180px"><div class="prog" role="progressbar" aria-valuenow="55" aria-valuemin="0" aria-valuemax="100" aria-label="Upload progress"><i style="width:55%"></i></div><p class="cap" style="margin-top:6px">Uploading directly — your preview updates when it finishes.</p></div><span class="badge b-info"><svg class="ic sm"><use href="#i-up"/></svg> Uploading</span></div></div></div>
+</section>
+</article></div><div class="footbar"><span style="margin-left:auto" class="row"><a class="btn sec sm" href="employee-upload-cv.html">Upload CV</a><a class="btn pri sm" href="employee-review-confirm.html">Review suggestion</a></span></div></div></div></div>
 <!-- ============ MODALS ============ -->
 <div class="scrim" data-scrim hidden></div>
 <div class="modal" id="m-payok" hidden role="dialog" aria-modal="true" aria-labelledby="m-payok-t"><div class="box" style="text-align:center">
@@ -170,12 +182,12 @@
 
 <div class="modal" id="m-danger" hidden role="dialog" aria-modal="true" aria-labelledby="m-danger-t"><div class="box">
   <div class="spread"><h2 id="m-danger-t" style="font-size:21px">Request data export</h2><button class="iconbtn" data-close-modal aria-label="Close"><svg class="ic"><use href="#i-x"/></svg></button></div>
-  <p class="small mut" style="margin:10px 0 16px">Export/deletion policy is still being finalised (OQ-020). This pattern shows the confirmation UX: identity re-check, clear scope, audited request.</p>
+  <p class="small mut" style="margin:10px 0 16px">You can export your data as CSV, or request deletion: we verify your identity with a one-time code, then a 31-day grace period applies during which you can cancel. Nothing is deleted until the grace period ends.</p>
   <label class="chk" style="margin-bottom:16px"><input type="checkbox"> I understand this creates an audited support request; nothing is deleted automatically.</label>
   <div class="row" style="justify-content:flex-end"><button class="btn sec" data-close-modal>Cancel</button><button class="btn pri" data-close-modal data-toast="Export request created">Submit request</button></div></div></div>
 
 
-<div class="toast" id="toast" hidden role="status" aria-live="polite"><svg class="ic" style="color:var(--frost)"><use href="#i-check"/></svg><span id="toastMsg"></span><button class="iconbtn" style="background:transparent;border-color:rgba(255,255,255,.3);color:#fff;width:36px;height:36px" data-toast-close aria-label="Dismiss notification"><svg class="ic sm"><use href="#i-x"/></svg></button></div>
+<div class="toast" id="toast" hidden role="status" aria-live="polite"><svg class="ic" style="color:var(--frost)"><use href="#i-check"/></svg><span id="toastMsg"></span><button class="iconbtn" style="background:transparent;border-color:rgba(255,255,255,.3);color:#fff;width:36px;height:36px" data-toast-close aria-label="Dismiss message"><svg class="ic sm"><use href="#i-x"/></svg></button></div>
 
 <script>
 (function(){"use strict";
@@ -187,15 +199,20 @@ document.addEventListener("click",function(e){
   var fb=e.target.closest("#filterBtn"); if(fb){var fl=$("[data-filters]"),sc2=$("[data-scrim]"); if(fl){fl.classList.toggle("open"); if(sc2)sc2.hidden=!fl.classList.contains("open");}}
   if(e.target.hasAttribute&&e.target.hasAttribute("data-scrim")){$$(".side.open,.filters.open").forEach(function(x){x.classList.remove("open")});e.target.hidden=true;}
   var seg=e.target.closest(".seg button,.tabs button"); if(seg&&!seg.disabled){$$("button",seg.parentElement).forEach(function(b){b.setAttribute("aria-selected","false")});seg.setAttribute("aria-selected","true");}
+  var tg=e.target.closest("[data-pressed-toggle]"); if(tg){var on=tg.getAttribute("aria-pressed")!=="true";tg.setAttribute("aria-pressed",String(on));}
+  var ex=e.target.closest("[data-expand]"); if(ex){var tgt=document.getElementById(ex.getAttribute("data-expand")); if(tgt){var open2=tgt.hidden; tgt.hidden=!open2; ex.setAttribute("aria-expanded",String(open2));}}
   var add=e.target.closest("[data-addcart]"); if(add){add.textContent="In cart \u2713";add.classList.remove("pri");add.classList.add("sec");add.disabled=true;$$("[data-cart-count]").forEach(function(c){c.textContent=String(parseInt(c.textContent||"0",10)+1)});toast("Added to cart — price saved");}
   var rm=e.target.closest("[data-remove-row]"); if(rm){var tr=rm.closest("tr");if(tr)tr.remove();toast("Removed from cart");}
-  var om=e.target.closest("[data-open-modal]"); if(om){var m=document.getElementById(om.dataset.openModal);if(m){m.hidden=false;var f=m.querySelector("button,input,select,textarea");if(f)f.focus();}}
-  var cm=e.target.closest("[data-close-modal]"); if(cm){var box=cm.closest(".modal");if(box)box.hidden=true;}
-  if(e.target.classList&&e.target.classList.contains("modal"))e.target.hidden=true;
+  var om=e.target.closest("[data-open-modal]"); if(om){var m=document.getElementById(om.dataset.openModal);if(m){window.__lastTrigger=om;m.hidden=false;var f=m.querySelector("[data-autofocus],button,input,select,textarea,a[href]");if(f)f.focus();}}
+  var cm=e.target.closest("[data-close-modal]"); if(cm){var box=cm.closest(".modal");if(box){box.hidden=true;if(window.__lastTrigger&&document.contains(window.__lastTrigger))window.__lastTrigger.focus();}}
+  if(e.target.classList&&e.target.classList.contains("modal")){e.target.hidden=true;if(window.__lastTrigger&&document.contains(window.__lastTrigger))window.__lastTrigger.focus();}
   var tb=e.target.closest("[data-toast]"); if(tb)toast(tb.dataset.toast);
   var tc=e.target.closest("[data-toast-close]"); if(tc)$("#toast").hidden=true;
 });
-document.addEventListener("keydown",function(e){if(e.key==="Escape"){$$(".modal").forEach(function(m){m.hidden=true});$$(".side.open,.filters.open").forEach(function(x){x.classList.remove("open")});var s=$("[data-scrim]");if(s)s.hidden=true;}});
+document.addEventListener("keydown",function(e){
+  if(e.key==="Escape"){var was=false;$$(".modal").forEach(function(m){if(!m.hidden){m.hidden=true;was=true;}});$$(".side.open,.filters.open").forEach(function(x){x.classList.remove("open")});var s=$("[data-scrim]");if(s)s.hidden=true;if(was&&window.__lastTrigger&&document.contains(window.__lastTrigger))window.__lastTrigger.focus();}
+  if(e.key==="Tab"){var open=$$(".modal").filter(function(m){return !m.hidden})[0]; if(open){var f=$$("button:not([disabled]),input:not([disabled]),select,textarea,a[href]",open).filter(function(x){return x.offsetParent!==null||x===document.activeElement}); if(f.length){var first=f[0],last=f[f.length-1]; if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus();}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}}}}
+});
 var dz=$("#dropzone"); if(dz)dz.addEventListener("click",function(){toast("File picker would open here — PDF/DOCX only, checked when you upload")});
 })();
 </script>

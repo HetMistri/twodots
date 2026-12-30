@@ -33,7 +33,6 @@
 <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></symbol>
 <symbol id="i-brief" viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2M2 13h20"/></symbol>
 <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></symbol>
-<symbol id="i-bell" viewBox="0 0 24 24"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 8-3 8h18s-3-1-3-8M10.3 21a2 2 0 0 0 3.4 0"/></symbol>
 <symbol id="i-out" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></symbol>
 <symbol id="i-chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
 <symbol id="i-card" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></symbol>
@@ -79,6 +78,14 @@
         </div>
         </div>
     </main>
+
+<!-- ============ WIREFRAME STATES (appendix) ============ -->
+<section aria-label="Wireframe states appendix" style="margin:28px auto;max-width:1280px;width:calc(100% - 40px)">
+  <div class="spread" style="margin-bottom:12px"><h2 style="font-size:20px">Wireframe states</h2><span class="proto-tag">Appendix — alternate states</span></div>
+  <p class="small mut" style="margin-bottom:14px">Alternate states for this page — port-time implementation renders one at a time.</p>
+  <div class="grid g2"><div class="card"><h3 style="font-size:16px;margin-bottom:10px">Loading</h3><div class="stack" style="gap:10px" aria-hidden="true"><div class="skel" style="height:22px;width:55%"></div><div class="skel" style="height:44px"></div><div class="skel" style="height:44px;width:80%"></div></div><p class="cap" style="margin-top:10px">Skeletonshown while categories and preview counts load.</p></div><div class="card"><h3 style="font-size:16px;margin-bottom:10px">No results</h3><div class="empty" style="padding:16px"><div class="eic"><svg class="ic"><use href="#i-search"/></svg></div><h4>No profiles match yet</h4><p class="small mut" style="margin:6px 0 12px">Try a different skill or category.</p><button class="btn sec sm" type="button">Clear search</button></div></div><div class="card"><h3 style="font-size:16px;margin-bottom:10px">Categories failed to load</h3><div class="alert a-err"><svg class="ic"><use href="#i-alert"/></svg><p class="small"><b>We couldn’t load categories.</b> Previews are incomplete — try again.</p></div><button class="btn sec sm" type="button" style="margin-top:12px">Retry</button></div><div class="card"><h3 style="font-size:16px;margin-bottom:10px">Results ready</h3><p class="small">Preview counts loaded. Contact details and CVs remain hidden until a verified purchase.</p><p style="margin-top:10px"><span class="badge b-ok"><svg class="ic sm"><use href="#i-check"/></svg> Previews ready</span></p></div></div>
+</section>
+
 <!-- ============ MODALS ============ -->
 <div class="scrim" data-scrim hidden></div>
 <div class="modal" id="m-payok" hidden role="dialog" aria-modal="true" aria-labelledby="m-payok-t"><div class="box" style="text-align:center">
@@ -162,12 +169,12 @@
 
 <div class="modal" id="m-danger" hidden role="dialog" aria-modal="true" aria-labelledby="m-danger-t"><div class="box">
   <div class="spread"><h2 id="m-danger-t" style="font-size:21px">Request data export</h2><button class="iconbtn" data-close-modal aria-label="Close"><svg class="ic"><use href="#i-x"/></svg></button></div>
-  <p class="small mut" style="margin:10px 0 16px">Export/deletion policy is still being finalised (OQ-020). This pattern shows the confirmation UX: identity re-check, clear scope, audited request.</p>
+  <p class="small mut" style="margin:10px 0 16px">You can export your data as CSV, or request deletion: we verify your identity with a one-time code, then a 31-day grace period applies during which you can cancel. Nothing is deleted until the grace period ends.</p>
   <label class="chk" style="margin-bottom:16px"><input type="checkbox"> I understand this creates an audited support request; nothing is deleted automatically.</label>
   <div class="row" style="justify-content:flex-end"><button class="btn sec" data-close-modal>Cancel</button><button class="btn pri" data-close-modal data-toast="Export request created">Submit request</button></div></div></div>
 
 
-<div class="toast" id="toast" hidden role="status" aria-live="polite"><svg class="ic" style="color:var(--frost)"><use href="#i-check"/></svg><span id="toastMsg"></span><button class="iconbtn" style="background:transparent;border-color:rgba(255,255,255,.3);color:#fff;width:36px;height:36px" data-toast-close aria-label="Dismiss notification"><svg class="ic sm"><use href="#i-x"/></svg></button></div>
+<div class="toast" id="toast" hidden role="status" aria-live="polite"><svg class="ic" style="color:var(--frost)"><use href="#i-check"/></svg><span id="toastMsg"></span><button class="iconbtn" style="background:transparent;border-color:rgba(255,255,255,.3);color:#fff;width:36px;height:36px" data-toast-close aria-label="Dismiss message"><svg class="ic sm"><use href="#i-x"/></svg></button></div>
 
 <script>
 (function(){"use strict";
@@ -179,15 +186,20 @@ document.addEventListener("click",function(e){
   var fb=e.target.closest("#filterBtn"); if(fb){var fl=$("[data-filters]"),sc2=$("[data-scrim]"); if(fl){fl.classList.toggle("open"); if(sc2)sc2.hidden=!fl.classList.contains("open");}}
   if(e.target.hasAttribute&&e.target.hasAttribute("data-scrim")){$$(".side.open,.filters.open").forEach(function(x){x.classList.remove("open")});e.target.hidden=true;}
   var seg=e.target.closest(".seg button,.tabs button"); if(seg&&!seg.disabled){$$("button",seg.parentElement).forEach(function(b){b.setAttribute("aria-selected","false")});seg.setAttribute("aria-selected","true");}
+  var tg=e.target.closest("[data-pressed-toggle]"); if(tg){var on=tg.getAttribute("aria-pressed")!=="true";tg.setAttribute("aria-pressed",String(on));}
+  var ex=e.target.closest("[data-expand]"); if(ex){var tgt=document.getElementById(ex.getAttribute("data-expand")); if(tgt){var open2=tgt.hidden; tgt.hidden=!open2; ex.setAttribute("aria-expanded",String(open2));}}
   var add=e.target.closest("[data-addcart]"); if(add){add.textContent="In cart \u2713";add.classList.remove("pri");add.classList.add("sec");add.disabled=true;$$("[data-cart-count]").forEach(function(c){c.textContent=String(parseInt(c.textContent||"0",10)+1)});toast("Added to cart — price saved");}
   var rm=e.target.closest("[data-remove-row]"); if(rm){var tr=rm.closest("tr");if(tr)tr.remove();toast("Removed from cart");}
-  var om=e.target.closest("[data-open-modal]"); if(om){var m=document.getElementById(om.dataset.openModal);if(m){m.hidden=false;var f=m.querySelector("button,input,select,textarea");if(f)f.focus();}}
-  var cm=e.target.closest("[data-close-modal]"); if(cm){var box=cm.closest(".modal");if(box)box.hidden=true;}
-  if(e.target.classList&&e.target.classList.contains("modal"))e.target.hidden=true;
+  var om=e.target.closest("[data-open-modal]"); if(om){var m=document.getElementById(om.dataset.openModal);if(m){window.__lastTrigger=om;m.hidden=false;var f=m.querySelector("[data-autofocus],button,input,select,textarea,a[href]");if(f)f.focus();}}
+  var cm=e.target.closest("[data-close-modal]"); if(cm){var box=cm.closest(".modal");if(box){box.hidden=true;if(window.__lastTrigger&&document.contains(window.__lastTrigger))window.__lastTrigger.focus();}}
+  if(e.target.classList&&e.target.classList.contains("modal")){e.target.hidden=true;if(window.__lastTrigger&&document.contains(window.__lastTrigger))window.__lastTrigger.focus();}
   var tb=e.target.closest("[data-toast]"); if(tb)toast(tb.dataset.toast);
   var tc=e.target.closest("[data-toast-close]"); if(tc)$("#toast").hidden=true;
 });
-document.addEventListener("keydown",function(e){if(e.key==="Escape"){$$(".modal").forEach(function(m){m.hidden=true});$$(".side.open,.filters.open").forEach(function(x){x.classList.remove("open")});var s=$("[data-scrim]");if(s)s.hidden=true;}});
+document.addEventListener("keydown",function(e){
+  if(e.key==="Escape"){var was=false;$$(".modal").forEach(function(m){if(!m.hidden){m.hidden=true;was=true;}});$$(".side.open,.filters.open").forEach(function(x){x.classList.remove("open")});var s=$("[data-scrim]");if(s)s.hidden=true;if(was&&window.__lastTrigger&&document.contains(window.__lastTrigger))window.__lastTrigger.focus();}
+  if(e.key==="Tab"){var open=$$(".modal").filter(function(m){return !m.hidden})[0]; if(open){var f=$$("button:not([disabled]),input:not([disabled]),select,textarea,a[href]",open).filter(function(x){return x.offsetParent!==null||x===document.activeElement}); if(f.length){var first=f[0],last=f[f.length-1]; if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus();}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}}}}
+});
 var dz=$("#dropzone"); if(dz)dz.addEventListener("click",function(){toast("File picker would open here — PDF/DOCX only, checked when you upload")});
 })();
 </script>

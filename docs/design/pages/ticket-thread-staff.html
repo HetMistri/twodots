@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ticket #T-1055 · Staff detail · Twodots</title>
+<meta name="description" content="Twodots">
+<link rel="stylesheet" href="wireframe.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;500;600;700&family=Poppins:wght@500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* Wireframe states appendix (ticket-thread-staff, page-local) */
+.wf-states{margin-top:28px;border:1.5px dashed var(--line-200);border-radius:var(--r-lg);background:#fff;padding:20px 22px}
+.wf-states>h2{font-size:17px;margin-bottom:4px}
+.wf-state{border:1px solid var(--line-100);border-radius:var(--r-md);padding:14px 16px;margin-top:12px;background:var(--surface-50)}
+.wf-state h3{font-size:14px;margin-bottom:6px}
+.wf-state .row{margin-top:8px}
+.internote{background:var(--surface-100);border:1px solid var(--line-100);border-radius:var(--r-lg);padding:14px 16px;margin-top:10px}
+.internote .lab{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:700;color:var(--ink-700);margin-bottom:8px}
+.internote .lab .cdot{background:var(--ink-700)}
+.assign-wrap{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:8px}
+.assign-wrap select.inp{width:auto;min-width:210px}
+.refund-panel{border:1.5px dashed var(--line-200);background:var(--surface-50);border-radius:var(--r-lg);padding:16px 18px;text-align:center;color:var(--ink-500)}
+.refund-panel.locked{border-color:#F3D9A4;background:var(--warning-bg);color:var(--warning-bd)}
+.refund-panel.locked .ic{color:var(--warning-bd)}
+.status-inline{display:inline-flex;align-items:center;gap:8px}
+.status-inline select.inp{width:auto;min-width:150px}
+.ov-timeline .ov-thread-item{padding:10px 0}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="i-home" viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 22v-8h6v8"/></symbol>
+<symbol id="i-life" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="4"/><path d="m4.9 4.9 4.2 4.2m5.8 5.8 4.2 4.2m0-14.2-4.2 4.2m-5.8 5.8-4.2 4.2"/></symbol>
+<symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></symbol>
+<symbol id="i-user-staff" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/><path d="M16 11v3a1 1 0 0 1-1 1h-6a1 1 0 0 1-1-1v-3z"/><circle cx="12" cy="16" r="1"/></symbol>
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></symbol>
+<symbol id="i-dl" viewBox="0 0 24 24"><path d="M12 3v12m0 0 4-4m-4 4-4-4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></symbol>
+<symbol id="i-file" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M9 13h6M9 17h6"/></symbol>
+<symbol id="i-lock" viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+<symbol id="i-alert" viewBox="0 0 24 24"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/><path d="M12 9v4m0 4h.01"/></symbol>
+<symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
+<symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+<symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+<symbol id="i-arrow-left" viewBox="0 0 24 24"><path d="M19 12H5M5 12l7 7-7 7"/></symbol>
+<symbol id="i-arrow-up-right" viewBox="0 0 24 24"><path d="M13 2H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h7"/><path d="M16 11l3 3-3 3"/></symbol>
+<symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></symbol>
+<symbol id="i-pin" viewBox="0 0 24 24"><path d="M20.9 4.9c-.1-.1-.2-.2-.3-.2l-7-1.4a.5.5 0 0 0-.6.2L3 11.2c-.2.4-.2.9 0 1.3l3.7 5.5c.3.4.8.6 1.3.4l5.5-3.7c.4-.3.6-.8.4-1.3L12 13V6.4l7.9-1.4c.3-.1.5-.4.5-.8s-.2-.6-.5-.7z"/></symbol>
+<symbol id="i-refund" viewBox="0 0 24 24"><path d="M12 3v12m0 0 4-4m-4 4-4-4M3 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/><path d="M9 17h6M9 21h6"/></symbol>
+<symbol id="i-calendar" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><path d="M16 2v4M8 2v4M3 10h18"/></symbol>
+<symbol id="i-receipt" viewBox="0 0 24 24"><path d="M9 11l3 3L22 4M4.1 19.5l1.5 4.3c.2.6.8 1 1.4.7h13.2c.6-.3 1.1-.9 1.1-1.6V7.7c0-.6-.4-1-1-1h-2"/><path d="M17 14h2M12 14h2M17 19h2M12 19h2M9 14h2M9 19h2M7 7h10M15 9h2M10 9h2"/></symbol>
+<symbol id="i-settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.1-1.2l2-1.6-2-3.4-2.4 1a7 7 0 0 0-2-1.2L14 3h-4l-.5 2.6a7 7 0 0 0-2 1.2l-2.4-1-2 3.4 2 1.6A7 7 0 0 0 5 12c0 .4 0 .8.1 1.2l-2 1.6 2 3.4 2.4-1a7 7 0 0 0 2 1.2L10 21h4l.5-2.6a7 7 0 0 0 2-1.2l2.4 1 2-3.4-2-1.6c.1-.4.1-.8.1-1.2Z"/></symbol>
+</defs></svg>
+<div class="wrap"><div class="shell">
+<aside class="side" data-side aria-label="Staff navigation">
+  <div class="brand"><span class="logo-mark">2·</span><span><b>Twodots</b><small>Staff workspace</small></span></div>
+  <a class="snav" href="admin-dashboard.html"><svg class="ic"><use href="#i-home"/></svg>Dashboard</a>
+  <a class="snav" href="admin-tickets.html" aria-current="page"><svg class="ic"><use href="#i-life"/></svg>Tickets</a>
+  <div class="grp">Platform</div>
+  <a class="snav" href="admin-users.html"><svg class="ic"><use href="#i-user"/></svg>Users</a>
+  <a class="snav" href="admin-settings.html"><svg class="ic"><use href="#i-settings"/></svg>Platform settings</a>
+  <div class="foot">
+    <button class="snav" data-toast="Logged out"><svg class="ic"><use href="#i-x"/></svg>Log out</button>
+  </div>
+</aside>
+<div class="main">
+<div class="top"><button class="iconbtn mobnav" data-menu aria-label="Open navigation"><svg class="ic"><use href="#i-menu"/></svg></button><span class="ttl" data-top-title>Ticket #T-1055</span>
+  <div class="search"><svg class="ic sm"><use href="#i-search"/></svg><input placeholder="Search tickets, customers…" aria-label="Search tickets"></div>
+  <span class="avatar" style="background:#023E8A">SM</span></div>
+<div class="page"><article class="screen on" data-screen="ticket-thread-staff" data-title="Ticket #T-1055 · Staff detail">
+  <div class="pagehead"><div><p class="crumb">Staff › <b>Ticket #T-1055</b></p><h1>Ticket #T-1055 · Staff detail</h1><p class="sub">Refund request — wrong profile purchased · Order #ORD-2081 · Deep link: /admin/tickets/T-1055</p></div><div class="acts"><a class="btn ghost sm" href="admin-tickets.html"><svg class="ic sm"><use href="#i-arrow-left"/></svg>Back to queue</a><a class="btn pri sm" href="/admin/orders/ORD-2081"><svg class="ic sm" aria-hidden="true"><use href="#i-arrow-up-right"/></svg>Open order</a></div></div>
+
+  <!-- Inspector rail: assign + status/priority inline selects -->
+  <div class="card"><div class="hd"><div><h3>Case controls</h3><p class="sub">Assign, status and priority are staff-controlled. Destructive transitions require confirmation.</p></div></div>
+  <div class="grid g2">
+    <div class="kv"><dt>Assigned to</dt><dd><div class="assign-wrap"><select class="inp" id="assignSelect"><option>Unassigned</option><option selected>Samira M. (you)</option><option>Raj P.</option><option>Leila K.</option></select><span class="cap mut" style="margin-left:8px">Permission-gated: assign_ticket</span></div></dd><dt>Linked order</dt><dd class="num"><a class="btn ghost sm" href="/admin/orders/ORD-2081">#ORD-2081 · ₹2,500 · Paid <svg class="ic sm" aria-hidden="true"><use href="#i-arrow-up-right"/></svg></a></dd></div>
+    <div class="kv"><dt>Status</dt><dd><div class="status-inline"><select class="inp" id="statusSelect"><option selected>Under review</option><option>In progress</option><option>Resolved</option><option>Closed</option></select><span class="cap mut" style="margin-left:8px">Destructive transitions confirm first</span></div></dd><dt>Priority</dt><dd><div class="status-inline"><select class="inp" id="prioritySelect"><option selected>Normal</option><option>High</option><option>Urgent</option></select></div></dd></div>
+  </div></div>
+
+  <div class="card" style="margin-top:16px"><div class="hd"><div><h3>Conversation</h3><p class="sub">Customer messages plus staff replies. Internal notes are never visible to the customer.</p></div></div>
+  <div class="stack" style="gap:10px" id="thread" role="log" aria-label="Ticket conversation">
+    <div class="ov-thread-item"><div class="ov-thread-dot" aria-hidden="true"><svg class="ic sm"><use href="#i-user"/></svg></div><div><p class="small mut"><b style="color:var(--ink-900)">Customer</b> <span class="cap">2 Dec · 09:14</span></p><div class="impact" style="margin-top:4px"><p class="small">I bought the wrong profile (order #ORD-2081). Please advise on a refund.</p></div></div></div>
+    <div class="ov-thread-item"><div class="ov-thread-dot" aria-hidden="true" style="border-color:var(--brand-800);color:var(--brand-800)"><svg class="ic sm" style="color:#fff"><use href="#i-user-staff"/></svg></div><div><p class="small mut"><b style="color:var(--ink-900)">Samira M. (staff)</b> <span class="badge b-brand" style="font-size:11px;margin-left:6px">Staff</span> <span class="cap">2 Dec · 11:02</span></p><div class="impact" style="margin-top:4px"><p class="small">Thanks — we are reviewing order #ORD-2081. Opening this ticket does not move money or change access; any refund is a separate, audited staff action.</p></div></div></div>
+  </div></div>
+
+  <!-- Internal note composer: gated (permitted variant shown) -->
+  <div class="internote" id="internalComposer">
+    <div class="lab"><svg class="ic sm" aria-hidden="true"><use href="#i-pin"/></svg><span>Internal note (not visible to customer)</span> <span class="badge b-neu" style="font-size:10.5px">Internal</span></div>
+    <div class="field" style="margin-bottom:10px"><label class="small mut" style="margin-bottom:4px;display:block">Note</label><textarea class="inp" id="internalNote" placeholder="Staff-only note — not sent to the customer…" rows="3"></textarea></div>
+    <div class="row"><button class="btn pri sm" id="sendInternal"><svg class="ic sm"><use href="#i-plus"/></svg>Add internal note</button><button class="btn ghost sm" data-toast="Note not saved (wireframe demo)">Discard</button></div>
+  </div>
+
+  <!-- Refund-intent panel: superadmin-only / subadmin disabled-with-reason -->
+  <div class="card refund-panel locked" id="refundPanel" style="margin-top:16px">
+    <svg class="ic" aria-hidden="true"><use href="#i-refund"/></svg>
+    <p class="small mut" style="margin:6px 0 0"><b style="color:var(--ink-900)">Refund intent</b> — locked. Requires the <code class="pcode">refund_intent</code> permission (superadmin only). Subadmins without it see this disabled state, not a generic refusal.</p>
+    <p class="row" style="margin-top:10px"><button class="btn sec sm" disabled>Record refund intent</button></p>
+  </div>
+
+  <!-- Events timeline: .ov-timeline audit events -->
+  <div class="card" style="margin-top:16px"><div class="hd"><div><h3>Events timeline</h3><p class="sub">Audit events for this ticket.</p></div></div>
+  <div class="ov-timeline" id="timeline">
+    <div class="ov-thread-item"><div class="ov-thread-dot ov-status-dot ok" aria-hidden="true"></div><div><p class="small mut"><b style="color:var(--ink-900)">Samira M.</b> <span class="cap">2 Dec · 09:14</span></p><p class="small">Ticket created by customer · Order #ORD-2081 · Refund request</p></div></div>
+    <div class="ov-thread-item"><div class="ov-thread-dot ov-status-dot neu" aria-hidden="true"></div><div><p class="small mut"><b style="color:var(--ink-900)">System</b> <span class="cap">2 Dec · 11:02</span></p><p class="small">Assigned to Samira M. · Status set to Under review</p></div></div>
+    <div class="ov-thread-item"><div class="ov-thread-dot ov-status-dot warn" aria-hidden="true"></div><div><p class="small mut"><b style="color:var(--ink-900)">Samira M.</b> <span class="cap">2 Dec · 14:10</span></p><p class="small">Internal note added · Refund intent panel inspected (permission withheld)</p></div></div>
+  </div></div>
+
+  <!-- Wireframe states appendix -->
+  <section class="wf-states" aria-label="Wireframe states"><h2>Wireframe states</h2><p class="small mut">Alternate states for this staff ticket detail. The main screen above shows the permitted internal-note composer and the locked refund-intent panel (success state). Everything below is part of the same wireframe.</p>
+  <div class="wf-state"><h3>Loading</h3><p class="small mut">Controls, thread and timeline load while permissions are evaluated.</p><div class="skel" style="height:110px;margin-top:10px" aria-hidden="true"></div><p class="cap mut" style="margin-top:8px" role="status">Loading ticket #T-1055 (staff)…</p></div>
+  <div class="wf-state"><h3>Internal notes not permitted</h3><p class="small mut">When <code class="pcode">view_ticket_internal_notes</code> is withheld, the internal-note composer is <b>hidden entirely</b> (not rendered as disabled).</p></div>
+  <div class="wf-state"><h3>Assign withheld</h3><p class="small mut">When <code class="pcode">assign_ticket</code> is withheld, the assign dropdown is hidden and the assignee shows as read-only text.</p></div>
+  <div class="wf-state"><h3>Destructive transition confirm</h3><p class="small mut">Moving status to Closed or Reopened shows a confirmation dialog describing consequences before applying.</p></div>
+  <div class="wf-state"><h3>Error</h3><div class="errsum"><h4><svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg>Could not load ticket controls</h4><p class="small">Staff detail for #T-1055 could not be loaded. <button class="btn ghost sm" data-toast="Retrying…">Retry</button></p></div></div>
+  <div class="wf-state"><h3>Refund intent permitted</h3><p class="small mut">Superadmin variant: the refund-intent panel is enabled with a "Record refund intent" action (manual &amp; audited — never moves money by itself).</p></div>
+  </section>
+
+</article></div>
+<div class="footbar"><span style="margin-left:auto" class="row"><a class="btn sec sm" href="admin-tickets.html">Back to queue</a><a class="btn pri sm" href="/admin/orders/ORD-2081">Open order</a></span></div>
+</div></div></div>
+
+<!-- ============ MODALS ============ -->
+<div class="scrim" data-scrim hidden></div>
+<div class="modal" id="m-confirm" hidden role="dialog" aria-modal="true" aria-labelledby="m-confirm-t"><div class="box">
+  <div class="spread"><h2 id="m-confirm-t" style="font-size:21px">Confirm status change</h2><button class="iconbtn" data-close-modal aria-label="Close"><svg class="ic"><use href="#i-x"/></svg></button></div>
+  <p class="small mut" style="margin:10px 0 16px">Changing status to <b id="confirmTarget">Closed</b> will <span id="confirmEffect">notify the customer and close the thread</span>. This cannot be undone from this screen.</p>
+  <div class="row" style="justify-content:flex-end"><button class="btn sec" data-close-modal>Cancel</button><button class="btn dng" data-close-modal data-toast="Status changed &amp; audit-logged">Confirm</button></div></div></div>
+<div class="toast" id="toast" hidden role="status" aria-live="polite"><svg class="ic" style="color:var(--frost)"><use href="#i-check"/></svg><span id="toastMsg"></span><button class="iconbtn" style="background:transparent;border-color:rgba(255,255,255,.3);color:#fff;width:36px;height:36px" data-toast-close aria-label="Dismiss notification"><svg class="ic sm"><use href="#i-x"/></svg></button></div>
+<script>
+(function(){"use strict";
+var $=function(s,c){return (c||document).querySelector(s)},$$=function(s,c){return Array.prototype.slice.call((c||document).querySelectorAll(s))};
+var toastTimer=null;
+function toast(msg){var t=$("#toast");if(!t)return;var m=$("#toastMsg");if(m)m.textContent=msg;t.hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(function(){t.hidden=true},4600);}
+document.addEventListener("click",function(e){
+  var menu=e.target.closest("[data-menu]"); if(menu){var side=$(".side"),sc=$("[data-scrim]"); if(side){side.classList.toggle("open"); if(sc)sc.hidden=!side.classList.contains("open");}}
+  if(e.target.hasAttribute&&e.target.hasAttribute("data-scrim")){$$(".side.open,.filters.open").forEach(function(x){x.classList.remove("open")});e.target.hidden=true;}
+  var om=e.target.closest("[data-open-modal]"); if(om){var m=document.getElementById(om.dataset.openModal);if(m){m.hidden=false;var f=m.querySelector("button,input,select,textarea");if(f)f.focus();}}
+  var cm=e.target.closest("[data-close-modal]"); if(cm){var box=cm.closest(".modal");if(box)box.hidden=true;}
+  if(e.target.classList&&e.target.classList.contains("modal"))e.target.hidden=true;
+  var tb=e.target.closest("[data-toast]"); if(tb)toast(tb.dataset.toast);
+  var tc=e.target.closest("[data-toast-close]"); if(tc)$("#toast").hidden=true;
+  var as=e.target.closest("#statusSelect"); if(as){var v=as.value; if(v==="Closed"||v==="Reopened"){var m=document.getElementById("m-confirm");if(m){m.hidden=false;document.getElementById("confirmTarget").textContent=v;document.getElementById("confirmEffect").textContent="will "+(v==="Closed"?"notify the customer and close the thread":"reopen the thread and notify the customer");}}}
+});
+document.addEventListener("keydown",function(e){if(e.key==="Escape"){$$(".modal").forEach(function(m){m.hidden=true});$$(".side.open,.filters.open").forEach(function(x){x.classList.remove("open")});var s=$("[data-scrim]");if(s)s.hidden=true;}});
+var inTxt=document.getElementById("internalNote"), inBtn=document.getElementById("sendInternal"); if(inTxt&&inBtn){inTxt.addEventListener("input",function(){inBtn.disabled=!inTxt.value.trim();});}
+})();
+</script>
+</body>
+</html>

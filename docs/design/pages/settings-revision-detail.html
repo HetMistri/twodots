@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Settings revision — Platform · Twodots</title>
+<meta name="description" content="Twodots">
+<link rel="stylesheet" href="wireframe.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;500;600;700&family=Poppins:wght@500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* Wireframe states appendix (settings-revision-detail, page-local) */
+.wf-states{margin-top:28px;border:1.5px dashed var(--line-200);border-radius:var(--r-lg);background:#fff;padding:20px 22px}
+.wf-states>h2{font-size:17px;margin-bottom:4px}
+.wf-state{border:1px solid var(--line-100);border-radius:var(--r-md);padding:14px 16px;margin-top:12px;background:var(--surface-50)}
+.wf-state h3{font-size:14px;margin-bottom:6px}
+.readonly-note{background:var(--info-bg);border:1px solid var(--mist);border-radius:var(--r-lg);padding:12px 14px;color:var(--info-d);margin-top:10px}
+.readonly-note p{margin:0}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="i-home" viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 22v-8h6v8"/></symbol>
+<symbol id="i-life" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="4"/><path d="m4.9 4.9 4.2 4.2m5.8 5.8 4.2 4.2m0-14.2-4.2 4.2m-5.8 5.8-4.2 4.2"/></symbol>
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></symbol>
+<symbol id="i-dl" viewBox="0 0 24 24"><path d="M12 3v12m0 0 4-4m-4 4-4-4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></symbol>
+<symbol id="i-file" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M9 13h6M9 17h6"/></symbol>
+<symbol id="i-lock" viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+<symbol id="i-alert" viewBox="0 0 24 24"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/><path d="M12 9v4m0 4h.01"/></symbol>
+<symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
+<symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+<symbol id="i-arrow-left" viewBox="0 0 24 24"><path d="M19 12H5M5 12l7 7-7 7"/></symbol>
+<symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></symbol>
+<symbol id="i-scroll" viewBox="0 0 24 24"><path d="M8 3h11a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H8"/><path d="M4 7v13a2 2 0 0 0 2 2M8 7H4a2 2 0 0 0-2 2v1h16"/><path d="M11 11h6M11 15h4"/></symbol>
+<symbol id="i-settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.1-1.2l2-1.6-2-3.4-2.4 1a7 7 0 0 0-2-1.2L14 3h-4l-.5 2.6a7 7 0 0 0-2 1.2l-2.4-1-2 3.4 2 1.6A7 7 0 0 0 5 12c0 .4 0 .8.1 1.2l-2 1.6 2 3.4 2.4-1a7 7 0 0 0 2 1.2L10 21h4l.5-2.6a7 7 0 0 0 2-1.2l2.4 1 2-3.4-2-1.6c.1-.4.1-.8.1-1.2Z"/></symbol>
+</defs></svg>
+<div class="wrap"><div class="shell">
+<aside class="side" data-side aria-label="Superadmin navigation">
+  <div class="brand"><span class="logo-mark">2·</span><span><b>Twodots</b><small>Platform workspace</small></span></div>
+  <a class="snav" href="admin-dashboard.html"><svg class="ic"><use href="#i-home"/></svg>Dashboard</a>
+  <a class="snav" href="admin-settings.html" aria-current="page"><svg class="ic"><use href="#i-settings"/></svg>Platform settings</a>
+  <div class="grp">Platform</div>
+  <a class="snav" href="admin-users.html"><svg class="ic"><use href="#i-scroll"/></svg>Users</a>
+  <a class="snav" href="admin-access.html"><svg class="ic"><use href="#i-file"/></svg>Subadmins &amp; groups</a>
+  <a class="snav" href="admin-audit.html"><svg class="ic"><use href="#i-scroll"/></svg>Audit log</a>
+  <div class="foot">
+    <button class="snav" data-toast="Logged out"><svg class="ic"><use href="#i-x"/></svg>Log out</button>
+  </div>
+</aside>
+<div class="main">
+<div class="top"><button class="iconbtn mobnav" data-menu aria-label="Open navigation"><svg class="ic"><use href="#i-menu"/></svg></button><span class="ttl" data-top-title>Settings revision</span>
+  <div class="search"><svg class="ic sm"><use href="#i-search"/></svg><input placeholder="Search settings…" aria-label="Search settings"></div>
+  <span class="avatar" style="background:#023E8A">SA</span></div>
+<div class="page"><article class="screen on" data-screen="settings-revision-detail" data-title="Settings revision">
+  <div class="pagehead"><div><p class="crumb">Platform › <b>Platform settings</b> › Revision #42</p><h1>Settings revision #42</h1><p class="sub">Read-only revision detail. Historical settings values are never overwritten.</p></div><div class="acts"><a class="btn ghost sm" href="admin-settings.html"><svg class="ic sm"><use href="#i-arrow-left"/></svg>Back to settings</a></div></div>
+
+  <div class="card"><div class="hd"><div><h3>Revision #42 — platform settings</h3><p class="sub">Effective 30 Dec 2026 · Changed by Superadmin · Audit-logged</p></div></div>
+  <div class="tblwrap"><table style="min-width:660px"><thead><tr><th>Setting</th><th>Previous value</th><th>Current value</th><th>Effective</th><th class="r">Type</th></tr></thead><tbody>
+    <tr><td><span class="pcode">razorpay_mode</span></td><td>test</td><td>live</td><td class="cap">30 Dec 2026</td><td class="r"><span class="badge b-neu">Secret (server-side)</span></td></tr>
+    <tr><td><span class="pcode">cv_max_size_mb</span></td><td>5</td><td>10</td><td class="cap">30 Dec 2026</td><td class="r"><span class="badge b-neu">Integer</span></td></tr>
+    <tr><td><span class="pcode">cv_allowed_formats</span></td><td>pdf, docx</td><td>pdf, docx</td><td class="cap">unchanged</td><td class="r"><span class="badge b-neu">List</span></td></tr>
+    <tr><td><span class="pcode">ml_model</span></td><td>—</td><td>sentence-transformers/all-MiniLM-L6-v2</td><td class="cap">30 Dec 2026</td><td class="r"><span class="badge b-neu">String</span></td></tr>
+  </tbody></table></div>
+  <div class="readonly-note"><p><b>Read-only.</b> This revision detail is informational. Changes are made on the Platform settings page and create a new revision; completed orders keep their price snapshots.</p></div>
+  <div class="row" style="margin-top:14px"><button class="btn sec sm" disabled data-toast="Export disabled — endpoint unresolved"><svg class="ic sm"><use href="#i-dl"/></svg>Export revision</button><span class="cap mut">Export disabled — export endpoint not yet resolved.</span></div>
+  </div>
+
+  <!-- Wireframe states appendix -->
+  <section class="wf-states" aria-label="Wireframe states"><h2>Wireframe states</h2><p class="small mut">Alternate states for the settings revision detail. The main screen above shows a read-only revision table with export disabled (success state). Everything below is part of the same wireframe.</p>
+  <div class="wf-state"><h3>Loading</h3><p class="small mut">Revision rows and metadata load while the setting history is fetched.</p><div class="skel" style="height:96px;margin-top:10px" aria-hidden="true"></div><p class="cap mut" style="margin-top:8px" role="status">Loading revision #42…</p></div>
+  <div class="wf-state"><h3>Empty — no revision</h3><div class="empty"><div class="eic"><svg class="ic lg" aria-hidden="true"><use href="#i-settings"/></svg></div><h3>No revision found</h3><p class="small mut" style="margin:8px 0 16px">This settings revision doesn't exist.</p></div></div>
+  <div class="wf-state"><h3>Error</h3><div class="errsum"><h4><svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg>Could not load revision</h4><p class="small">Revision #42 could not be loaded. <button class="btn ghost sm" data-toast="Reloading revision…">Retry</button></p></div></div>
+  <div class="wf-state"><h3>Export disabled note</h3><p class="small mut">The export button stays disabled with "Export disabled — export endpoint not yet resolved" until the audit-log/export endpoint exists. No file_key or download URL is rendered.</p></div>
+  </section>
+
+</article></div>
+<div class="footbar"><span style="margin-left:auto" class="row"><a class="btn sec sm" href="admin-settings.html">Back to settings</a></span></div>
+</div></div></div>
+
+<!-- ============ MODALS ============ -->
+<div class="scrim" data-scrim hidden></div>
+<div class="toast" id="toast" hidden role="status" aria-live="polite"><svg class="ic" style="color:var(--frost)"><use href="#i-check"/></svg><span id="toastMsg"></span><button class="iconbtn" style="background:transparent;border-color:rgba(255,255,255,.3);color:#fff;width:36px;height:36px" data-toast-close aria-label="Dismiss notification"><svg class="ic sm"><use href="#i-x"/></svg></button></div>
+<script>
+(function(){"use strict";
+var $=function(s,c){return (c||document).querySelector(s)},$$=function(s,c){return Array.prototype.slice.call((c||document).querySelectorAll(s))};
+var toastTimer=null;
+function toast(msg){var t=$("#toast");if(!t)return;var m=$("#toastMsg");if(m)m.textContent=msg;t.hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(function(){t.hidden=true},4600);}
+document.addEventListener("click",function(e){
+  var menu=e.target.closest("[data-menu]"); if(menu){var side=$(".side"),sc=$("[data-scrim]"); if(side){side.classList.toggle("open"); if(sc)sc.hidden=!side.classList.contains("open");}}
+  if(e.target.hasAttribute&&e.target.hasAttribute("data-scrim")){$$(".side.open,.filters.open").forEach(function(x){x.classList.remove("open")});e.target.hidden=true;}
+  var om=e.target.closest("[data-open-modal]"); if(om){var m=document.getElementById(om.dataset.openModal);if(m){m.hidden=false;var f=m.querySelector("button,input,select,textarea");if(f)f.focus();}}
+  var cm=e.target.closest("[data-close-modal]"); if(cm){var box=cm.closest(".modal");if(box)box.hidden=true;}
+  if(e.target.classList&&e.target.classList.contains("modal"))e.target.hidden=true;
+  var tb=e.target.closest("[data-toast]"); if(tb)toast(tb.dataset.toast);
+  var tc=e.target.closest("[data-toast-close]"); if(tc)$("#toast").hidden=true;
+});
+document.addEventListener("keydown",function(e){if(e.key==="Escape"){$$(".modal").forEach(function(m){m.hidden=true});$$(".side.open,.filters.open").forEach(function(x){x.classList.remove("open")});var s=$("[data-scrim]");if(s)s.hidden=true;}});
+})();
+</script>
+</body>
+</html>

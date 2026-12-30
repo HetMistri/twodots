@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Verifying payment · Twodots</title>
+<meta name="description" content="Twodots">
+<link rel="stylesheet" href="wireframe.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;500;600;700&family=Poppins:wght@500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* Wireframe states appendix (checkout-confirm-return, page-local) */
+.wf-states{margin-top:28px;border:1.5px dashed var(--line-200);border-radius:var(--r-lg);background:#fff;padding:20px 22px}
+.wf-states>h2{font-size:17px;margin-bottom:4px}
+.wf-state{border:1px solid var(--line-100);border-radius:var(--r-md);padding:14px 16px;margin-top:12px;background:var(--surface-50)}
+.wf-state h3{font-size:14px;margin-bottom:6px}
+.verify-head{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.verify-head .ring{width:44px;height:44px}
+.verify-note{background:var(--info-bg);border:1px solid var(--mist);border-radius:var(--r-lg);padding:14px 16px;color:var(--info-d);margin-top:14px}
+.verify-note p{margin:0}
+.order-sum{background:#fff;border:1px solid var(--line-200);border-radius:var(--r-lg);padding:16px 18px;margin-top:14px}
+</style>
+</head>
+<body class="focusmode">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="i-home" viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 22v-8h6v8"/></symbol>
+<symbol id="i-cart" viewBox="0 0 24 24"><circle cx="9" cy="20" r="1.6"/><circle cx="17" cy="20" r="1.6"/><path d="M2 3h3l2.6 12.4a1 1 0 0 0 1 .6h8.9a1 1 0 0 0 1-.8L20.5 7H6"/></symbol>
+<symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 22s8-3.6 8-10V5l-8-3-8 3v7c0 6.4 8 10 8 10Z"/><path d="m9 11.5 2 2 4-4.5"/></symbol>
+<symbol id="i-lock" viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+<symbol id="i-alert" viewBox="0 0 24 24"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/><path d="M12 9v4m0 4h.01"/></symbol>
+<symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+<symbol id="i-arrow-left" viewBox="0 0 24 24"><path d="M19 12H5M5 12l7 7-7 7"/></symbol>
+<symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></symbol>
+<symbol id="i-receipt" viewBox="0 0 24 24"><path d="M9 11l3 3L22 4M4.1 19.5l1.5 4.3c.2.6.8 1 1.4.7h13.2c.6-.3 1.1-.9 1.1-1.6V7.7c0-.6-.4-1-1-1h-2"/><path d="M17 14h2M12 14h2M17 19h2M12 19h2M9 14h2M9 19h2M7 7h10M15 9h2M10 9h2"/></symbol>
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></symbol>
+<symbol id="i-life" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="4"/><path d="m4.9 4.9 4.2 4.2m5.8 5.8 4.2 4.2m0-14.2-4.2 4.2m-5.8 5.8-4.2 4.2"/></symbol>
+</defs></svg>
+<div class="wrap"><div class="shell">
+<div class="side" style="display:none" aria-hidden="true"></div>
+<div class="main">
+<div class="top"><button class="iconbtn mobnav" data-menu aria-label="Open navigation" style="display:none"></button><span class="ttl" data-top-title>Verifying payment</span>
+  <div class="search" style="display:none"></div>
+  <span class="avatar" style="background:#0077B6;display:none"></span></div>
+<div class="page"><article class="screen on" data-screen="checkout-confirm-return" data-title="Verifying payment">
+  <div class="pagehead"><div><p class="crumb">Checkout › <b>Confirming payment</b></p><h1>Verifying payment with server…</h1><p class="sub">Please wait while we confirm your Razorpay payment. Nothing is unlocked until verification completes.</p></div><div class="acts"><a class="btn ghost sm" href="employer-cart.html"><svg class="ic sm"><use href="#i-arrow-left"/></svg>Back to cart</a></div></div>
+
+  <div class="verify-head"><div class="ring"><svg width="44" height="44"><circle cx="22" cy="22" r="18" stroke="var(--line-200)" stroke-width="4" fill="none"/><circle cx="22" cy="22" r="18" stroke="var(--brand-600)" stroke-width="4" fill="none" stroke-dasharray="56 56" style="animation:spin 1s linear infinite"><animate attributeName="stroke-dashoffset" values="0;112" dur="1.2s" repeatCount="indefinite"/></circle></svg></div><div><div class="small" style="font-weight:700;color:var(--ink-900)">Payment in progress</div><p class="cap mut" style="margin:2px 0 0">Razorpay is confirming the payment with our server. Do not refresh or close this page.</p></div></div>
+
+  <div class="order-sum"><div class="spread"><div><h3 style="font-size:15px">Order #ORD-2081</h3></div><div class="num">₹2,500</div></div><div class="div" style="margin:10px 0"></div>
+  <div class="tblwrap"><table style="min-width:480px"><thead><tr><th>Item</th><th>Category</th><th class="r">Amount</th></tr></thead><tbody>
+    <tr><td>Candidate 104</td><td>IT · WordPress</td><td class="r num">₹1,500</td></tr>
+    <tr><td>Candidate 31</td><td>CA</td><td class="r num">₹1,000</td></tr></tbody></table></div>
+  <p class="cap mut" style="margin-top:10px">Access and CV downloads are granted only after this payment verifies server-side. A client-only success page grants nothing until your purchases refetch.</p>
+  <div class="verify-note"><p><b>Why this screen exists:</b> Razorpay returns you here after checkout. We verify the payment signature and order identity server-side before any entitlement is created. Duplicate or out-of-order events cannot double-charge or double-grant access.</p></div>
+  </div>
+
+  <!-- Wireframe states appendix -->
+  <section class="wf-states" aria-label="Wireframe states"><h2>Wireframe states</h2><p class="small mut">Alternate states for the checkout confirm/return page. The main screen above shows the indeterminate verifying state (success-path in progress). Everything below is part of the same wireframe.</p>
+  <div class="wf-state"><h3>Verifying (indeterminate)</h3><p class="small mut">"Verifying payment with server…" with a spinner. No progress percent is shown unless real.</p></div>
+  <div class="wf-state"><h3>Webhook pending</h3><p class="small mut">Payment authorized at Razorpay but the webhook hasn't arrived yet. The page keeps verifying; access is not granted until the webhook is processed.</p></div>
+  <div class="wf-state"><h3>Success</h3><div class="a-ok"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><p class="small"><b style="color:var(--ink-900)">Payment confirmed.</b> Order #ORD-2081 · ₹2,500 · 2 profiles unlocked (lifetime access). Your purchases will refetch and access appears shortly.</p></div></div>
+  <div class="wf-state"><h3>Failed</h3><div class="a-err"><svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg><p class="small"><b style="color:var(--ink-900)">Payment didn't complete.</b> No amount was captured and no access was granted. Your cart is unchanged — retry safely; duplicate attempts can't double-charge.</p></div></div>
+  <div class="wf-state"><h3>Grants nothing until refetch</h3><p class="small mut">Even on success, no profile or CV is revealed on this page. The employer's purchases list refetches server-side, and unlocked profiles appear there.</p></div>
+  </section>
+
+</article></div>
+<div class="footbar"><span style="margin-left:auto" class="row"><a class="btn sec sm" href="employer-cart.html">Back to cart</a></span></div>
+</div></div></div>
+
+<!-- ============ MODALS ============ -->
+<div class="scrim" data-scrim hidden></div>
+<div class="toast" id="toast" hidden role="status" aria-live="polite"><svg class="ic" style="color:var(--frost)"><use href="#i-check"/></svg><span id="toastMsg"></span><button class="iconbtn" style="background:transparent;border-color:rgba(255,255,255,.3);color:#fff;width:36px;height:36px" data-toast-close aria-label="Dismiss notification"><svg class="ic sm"><use href="#i-x"/></svg></button></div>
+<script>
+(function(){"use strict";
+var $=function(s,c){return (c||document).querySelector(s)},$$=function(s,c){return Array.prototype.slice.call((c||document).querySelectorAll(s))};
+var toastTimer=null;
+function toast(msg){var t=$("#toast");if(!t)return;var m=$("#toastMsg");if(m)m.textContent=msg;t.hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(function(){t.hidden=true},4600);}
+document.addEventListener("click",function(e){
+  var menu=e.target.closest("[data-menu]"); if(menu){var side=$(".side"),sc=$("[data-scrim]"); if(side){side.classList.toggle("open"); if(sc)sc.hidden=!side.classList.contains("open");}}
+  if(e.target.hasAttribute&&e.target.hasAttribute("data-scrim")){$$(".side.open,.filters.open").forEach(function(x){x.classList.remove("open")});e.target.hidden=true;}
+  var om=e.target.closest("[data-open-modal]"); if(om){var m=document.getElementById(om.dataset.openModal);if(m){m.hidden=false;var f=m.querySelector("button,input,select,textarea");if(f)f.focus();}}
+  var cm=e.target.closest("[data-close-modal]"); if(cm){var box=cm.closest(".modal");if(box)box.hidden=true;}
+  if(e.target.classList&&e.target.classList.contains("modal"))e.target.hidden=true;
+  var tb=e.target.closest("[data-toast]"); if(tb)toast(tb.dataset.toast);
+  var tc=e.target.closest("[data-toast-close]"); if(tc)$("#toast").hidden=true;
+});
+document.addEventListener("keydown",function(e){if(e.key==="Escape"){$$(".modal").forEach(function(m){m.hidden=true});$$(".side.open,.filters.open").forEach(function(x){x.classList.remove("open")});var s=$("[data-scrim]");if(s)s.hidden=true;}});
+})();
+</script>
+</body>
+</html>

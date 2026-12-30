@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Profile picture · Employee · Twodots</title>
+<meta name="description" content="Twodots">
+<link rel="stylesheet" href="wireframe.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;500;600;700&family=Poppins:wght@500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* Wireframe states appendix (profile-picture-manage, page-local) */
+.wf-states{margin-top:28px;border:1.5px dashed var(--line-200);border-radius:var(--r-lg);background:#fff;padding:20px 22px}
+.wf-states>h2{font-size:17px;margin-bottom:4px}
+.wf-state{border:1px solid var(--line-100);border-radius:var(--r-md);padding:14px 16px;margin-top:12px;background:var(--surface-50)}
+.wf-state h3{font-size:14px;margin-bottom:6px}
+.pic-wrap{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin-top:10px}
+.pic{width:110px;height:110px;border-radius:50%;background:#023E8A;color:#fff;display:grid;place-items:center;font-family:var(--fh);font-weight:700;font-size:24px;flex:none;border:3px solid #fff;box-shadow:var(--sh-sm)}
+.pick{background:var(--brand-50);border:1px solid var(--brand-100);color:var(--brand-800)}
+.presigned-note{background:var(--info-bg);border:1px solid var(--mist);border-radius:var(--r-lg);padding:12px 14px;color:var(--info-d);margin-top:10px}
+.presigned-note p{margin:0}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="i-home" viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 22v-8h6v8"/></symbol>
+<symbol id="i-life" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="4"/><path d="m4.9 4.9 4.2 4.2m5.8 5.8 4.2 4.2m0-14.2-4.2 4.2m-5.8 5.8-4.2 4.2"/></symbol>
+<symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></symbol>
+<symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></symbol>
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></symbol>
+<symbol id="i-lock" viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+<symbol id="i-alert" viewBox="0 0 24 24"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/><path d="M12 9v4m0 4h.01"/></symbol>
+<symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
+<symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+<symbol id="i-arrow-left" viewBox="0 0 24 24"><path d="M19 12H5M5 12l7 7-7 7"/></symbol>
+<symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></symbol>
+<symbol id="i-trash" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></symbol>
+<symbol id="i-up" viewBox="0 0 24 24"><path d="M12 15V3m0 0 4 4m-4-4L8 7"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></symbol>
+<symbol id="i-settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.1-1.2l2-1.6-2-3.4-2.4 1a7 7 0 0 0-2-1.2L14 3h-4l-.5 2.6a7 7 0 0 0-2 1.2l-2.4-1-2 3.4 2 1.6A7 7 0 0 0 5 12c0 .4 0 .8.1 1.2l-2 1.6 2 3.4 2.4-1a7 7 0 0 0 2 1.2L10 21h4l.5-2.6a7 7 0 0 0 2-1.2l2.4 1 2-3.4-2-1.6c.1-.4.1-.8.1-1.2Z"/></symbol>
+<symbol id="i-file" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M9 13h6M9 17h6"/></symbol>
+<symbol id="i-dl" viewBox="0 0 24 24"><path d="M12 3v12m0 0 4-4m-4 4-4-4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></symbol>
+</defs></svg>
+<div class="wrap"><div class="shell">
+<aside class="side" data-side aria-label="Employee navigation">
+  <div class="brand"><span class="logo-mark">2·</span><span><b>Twodots</b><small>Employee workspace</small></span></div>
+  <a class="snav" href="employee-dashboard.html"><svg class="ic"><use href="#i-home"/></svg>Dashboard</a>
+  <a class="snav" href="employee-profile.html" aria-current="page"><svg class="ic"><use href="#i-user"/></svg>Profile</a>
+  <a class="snav" href="employee-settings.html"><svg class="ic"><use href="#i-settings"/></svg>Settings</a>
+  <a class="snav" href="employee-support.html"><svg class="ic"><use href="#i-life"/></svg>Support</a>
+  <div class="foot">
+    <button class="snav" data-toast="Logged out"><svg class="ic"><use href="#i-x"/></svg>Log out</button>
+  </div>
+</aside>
+<div class="main">
+<div class="top"><button class="iconbtn mobnav" data-menu aria-label="Open navigation"><svg class="ic"><use href="#i-menu"/></svg></button><span class="ttl" data-top-title>Profile picture</span>
+  <div class="search"><svg class="ic sm"><use href="#i-search"/></svg><input placeholder="Search profile…" aria-label="Search profile"></div>
+  <span class="avatar" style="background:#0077B6">NL</span></div>
+<div class="page"><article class="screen on" data-screen="profile-picture-manage" data-title="Profile picture">
+  <div class="pagehead"><div><p class="crumb">Employee › <b>Profile</b></p><h1>Profile picture</h1><p class="sub">Upload, replace or remove your profile picture. Uploads use a presigned URL; the file key is never exposed in this UI.</p></div><div class="acts"><a class="btn ghost sm" href="employee-profile.html"><svg class="ic sm"><use href="#i-arrow-left"/></svg>Back to profile</a></div></div>
+
+  <div class="card"><div class="hd"><div><h3>Your profile picture</h3><p class="sub">Shown beside your name in your profile and support tickets.</p></div></div>
+  <div class="pic-wrap"><div class="pic" id="currentPic">NL</div><div>
+    <div class="drop" id="dropZone"><svg class="ic lg" aria-hidden="true"><use href="#i-image"/></svg><div class="small mut" style="margin-top:8px">Upload or replace picture (PNG/JPG, max 2 MB)</div></div>
+    <div class="row" style="margin-top:10px"><button class="btn pri sm pick" id="uploadBtn"><svg class="ic sm"><use href="#i-up"/></svg>Choose file</button><button class="btn dng sm" id="removeBtn"><svg class="ic sm"><use href="#i-trash"/></svg>Remove</button></div>
+  </div></div>
+  <div class="presigned-note"><p><b>Presigned upload flow:</b> choosing a file requests a presigned upload URL from the server, the file goes straight to storage, and the server records the reference. The <code class="pcode">file_key</code>/storage URL is never rendered as a link or exposed in this page, and no download link is offered for profile pictures.</p></div>
+  </div>
+
+  <!-- Wireframe states appendix -->
+  <section class="wf-states" aria-label="Wireframe states"><h2>Wireframe states</h2><p class="small mut">Alternate states for profile picture management. The main screen above shows an uploaded picture with replace/remove available (success state). Everything below is part of the same wireframe.</p>
+  <div class="wf-state"><h3>Loading</h3><p class="small mut">Current picture and upload status load while the presigned URL is requested.</p><div class="skel" style="height:96px;margin-top:10px" aria-hidden="true"></div><p class="cap mut" style="margin-top:8px" role="status">Loading profile picture…</p></div>
+  <div class="wf-state"><h3>Empty — no picture</h3><div class="empty"><div class="eic"><svg class="ic lg" aria-hidden="true"><use href="#i-image"/></svg></div><h3>No profile picture</h3><p class="small mut" style="margin:8px 0 16px">Upload a picture to show it beside your name.</p></div></div>
+  <div class="wf-state"><h3>Error — upload failed</h3><div class="errsum"><h4><svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg>Upload failed</h4><p class="small">The file could not be uploaded. <button class="btn ghost sm" data-toast="Retrying upload…">Retry</button> or choose a smaller file.</p></div></div>
+  <div class="wf-state"><h3>file_key never rendered</h3><p class="small mut">Even on success, only the avatar thumbnail and a "removed"/"replaced" status appear. The storage reference stays server-side.</p></div>
+  </section>
+
+</article></div>
+<div class="footbar"><span style="margin-left:auto" class="row"><a class="btn sec sm" href="employee-profile.html">Back to profile</a></span></div>
+</div></div></div>
+
+<!-- ============ MODALS ============ -->
+<div class="scrim" data-scrim hidden></div>
+<div class="toast" id="toast" hidden role="status" aria-live="polite"><svg class="ic" style="color:var(--frost)"><use href="#i-check"/></svg><span id="toastMsg"></span><button class="iconbtn" style="background:transparent;border-color:rgba(255,255,255,.3);color:#fff;width:36px;height:36px" data-toast-close aria-label="Dismiss notification"><svg class="ic sm"><use href="#i-x"/></svg></button></div>
+<script>
+(function(){"use strict";
+var $=function(s,c){return (c||document).querySelector(s)},$$=function(s,c){return Array.prototype.slice.call((c||document).querySelectorAll(s))};
+var toastTimer=null;
+function toast(msg){var t=$("#toast");if(!t)return;var m=$("#toastMsg");if(m)m.textContent=msg;t.hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(function(){t.hidden=true},4600);}
+document.addEventListener("click",function(e){
+  var menu=e.target.closest("[data-menu]"); if(menu){var side=$(".side"),sc=$("[data-scrim]"); if(side){side.classList.toggle("open"); if(sc)sc.hidden=!side.classList.contains("open");}}
+  if(e.target.hasAttribute&&e.target.hasAttribute("data-scrim")){$$(".side.open,.filters.open").forEach(function(x){x.classList.remove("open")});e.target.hidden=true;}
+  var om=e.target.closest("[data-open-modal]"); if(om){var m=document.getElementById(om.dataset.openModal);if(m){m.hidden=false;var f=m.querySelector("button,input,select,textarea");if(f)f.focus();}}
+  var cm=e.target.closest("[data-close-modal]"); if(cm){var box=cm.closest(".modal");if(box)box.hidden=true;}
+  if(e.target.classList&&e.target.classList.contains("modal"))e.target.hidden=true;
+  var tb=e.target.closest("[data-toast]"); if(tb)toast(tb.dataset.toast);
+  var tc=e.target.closest("[data-toast-close]"); if(tc)$("#toast").hidden=true;
+  var dz=e.target.closest("#dropZone,#uploadBtn"); if(dz)toast("Presigned upload would start here — PNG/JPG, max 2 MB");
+  var rb=e.target.closest("#removeBtn"); if(rb)toast("Profile picture removed (wireframe demo)");
+});
+document.addEventListener("keydown",function(e){if(e.key==="Escape"){$$(".modal").forEach(function(m){m.hidden=true});$$(".side.open,.filters.open").forEach(function(x){x.classList.remove("open")});var s=$("[data-scrim]");if(s)s.hidden=true;}});
+})();
+</script>
+</body>
+</html>

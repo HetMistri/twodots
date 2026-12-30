@@ -429,3 +429,26 @@ body.focusmode .top .avatar{margin-left:auto}
 .seg{border-radius:14px}
 .field .seg{flex-direction:column;align-items:stretch;padding:5px}
 .field .seg button{text-align:left}
+
+/* ================= OVERHAUL APPENDIX (FE-FOUNDATION-002, append-only) ================= */
+/* New .ov-* utilities only. No existing token, class or value above is changed.
+   Uses existing tokens only: solid colours, 8px-based spacing, radius 8/10/16/22. */
+.ov-shell{display:flex;flex-direction:column;gap:16px;min-width:0}
+.ov-state-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.ov-state-label{font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;border-radius:var(--r-pill);padding:2px 10px;border:1px solid var(--line-200);background:var(--surface-100);color:var(--ink-700);white-space:nowrap}
+.ov-state-label.approved{background:var(--success-bg);color:var(--success-d);border-color:#BFE7D3}
+.ov-state-label.proposed{background:var(--warning-bg);color:var(--warning-bd);border-color:#F3D9A4}
+.ov-status-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 0;border-top:1px solid var(--line-100)}
+.ov-status-row:first-of-type{border-top:0}
+.ov-status-dot{width:10px;height:10px;border-radius:50%;flex:none;background:var(--brand-600)}
+.ov-status-dot.ok{background:var(--success)} .ov-status-dot.warn{background:var(--warning)} .ov-status-dot.err{background:var(--danger)} .ov-status-dot.neu{background:var(--ink-300)}
+.ov-timeline{display:flex;flex-direction:column;gap:0;min-width:0}
+.ov-thread-item{display:grid;grid-template-columns:28px 1fr;gap:12px;padding:12px 0;border-top:1px solid var(--line-100)}
+.ov-thread-item:first-child{border-top:0}
+.ov-thread-dot{width:28px;height:28px;border-radius:50%;border:2px solid var(--brand-600);background:#fff;display:grid;place-items:center;color:var(--brand-600);flex:none}
+.ov-thread-meta{font-size:12px;color:var(--ink-500);margin-top:2px}
+.ov-otp-row{display:flex;gap:8px;flex-wrap:wrap}
+.ov-otp{width:48px;min-height:52px;text-align:center;font-size:20px;font-weight:700;font-family:var(--fh);border:1px solid var(--line-200);border-radius:var(--r-md);background:#fff;color:var(--ink-900)}
+.ov-otp:focus-visible{outline:2px solid var(--brand-500);outline-offset:2px}
+.ov-note{font-size:12.5px;color:var(--ink-500);background:var(--surface-100);border:1px solid var(--line-100);border-radius:var(--r-md);padding:10px 13px}
+@media(max-width:560px){.ov-otp{width:44px;min-height:48px}}

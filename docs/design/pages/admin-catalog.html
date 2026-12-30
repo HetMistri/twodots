@@ -1,0 +1,162 @@
+<!doctype html>
+<!-- FE-ADMIN-RESTRUCTURE-003 | Unified admin shell — Catalog section -->
+<!-- Permissions: Superadmin sees all sections + "SUPERADMIN" badge; subadmin sees only permitted sections, HIDES zero-permission sections, shows disabled-with-reason for partially-visible sections. Gating from permissions[] is UX only; backend enforces deny-by-default. -->
+<!-- Subdivisions: Catalog tabs — #categories, #subcategories, #skills. URL-as-state via hash. Categories, subcategories, skills are administrator-configured; ML output is suggestion-only until employee confirms. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Catalog — Admin · Twodots</title>
+<meta name="description" content="Twodots">
+<link rel="stylesheet" href="wireframe.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;500;600;700&family=Poppins:wght@500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* FE-ADMIN-RESTRUCTURE-003 page-local styles only — append-only, no shared class renames/removals */
+.wf-states{margin-top:16px}
+.wf-state{border:1px solid var(--line-200,#DCE6EF);border-radius:10px;padding:12px 14px;margin:12px 0}
+.wf-state h3{font-size:15px;margin-bottom:6px}
+.wf-skel{height:14px;border-radius:6px;background:var(--surface-100,#E3EEF5);margin:8px 0}
+.wf-states table{width:100%;border-collapse:collapse}
+.wf-states th,.wf-states td{text-align:left;vertical-align:top;padding:8px 10px;border-bottom:1px solid var(--line-200,#DCE6EF);font-size:13px}
+.locked-reason{display:flex;gap:10px;align-items:flex-start}
+.locked-reason svg{flex:0 0 auto;margin-top:2px}
+.role-super{display:inline-flex;align-items:center;gap:6px;background:#023E8A;border:1px solid rgba(255,255,255,.25);color:#fff;border-radius:var(--r-pill);padding:2px 10px;font-size:11px;font-weight:800;letter-spacing:.05em;text-transform:uppercase}
+.tabpanel{display:none} .tabpanel.on{display:block}
+.candgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="i-home" viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 22v-8h6v8"/></symbol>
+<symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></symbol>
+<symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.2 3.4-5 6.5-5s5.7 1.8 6.5 5M16 4.8a3.5 3.5 0 0 1 0 6.4M21.5 20c-.5-2.3-1.9-3.9-4-4.6"/></symbol>
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></symbol>
+<symbol id="i-cart" viewBox="0 0 24 24"><circle cx="9" cy="20" r="1.6"/><circle cx="17" cy="20" r="1.6"/><path d="M2 3h3l2.6 12.4a1 1 0 0 0 1 .6h8.9a1 1 0 0 0 1-.8L20.5 7H6"/></symbol>
+<symbol id="i-dl" viewBox="0 0 24 24"><path d="M12 3v12m0 0 4-4m-4 4-4-4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></symbol>
+<symbol id="i-up" viewBox="0 0 24 24"><path d="M12 15V3m0 0 4 4m-4-4L8 7"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></symbol>
+<symbol id="i-file" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M9 13h6M9 17h6"/></symbol>
+<symbol id="i-set" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.1-1.2l2-1.6-2-3.4-2.4 1a7 7 0 0 0-2-1.2L14 3h-4l-.5 2.6a7 7 0 0 0-2 1.2l-2.4-1-2 3.4 2 1.6A7 7 0 0 0 5 12c0 .4 0 .8.1 1.2l-2 1.6 2 3.4 2.4-1a7 7 0 0 0 2-1.6c.1-.4.1-.8.1-1.2Z"/></symbol>
+<symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 22s8-3.6 8-10V5l-8-3-8 3v7c0 6.4 8 10 8 10Z"/><path d="m9 11.5 2 2 4-4.5"/></symbol>
+<symbol id="i-life" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="4"/><path d="m4.9 4.9 4.2 4.2m5.8 5.8 4.2 4.2m0-14.2-4.2 4.2m-5.8 5.8-4.2 4.2"/></symbol>
+<symbol id="i-chart" viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M8 17v-6m5 6V7m5 10v-9"/></symbol>
+<symbol id="i-tag" viewBox="0 0 24 24"><path d="M12.6 2.6 21 11a2 2 0 0 1 0 2.8l-7.2 7.2a2 2 0 0 1-2.8 0L2.6 12.6A2 2 0 0 1 2 11.2V4a2 2 0 0 1 2-2h7.2c.5 0 1 .2 1.4.6Z"/><circle cx="7.5" cy="7.5" r="1.3"/></symbol>
+<symbol id="i-lock" viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+<symbol id="i-alert" viewBox="0 0 24 24"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/><path d="M12 9v4m0 4h.01"/></symbol>
+<symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
+<symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+<symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+<symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></symbol>
+<symbol id="i-brief" viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2M2 13h20"/></symbol>
+<symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7-10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></symbol>
+<symbol id="i-out" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></symbol>
+<symbol id="i-chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+<symbol id="i-card" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></symbol>
+<symbol id="i-layers" viewBox="0 0 24 24"><path d="m12 2 9 5-9 5-9-5z"/><path d="m3 12 9 5 9-5M3 17l9 5 9-5"/></symbol>
+<symbol id="i-scroll" viewBox="0 0 24 24"><path d="M8 3h11a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H8"/><path d="M4 7v13a2 2 0 0 0 2 2M8 7H4a2 2 0 0 0-2 2v1h16"/><path d="M11 11h6M11 15h4"/></symbol>
+<symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></symbol>
+<symbol id="i-key" viewBox="0 0 24 24"><circle cx="7.5" cy="15.5" r="4.5"/><path d="m11 12 10-10M17 4l3 3M14 7l3 3"/></symbol>
+<symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3v3m0 12v3M3 12h3m12 0h3M5.6 5.6l2.1 2.1m8.6 8.6 2.1 2.1m0-12.8-2.1 2.1M7.7 16.3l-2.1 2.1"/></symbol>
+<symbol id="i-ban" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m5.6 5.6 12.8 12.8"/></symbol>
+</defs></svg>
+<div class="wrap" style="padding-top:0"><div class="shell"><aside class="side" data-side aria-label="Admin navigation">
+      <div class="brand"><span class="logo-mark">2·</span><span><b>Twodots</b><small>Admin console · Superadmin</small></span></div>
+      <span class="role-super"><svg class="ic sm"><use href="#i-shield"/></svg> SUPERADMIN</span>
+      <a class="snav" href="admin-dashboard.html"><svg class="ic"><use href="#i-home"/></svg>Dashboard</a>
+      <a class="snav" href="admin-users.html"><svg class="ic"><use href="#i-users"/></svg>Users</a>
+      <a class="snav" href="admin-access.html"><svg class="ic"><use href="#i-key"/></svg>Access</a>
+      <div class="grp">Catalogue</div>
+      <a class="snav" href="admin-catalog.html#categories" aria-current="page"><svg class="ic"><use href="#i-layers"/></svg>Catalog</a>
+      <a class="snav" href="admin-pricing.html"><svg class="ic"><use href="#i-tag"/></svg>Pricing</a>
+      <a class="snav" href="admin-settings.html"><svg class="ic"><use href="#i-set"/></svg>Platform Settings</a>
+      <div class="grp">Commerce</div>
+      <a class="snav" href="admin-orders.html"><svg class="ic"><use href="#i-scroll"/></svg>Orders &amp; Payments</a>
+      <a class="snav" href="admin-purchases.html"><svg class="ic"><use href="#i-shield"/></svg>Purchases &amp; Downloads</a>
+      <div class="grp">Operations</div>
+      <a class="snav" href="admin-tickets.html"><svg class="ic"><use href="#i-life"/></svg>Support Tickets <span class="cnt">6</span></a>
+      <a class="snav" href="admin-audit.html"><svg class="ic"><use href="#i-chart"/></svg>Audit Logs</a>
+      <a class="snav" href="admin-access.html#your-access"><svg class="ic"><use href="#i-user"/></svg>Your Access</a>
+      <div class="foot">
+        <button class="snav" data-toast="Logged out"><svg class="ic"><use href="#i-out"/></svg>Log out</button>
+      </div>
+    </aside><div class="main"><div class="top"><button class="iconbtn mobnav" data-menu aria-label="Open navigation"><svg class="ic"><use href="#i-menu"/></svg></button><span class="ttl" data-top-title>Catalog</span>
+        <div class="search"><svg class="ic sm"><use href="#i-search"/></svg><input placeholder="Search categories, subcategories, skills…" aria-label="Search catalogue"></div>
+        <span class="avatar">SA</span></div>
+      <div class="page"><article class="screen on" data-screen="admin-catalog" data-title="Catalog">
+          <div class="pagehead"><div><p class="crumb">Admin › <b>Catalog</b></p><h1>Categories, subcategories &amp; skills</h1><p class="sub" style="margin-top:4px">Administrator-configured taxonomy used by ML extraction suggestions. URL hash selects the tab: #categories · #subcategories · #skills.</p></div><div class="acts"><button class="btn pri" data-open-modal="m-cat">Add category</button></div></div>
+          <div class="tabs" role="tablist" aria-label="Catalog tabs">
+            <button role="tab" aria-selected="true" href="#categories" data-tab="#categories">Categories</button>
+            <button role="tab" aria-selected="false" href="#subcategories" data-tab="#subcategories">Subcategories</button>
+            <button role="tab" aria-selected="false" href="#skills" data-tab="#skills">Skills</button>
+          </div>
+          <div id="categories" class="tabpanel on" aria-labelledby="tab-categories">
+            <div class="card"><div class="hd"><div><h3>Categories</h3><p class="cap" style="margin-top:4px">Top-level categories. Each may have subcategories and skills beneath it.</p></div></div>
+              <div class="tblwrap"><table class="perm-tbl"><thead><tr><th scope="col">Category</th><th scope="col">Subcategories</th><th scope="col" class="r">Skills</th><th scope="col" class="r">Priced profiles</th><th scope="col" style="width:140px">Actions</th></tr></thead><tbody>
+                <tr><td><b>IT</b><span class="small mut" style="display:block;margin-top:2px">Software, cloud, infrastructure</span></td><td>WordPress · DevOps · Security</td><td class="r num">14</td><td class="r num">1,124</td><td><button class="btn ghost sm">Edit</button></td></tr>
+                <tr><td><b>CA</b><span class="small mut" style="display:block;margin-top:2px">Chartered accountancy</span></td><td>Corporate · Tax · Audit</td><td class="r num">9</td><td class="r num">891</td><td><button class="btn ghost sm">Edit</button></td></tr>
+                <tr><td><b>Law</b><span class="small mut" style="display:block;margin-top:2px">Legal services</span></td><td>Corporate · Family · IP</td><td class="r num">7</td><td class="r num">512</td><td><button class="btn ghost sm" disabled>Unpriced — edit</button></td></tr>
+              </tbody></table></div>
+            </div>
+          </div>
+          <div id="subcategories" class="tabpanel" aria-labelledby="tab-subcategories">
+            <div class="card"><div class="hd"><div><h3>Subcategories</h3><p class="cap" style="margin-top:4px">Subcategories sit under a category and carry skills. Unpriced category × subcategory pairs are not purchasable.</p></div></div>
+              <div class="tblwrap"><table class="perm-tbl"><thead><tr><th scope="col">Subcategory</th><th scope="col">Category</th><th scope="col" class="r">Skills</th><th scope="col">Price status</th><th scope="col" style="width:140px">Actions</th></tr></thead><tbody>
+                <tr><td><b>WordPress</b></td><td>IT</td><td class="r num">5</td><td><span class="badge b-ok">Priced</span></td><td><button class="btn ghost sm">Edit</button></td></tr>
+                <tr><td><b>Corporate</b></td><td>CA</td><td class="r num">4</td><td><span class="badge b-ok">Priced</span></td><td><button class="btn ghost sm">Edit</button></td></tr>
+                <tr><td><b>Corporate</b></td><td>Law</td><td class="r num">3</td><td><span class="badge b-warn">Unpriced</span></td><td><button class="btn ghost sm">Set price →</button></td></tr>
+              </tbody></table></div>
+            </div>
+          </div>
+          <div id="skills" class="tabpanel" aria-labelledby="tab-skills">
+            <div class="card"><div class="hd"><div><h3>Skills</h3><p class="cap" style="margin-top:4px">Skills are the leaf tags ML suggests from CV text. Employees review and confirm before they appear on a profile.</p></div></div>
+              <div class="candgrid">
+                <div class="card"><div class="spread"><div><b style="color:var(--ink-900)">WordPress</b><p class="cap">PHP theme/plugin development</p></div><span class="chip">IT · WordPress</span></div><p class="cap" style="margin-top:8px">42 confirmed profiles</p></div>
+                <div class="card"><div class="spread"><div><b style="color:var(--ink-900)">React</b><p class="cap">Frontend component development</p></div><span class="chip">IT · WordPress</span></div><p class="cap" style="margin-top:8px">38 confirmed profiles</p></div>
+                <div class="card"><div class="spread"><div><b style="color:var(--ink-900)">Tax filing</b><p class="cap">Direct and indirect tax compliance</p></div><span class="chip">CA · Corporate</span></div><p class="cap" style="margin-top:8px">31 confirmed profiles</p></div>
+                <div class="card"><div class="spread"><div><b style="color:var(--ink-900)">Contract law</b><p class="cap">Drafting and review of agreements</p></div><span class="chip">Law · Corporate</span></div><p class="cap" style="margin-top:8px">Unpriced — not purchasable</p></div>
+              </div>
+            </div>
+          </div>
+        <section class="wf-states"><h2>Wireframe states</h2><p class="small mut" style="margin:8px 0 12px">States this page must render at the React port. Permission gating (from the signed-in user’s permissions list) is UX only; the backend enforces every permission on every request (deny-by-default).</p><div class="wf-state" data-specimen="loading"><h3>Loading specimen</h3><div aria-hidden="true"><div class="wf-skel" style="width:55%"></div><div class="wf-skel" style="width:82%"></div></div><p class="cap" style="margin-top:6px">Skeleton rows stand in for categories, subcategories, and skills; no names or counts appear until permitted data arrives.</p></div><div class="wf-state" data-specimen="denied"><h3>403 / E301 — denied specimen</h3><p class="small">You don’t have access to this section.</p><p class="cap" style="margin-top:6px">Requires a permission granting catalogue management. No hint is given about which categories or skills exist.</p></div><div class="tblwrap"><table><thead><tr><th scope="col">State</th><th scope="col">What the user sees</th></tr></thead><tbody><tr><td><b>403 / E301 — no permission (denied)</b></td><td>Vague denied state: “You don’t have access to this section.” No category, subcategory, or skill metadata is shown.</td></tr><tr><td><b>Empty</b></td><td>No categories/subcategories/skills match the filters applied. Offer “Clear filters” and “Add category” as primary actions.</td></tr><tr><td><b>Error (load failed)</b></td><td>Inline error with a retry action. Do not leak server errors, stack traces, or whether a specific category exists.</td></tr><tr><td><b>Section not permitted</b></td><td>Sections outside the signed-in user’s permissions are omitted or disabled-with-reason (lock + who can grant).</td></tr></tbody></table></div></section></article></div><div class="footbar"><span style="margin-left:auto"><a class="btn sec sm" href="admin-pricing.html">Set profile prices</a></span></div></div></div></div>
+<!-- ============ MODALS ============ -->
+<div class="scrim" data-scrim hidden></div>
+<div class="modal" id="m-cat" hidden role="dialog" aria-modal="true" aria-labelledby="m-cat-t"><div class="box">
+  <div class="spread"><h2 id="m-cat-t" style="font-size:21px">Add category</h2><button class="iconbtn" data-close-modal aria-label="Close"><svg class="ic"><use href="#i-x"/></svg></button></div>
+  <form onsubmit="return false" style="margin-top:16px">
+    <div class="field"><label>Category name</label><input class="inp" placeholder="e.g. Design"></div>
+    <div class="field"><label>Subcategories (comma separated)</label><input class="inp" placeholder="UI/UX, Graphic"></div>
+    <div class="row" style="justify-content:flex-end"><button class="btn sec" type="button" data-close-modal>Cancel</button><button class="btn pri" data-close-modal data-toast="Category created — audited">Create category</button></div></form></div></div>
+<div class="toast" id="toast" hidden role="status" aria-live="polite"><svg class="ic" style="color:var(--frost)"><use href="#i-check"/></svg><span id="toastMsg"></span><button class="iconbtn" style="background:transparent;border-color:rgba(255,255,255,.3);color:#fff;width:36px;height:36px" data-toast-close aria-label="Dismiss notification"><svg class="ic sm"><use href="#i-x"/></svg></button></div>
+<script>
+(function(){"use strict";
+var $=function(s,c){return (c||document).querySelector(s)},$$=function(s,c){return Array.prototype.slice.call((c||document).querySelectorAll(s))};
+var toastTimer=null;
+function toast(msg){var t=$("#toast");if(!t)return;var m=$("#toastMsg");if(m)m.textContent=msg;t.hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(function(){t.hidden=true},4600);}
+var openerStack=[];
+function focusables(box){return $$("button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),a[href],[tabindex]:not([tabindex='-1'])",box).filter(function(el){return el.offsetParent!==null||el===document.activeElement;});}
+function openModal(m,opener){if(!m)return;if(opener)openerStack.push(opener);m.hidden=false;var f=focusables(m);if(f.length)f[0].focus();}
+function closeModal(m){if(!m)return;m.hidden=true;var opener=openerStack.pop();if(opener&&document.contains(opener))opener.focus();}
+function topModal(){var open=$$(".modal").filter(function(m){return !m.hidden;});return open.length?open[open.length-1]:null;}
+document.addEventListener("click",function(e){
+  var menu=e.target.closest("[data-menu]"); if(menu){var side=$(".side"),sc=$("[data-scrim]"); if(side){side.classList.toggle("open"); if(sc)sc.hidden=!side.classList.contains("open");}}
+  var tabBtn=e.target.closest("[data-tab]"); if(tabBtn&&!tabBtn.disabled){var parent=tabBtn.closest(".tabs");$$("button",parent).forEach(function(b){b.setAttribute("aria-selected","false");});tabBtn.setAttribute("aria-selected","true");var target=document.querySelector(tabBtn.getAttribute("data-tab"));$$(".tabpanel",parent.parentElement).forEach(function(p){p.classList.remove("on");});if(target)target.classList.add("on");}
+  var seg=e.target.closest(".seg button,.tabs button"); if(seg&&!seg.disabled&&!seg.hasAttribute("data-tab")){$$("button",seg.parentElement).forEach(function(b){b.setAttribute("aria-selected","false");b.tabIndex=-1;});seg.setAttribute("aria-selected","true");seg.tabIndex=0;}
+  var om=e.target.closest("[data-open-modal]"); if(om){var m=document.getElementById(om.dataset.openModal);if(m)openModal(m,om);}
+  var cm=e.target.closest("[data-close-modal]"); if(cm){var box=cm.closest(".modal");if(box)closeModal(box);}
+  if(e.target.classList&&e.target.classList.contains("modal"))closeModal(e.target);
+  var tb=e.target.closest("[data-toast]"); if(tb)toast(tb.dataset.toast);
+  var tc=e.target.closest("[data-toast-close]"); if(tc)$("#toast").hidden=true;
+});
+document.addEventListener("keydown",function(e){
+  if(e.key==="Escape"){var tm=topModal();if(tm){closeModal(tm);}else{$$(".side.open,.filters.open").forEach(function(x){x.classList.remove("open")});var s=$("[data-scrim]");if(s)s.hidden=true;}return;}
+  if(e.key==="Tab"){var m=topModal();if(m){var f=focusables(m);if(f.length){var first=f[0],last=f[f.length-1];if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus();}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}}}return;}
+  var seg=e.target.closest&&e.target.closest(".seg button,.tabs button");
+  if(seg&&(e.key==="ArrowRight"||e.key==="ArrowLeft"||e.key==="Home"||e.key==="End")){e.preventDefault();var btns=$$("button:not([disabled])",seg.parentElement);var i=btns.indexOf(seg);var n=(e.key==="Home")?0:(e.key==="End")?btns.length-1:(e.key==="ArrowRight"?(i+1)%btns.length:(i-1+btns.length)%btns.length);btns.forEach(function(b){b.setAttribute("aria-selected","false");b.tabIndex=-1;});btns[n].setAttribute("aria-selected","true");btns[n].tabIndex=0;btns[n].focus();btns[n].click();return;}
+});
+$$(".seg,.tabs").forEach(function(g){var btns=$$("button",g);btns.forEach(function(b){b.tabIndex=(b.getAttribute("aria-selected")==="true")?0:-1;});});
+var dz=$("#dropzone"); if(dz)dz.addEventListener("click",function(){toast("File picker would open here — PDF/DOCX only, checked when you upload")});
+})();
+</script>
+</body>
+</html>
