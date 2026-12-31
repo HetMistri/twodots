@@ -1,6 +1,7 @@
 import { authApi } from '../auth/api'
-import type { OtpPurpose } from './types'
+import type { OtpVerifyBody } from './types'
 
+/* Single source for the OTP endpoint: delegates to authApi (no duplicate path). */
 export const otpApi = {
-  verify: (code: string, purpose: OtpPurpose) => authApi.otpVerify({ code, purpose }),
+  verify: (body: OtpVerifyBody) => authApi.otpVerify(body),
 }

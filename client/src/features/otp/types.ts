@@ -1,6 +1,3 @@
-export type OtpPurpose = 'register' | 'reset' | 'deletion' | 'invite'
+import type { OtpPurpose, OtpVerifyBody } from '../auth/types'
 
-export interface OtpVerifyBody {
-  code: string
-  purpose: OtpPurpose
-}
+export type { OtpPurpose, OtpVerifyBody }

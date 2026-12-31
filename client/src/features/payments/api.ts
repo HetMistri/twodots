@@ -1,10 +1,29 @@
 import { apiClient } from '../../lib/api/client'
-import type { Purchase, OrderRecord, DownloadRecord } from './types'
+import { pageParams } from '../../lib/api/pagination'
+import type { Page } from '../../lib/api/pagination'
+import type { OrderDetail } from '../checkout/types'
+import type {
+  CreateRefundBody,
+  DownloadPage,
+  Payment,
+  PaymentPage,
+  PurchasePage,
+  Refund,
+  VerifyPaymentBody,
+} from './types'
 
 export const paymentsApi = {
-  verify: (body: { razorpay_order_id: string; razorpay_payment_id: string; razorpay_signature: string }) =>
-    apiClient.post<{ status: string }>('/v1/payments/razorpay/verify', body),
-  orders: () => apiClient.get<OrderRecord[] | { items: OrderRecord[] }>('/v1/payments/orders'),
-  purchases: () => apiClient.get<Purchase[] | { items: Purchase[] }>('/v1/payments/purchases'),
-  downloads: () => apiClient.get<DownloadRecord[] | { items: DownloadRecord[] }>('/v1/payments/downloads'),
+  verify: (body: VerifyPaymentBody) =>
+    apiClient.post<Payment>('/v1/payments/razorpay/verify', body),
+  orders: (page = 1, pageSize = 20) =>
+    apiClient.get<Page<OrderDetail>>(`/v1/payments/orders?${new URLSearchParams(pageParams(page, pageSize) as unknown as Record<string, string>).toString()}`),
+  orderDetail: (id: number) => apiClient.get<OrderDetail>(`/v1/payments/orders/${id}`),
+  payments: (page = 1, pageSize = 20) =>
+    apiClient.get<PaymentPage>(`/v1/payments/payments?${new URLSearchParams(pageParams(page, pageSize) as unknown as Record<string, string>).toString()}`),
+  purchases: (page = 1, pageSize = 20) =>
+    apiClient.get<PurchasePage>(`/v1/payments/purchases?${new URLSearchParams(pageParams(page, pageSize) as unknown as Record<string, string>).toString()}`),
+  downloads: (page = 1, pageSize = 20) =>
+    apiClient.get<DownloadPage>(`/v1/payments/downloads?${new URLSearchParams(pageParams(page, pageSize) as unknown as Record<string, string>).toString()}`),
+  createRefund: (body: CreateRefundBody) =>
+    apiClient.post<Refund>('/v1/payments/refunds', body),
 }

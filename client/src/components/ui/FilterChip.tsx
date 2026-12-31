@@ -1,7 +1,12 @@
+import { X } from 'lucide-react'
+
 export function FilterChip({ label, onRemove }: { label: string; onRemove: () => void }) {
   return (
-    <button type="button" className="filter-chip" onClick={onRemove} aria-label={`Remove ${label}`}>
-      {label} ×
-    </button>
+    <span className="chip neu">
+      {label}
+      <button type="button" onClick={onRemove} aria-label={`Remove ${label}`}>
+        <X className="ic sm" aria-hidden="true" />
+      </button>
+    </span>
   )
 }

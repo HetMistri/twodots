@@ -1,42 +1,27 @@
-import { useQuery } from '@tanstack/react-query'
-import { useAuth } from '../../lib/auth/AuthContext'
-import { adminApi } from '../../features/admin/api'
-import { LoadingState, EmptyState, ErrorState } from '../../components/ui/StateViews'
-
-function normalize<T>(d: unknown): T[] {
-  if (Array.isArray(d)) return d as T[]
-  const o = d as { items?: T[]; results?: T[] } | null
-  return o?.items ?? o?.results ?? []
-}
+import { Link } from 'react-router-dom'
+import { PageHead } from './shared'
 
 export default function Payments() {
-  const auth = useAuth()
-  const canView = auth.can('view_payments') || auth.hasRole('superadmin')
-  const q = useQuery({ queryKey: ['admin', 'payments'], queryFn: adminApi.payments, enabled: canView })
-
-  if (!canView) {
-    return <div className="disabled-with-reason"><span className="lock">🔒</span><p>Payments requires view_payments</p></div>
-  }
-
-  const items = normalize<Record<string, unknown>>(q.data)
-
   return (
-    <div>
-      <h1>Payments</h1>
-      {q.isLoading ? <LoadingState /> : q.isError ? <ErrorState /> :
-        items.length === 0 ? <EmptyState /> :
-        <table>
-          <caption>Payments</caption>
-          <thead><tr><th>ID</th></tr></thead>
-          <tbody>
-            {items.map((row, i) => (
-              <tr key={String(row.id ?? i)}>
-                <td>{String(row.id ?? '')}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      }
+    <div className="page">
+      <PageHead title="Payments" sub="Payment-level administration" />
+      <div className="empty card">
+        <span className="eic" aria-hidden="true">∅</span>
+        <h3>This admin view is not available yet</h3>
+        <p className="small" style={{ marginTop: 8 }}>
+          Twodots has no admin endpoint for payments, so staff cannot list or inspect payments here yet. Nothing
+          is hidden — the backend simply has no payments-list API for administrators.
+        </p>
+        <p className="small" style={{ marginTop: 8 }}>
+          Employers can see their own payments in their employer account. Platform payment totals and status
+          counts are available on the admin dashboard.
+        </p>
+        <div className="row" style={{ justifyContent: 'center', marginTop: 16 }}>
+          <Link className="btn pri" to="/admin">
+            Go to admin dashboard
+          </Link>
+        </div>
+      </div>
     </div>
   )
 }

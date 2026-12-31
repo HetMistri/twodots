@@ -1,13 +1,20 @@
 import { apiClient } from '../../lib/api/client'
-import type { Purchase, OrderRecord, DownloadRecord, DownloadResult } from './types'
+import { pageParams } from '../../lib/api/pagination'
+import type { Page } from '../../lib/api/pagination'
+import type { OrderDetail } from '../checkout/types'
+import type { DownloadPage, DownloadResult, PurchasePage } from '../payments/types'
 
-function unwrap<T>(res: T[] | { items: T[] }): T[] {
-  return Array.isArray(res) ? res : (res?.items ?? [])
+function paged(page: number, pageSize: number): string {
+  return new URLSearchParams(pageParams(page, pageSize) as unknown as Record<string, string>).toString()
 }
 
 export const purchasesApi = {
-  purchases: async () => unwrap(await apiClient.get<Purchase[] | { items: Purchase[] }>('/v1/payments/purchases')),
-  orders: async () => unwrap(await apiClient.get<OrderRecord[] | { items: OrderRecord[] }>('/v1/payments/orders')),
-  downloads: async () => unwrap(await apiClient.get<DownloadRecord[] | { items: DownloadRecord[] }>('/v1/payments/downloads')),
-  downloadCv: (employeeId: string) => apiClient.post<DownloadResult>(`/v1/employees/${employeeId}/cv/download`, {}),
+  purchases: (page = 1, pageSize = 20) =>
+    apiClient.get<PurchasePage>(`/v1/payments/purchases?${paged(page, pageSize)}`),
+  orders: (page = 1, pageSize = 20) =>
+    apiClient.get<Page<OrderDetail>>(`/v1/payments/orders?${paged(page, pageSize)}`),
+  downloads: (page = 1, pageSize = 20) =>
+    apiClient.get<DownloadPage>(`/v1/payments/downloads?${paged(page, pageSize)}`),
+  downloadCv: (employeeId: number) =>
+    apiClient.post<DownloadResult>(`/v1/discovery/candidates/${employeeId}/cv/download`),
 }

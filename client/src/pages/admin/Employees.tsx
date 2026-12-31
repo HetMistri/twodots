@@ -1,42 +1,66 @@
+import { Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { useAuth } from '../../lib/auth/AuthContext'
-import { adminApi } from '../../features/admin/api'
 import { LoadingState, EmptyState, ErrorState } from '../../components/ui/StateViews'
-
-function normalize<T>(d: unknown): T[] {
-  if (Array.isArray(d)) return d as T[]
-  const o = d as { items?: T[]; results?: T[] } | null
-  return o?.items ?? o?.results ?? []
-}
+import { adminApi, errorMessage, formatDateTime, LockedBlock, PageHead } from './shared'
 
 export default function Employees() {
   const auth = useAuth()
-  const canView = auth.can('view_employees') || auth.hasRole('superadmin')
-  const q = useQuery({ queryKey: ['admin', 'employees'], queryFn: adminApi.employees, enabled: canView })
-
-  if (!canView) {
-    return <div className="disabled-with-reason"><span className="lock">🔒</span><p>Employees requires view_employees</p></div>
-  }
-
-  const items = normalize<Record<string, unknown>>(q.data)
+  const canView = auth.can('view_users')
+  const q = useQuery({
+    queryKey: ['admin', 'users', 'employee'],
+    queryFn: () => adminApi.users({ role: 'employee' }),
+    enabled: canView,
+  })
 
   return (
-    <div>
-      <h1>Employees</h1>
-      {q.isLoading ? <LoadingState /> : q.isError ? <ErrorState /> :
-        items.length === 0 ? <EmptyState /> :
-        <table>
-          <caption>Employees</caption>
-          <thead><tr><th>ID</th></tr></thead>
-          <tbody>
-            {items.map((row, i) => (
-              <tr key={String(row.id ?? i)}>
-                <td>{String(row.id ?? '')}</td>
+    <div className="page">
+      <PageHead title="Employees" sub="Employee accounts. Select a row to open the full user record." />
+      {!canView ? (
+        <LockedBlock perm="view_users" />
+      ) : q.isLoading ? (
+        <LoadingState />
+      ) : q.isError ? (
+        <ErrorState message={errorMessage(q.error)} />
+      ) : !q.data || q.data.length === 0 ? (
+        <EmptyState />
+      ) : (
+        <div className="tblwrap">
+          <table>
+            <caption>Employees</caption>
+            <thead>
+              <tr>
+                <th>Name</th>
+                <th>Email</th>
+                <th>Headline</th>
+                <th>Status</th>
+                <th>Joined</th>
+                <th>Last login</th>
+                <th aria-label="Actions" />
               </tr>
-            ))}
-          </tbody>
-        </table>
-      }
+            </thead>
+            <tbody>
+              {q.data.map((u) => (
+                <tr key={u.id}>
+                  <td>{u.full_name || '—'}</td>
+                  <td>{u.email}</td>
+                  <td>{u.headline || '—'}</td>
+                  <td>
+                    <span className={u.is_active ? 'badge b-ok' : 'badge b-err'}>{u.is_active ? 'Active' : 'Inactive'}</span>
+                  </td>
+                  <td>{formatDateTime(u.date_joined)}</td>
+                  <td>{u.last_login ? formatDateTime(u.last_login) : 'Never'}</td>
+                  <td>
+                    <Link className="btn ghost sm" to={`/admin/users/${u.id}`}>
+                      View
+                    </Link>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
     </div>
   )
 }

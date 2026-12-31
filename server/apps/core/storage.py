@@ -79,9 +79,20 @@ def generate_presigned_download_url(
                 )
             else:
                 params["ResponseContentDisposition"] = f'attachment; filename="{clean}"'
-    return client.generate_presigned_url(
+    url = client.generate_presigned_url(
         "get_object", Params=params, ExpiresIn=expires_in
     )
+    # boto3 builds the presigned URL from endpoint_url (MINIO_ENDPOINT, e.g.
+    # http://minio:9000), which a browser cannot reach from localhost. Swap
+    # the internal endpoint for the browser-accessible public endpoint while
+    # keeping MINIO_ENDPOINT for all server-side S3 operations.
+    public_endpoint = (
+        getattr(settings, "MINIO_PUBLIC_ENDPOINT", None)
+        or settings.MINIO_ENDPOINT
+    )
+    if public_endpoint and public_endpoint != settings.MINIO_ENDPOINT:
+        url = url.replace(settings.MINIO_ENDPOINT, public_endpoint)
+    return url
 
 
 def generate_presigned_upload_url(
@@ -95,10 +106,23 @@ def generate_presigned_upload_url(
     fields = {"Content-Type": content_type}
     if max_bytes:
         conditions.append(["content-length-range", 1, max_bytes])
-    return client.generate_presigned_post(
+    result = client.generate_presigned_post(
         Bucket=settings.MINIO_BUCKET,
         Key=key,
         Fields=fields,
         Conditions=conditions,
         ExpiresIn=expires_in,
     )
+    # boto3 builds the presigned URL from endpoint_url (MINIO_ENDPOINT, e.g.
+    # http://minio:9000), which a browser cannot reach from localhost. Swap
+    # the internal endpoint for the browser-accessible public endpoint while
+    # keeping MINIO_ENDPOINT for all server-side S3 operations.
+    public_endpoint = (
+        getattr(settings, "MINIO_PUBLIC_ENDPOINT", None)
+        or settings.MINIO_ENDPOINT
+    )
+    if public_endpoint and public_endpoint != settings.MINIO_ENDPOINT:
+        result["url"] = result["url"].replace(
+            settings.MINIO_ENDPOINT, public_endpoint
+        )
+    return result

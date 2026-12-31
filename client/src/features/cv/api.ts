@@ -1,14 +1,30 @@
 import { apiClient } from '../../lib/api/client'
-import type { UploadIntent, ExtractionStatus, CvVersion, GenerationStatus } from './types'
+import type {
+  ConfirmProfileBody,
+  ConfirmProfileResponse,
+  ConfirmUploadBody,
+  CvDownloadResponse,
+  CvExtraction,
+  EmployeeCV,
+  GenerateCvResponse,
+  PatchExtractionBody,
+  UploadIntent,
+  UploadIntentBody,
+} from './types'
 
 export const cvApi = {
-  uploadIntent: (body: { filename: string; contentType: string; size: number }) =>
+  uploadIntent: (body: UploadIntentBody) =>
     apiClient.post<UploadIntent>('/v1/employees/me/cv/upload-intent', body),
-  confirmUpload: (body: { file_ref: string }) => apiClient.post('/v1/employees/me/cv/confirm-upload', body),
-  extraction: () => apiClient.get<ExtractionStatus>('/v1/employees/me/cv/extraction'),
-  confirmProfile: (body: Record<string, unknown>) => apiClient.post('/v1/employees/me/profile/confirm', body),
-  list: () => apiClient.get<CvVersion[]>('/v1/employees/me/cv'),
-  download: (id: string) => apiClient.get<{ url: string }>(`/v1/employees/me/cv/${id}/download`),
-  generate: () => apiClient.post('/v1/employees/me/cv/generate'),
-  generationStatus: () => apiClient.get<GenerationStatus>('/v1/employees/me/cv/generation-status'),
+  confirmUpload: (body: ConfirmUploadBody) =>
+    apiClient.post<EmployeeCV>('/v1/employees/me/cv/confirm-upload', body),
+  /** RAW LIST (desc by version), no pagination envelope. */
+  list: () => apiClient.get<EmployeeCV[]>('/v1/employees/me/cv'),
+  extraction: () => apiClient.get<CvExtraction>('/v1/employees/me/cv/extraction'),
+  patchExtraction: (body: PatchExtractionBody) =>
+    apiClient.patch<CvExtraction>('/v1/employees/me/cv/extraction', body),
+  confirmProfile: (body: ConfirmProfileBody = {}) =>
+    apiClient.post<ConfirmProfileResponse>('/v1/employees/me/profile/confirm', body),
+  generate: () => apiClient.post<GenerateCvResponse>('/v1/employees/me/cv/generate'),
+  download: (id: number) =>
+    apiClient.post<CvDownloadResponse>(`/v1/employees/me/cv/${id}/download`),
 }

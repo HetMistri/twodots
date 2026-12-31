@@ -1,6 +1,43 @@
-@import './tokens.css';
+@import './app.css';
 
-* { box-sizing: border-box; }
-body { margin: 0; font-family: system-ui, 'Segoe UI', Roboto, sans-serif; }
-:focus-visible { outline: 2px solid var(--color-primary-500); outline-offset: 2px; }
-@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+/* App-level behavior that is not part of the shared visual primitives. */
+
+/* Toast stack: stack multiple notifications without obscuring the page. */
+.toast-stack {
+  position: fixed;
+  right: 18px;
+  bottom: 18px;
+  z-index: 90;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-width: min(420px, calc(100vw - 36px));
+}
+.toast-stack .toast {
+  position: static;
+}
+
+/* Loading spinner (Button loading state, VerifyingPayment). */
+.spin {
+  animation: tw-spin 1s linear infinite;
+}
+@keyframes tw-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Modal box must paint above its .scrim sibling. */
+.modal .box {
+  position: relative;
+  z-index: 1;
+}
+
+/* FileDropzone is an interactive drop target. */
+.drop[role='button'] {
+  cursor: pointer;
+}
+.drop[aria-disabled='true'] {
+  opacity: 0.6;
+  cursor: not-allowed;
+}

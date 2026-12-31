@@ -1,42 +1,27 @@
-import { useQuery } from '@tanstack/react-query'
-import { useAuth } from '../../lib/auth/AuthContext'
-import { adminApi } from '../../features/admin/api'
-import { LoadingState, EmptyState, ErrorState } from '../../components/ui/StateViews'
-
-function normalize<T>(d: unknown): T[] {
-  if (Array.isArray(d)) return d as T[]
-  const o = d as { items?: T[]; results?: T[] } | null
-  return o?.items ?? o?.results ?? []
-}
+import { Link } from 'react-router-dom'
+import { PageHead } from './shared'
 
 export default function Downloads() {
-  const auth = useAuth()
-  const canView = auth.can('view_downloads') || auth.hasRole('superadmin')
-  const q = useQuery({ queryKey: ['admin', 'downloads'], queryFn: adminApi.downloads, enabled: canView })
-
-  if (!canView) {
-    return <div className="disabled-with-reason"><span className="lock">🔒</span><p>Downloads requires view_downloads</p></div>
-  }
-
-  const items = normalize<Record<string, unknown>>(q.data)
-
   return (
-    <div>
-      <h1>Downloads</h1>
-      {q.isLoading ? <LoadingState /> : q.isError ? <ErrorState /> :
-        items.length === 0 ? <EmptyState /> :
-        <table>
-          <caption>Downloads</caption>
-          <thead><tr><th>ID</th></tr></thead>
-          <tbody>
-            {items.map((row, i) => (
-              <tr key={String(row.id ?? i)}>
-                <td>{String(row.id ?? '')}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      }
+    <div className="page">
+      <PageHead title="Downloads" sub="CV download administration" />
+      <div className="empty card">
+        <span className="eic" aria-hidden="true">∅</span>
+        <h3>This admin view is not available yet</h3>
+        <p className="small" style={{ marginTop: 8 }}>
+          Twodots has no admin endpoint for downloads, so staff cannot review CV download history here yet.
+          Nothing is hidden — the backend simply has no downloads-list API for administrators.
+        </p>
+        <p className="small" style={{ marginTop: 8 }}>
+          Employers can see their own downloads in their employer account. Platform totals are available on the
+          admin dashboard.
+        </p>
+        <div className="row" style={{ justifyContent: 'center', marginTop: 16 }}>
+          <Link className="btn pri" to="/admin">
+            Go to admin dashboard
+          </Link>
+        </div>
+      </div>
     </div>
   )
 }

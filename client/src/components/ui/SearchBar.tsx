@@ -1,5 +1,23 @@
-import { Input } from './Input'
+import { Search } from 'lucide-react'
 
-export function SearchBar({ value, onChange }: { value: string; onChange: (v: string) => void }) {
-  return <Input value={value} onChange={(e) => onChange(e.target.value)} placeholder="Search candidates" />
+export interface SearchBarProps {
+  value: string
+  onChange: (v: string) => void
+  placeholder?: string
+}
+
+export function SearchBar({ value, onChange, placeholder }: SearchBarProps) {
+  const ph = placeholder ?? 'Search candidates'
+  return (
+    <div className="search">
+      <Search className="ic sm" aria-hidden="true" />
+      <input
+        type="search"
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        placeholder={ph}
+        aria-label={ph}
+      />
+    </div>
+  )
 }

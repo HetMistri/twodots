@@ -1,12 +1,16 @@
+import type { Page } from '../../lib/api/pagination'
+import type { Education, EmployeeProfile, Experience } from '../employee/types'
+
 export interface PreviewCandidate {
-  id: string
+  id: number
   anonymous_label: string
-  headline?: string
-  city?: string
-  experience_months?: number
-  category?: string
-  skills?: string[]
-  price_paise: number
+  headline: string | null
+  city: string | null
+  experience_months: number | null
+  /** Category NAME (not id) on preview payloads. */
+  category: string | null
+  skills: string[]
+  price_paise: number | null
 }
 
 export interface CandidateListFilters {
@@ -17,22 +21,27 @@ export interface CandidateListFilters {
   experience_months?: number
 }
 
-export interface CandidateListResponse {
-  results: PreviewCandidate[]
-  count: number
-  next?: string | null
-  previous?: string | null
+export type CandidateListResponse = Page<PreviewCandidate>
+
+export interface CartItem {
+  id: number
+  employee: PreviewCandidate
+  profile_price_id: number
+  price_version: number
+  unit_price_paise: number
+  currency: string
+  added_at: string
 }
 
-export interface FullProfile {
-  id: string
-  full_name?: string
-  email?: string
-  phone?: string
-  headline?: string
-  city?: string
-  experience_months?: number
-  category?: string
-  skills?: string[]
-  cv_ref?: string
+export interface CartResponse {
+  id: number | null
+  items: CartItem[]
+  total_paise: number
+  currency: string
+}
+
+/** EmployeeProfile + experiences + educations (entitlement-gated, else 404). */
+export interface FullProfile extends EmployeeProfile {
+  experiences: Experience[]
+  educations: Education[]
 }
