@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { Check, Sliders, ShoppingCart } from 'lucide-react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useSearchParams } from 'react-router-dom'
 import { discoveryApi } from '../../features/discovery/api'
@@ -6,7 +7,6 @@ import { apiClient } from '../../lib/api/client'
 import type { FilterCandidateList } from '../../lib/types'
 import { CandidateCard } from '../../components/domain/CandidateCard'
 import { SearchBar } from '../../components/ui/SearchBar'
-import { FilterChip } from '../../components/ui/FilterChip'
 import { Button } from '../../components/ui/Button'
 import { Input } from '../../components/ui/Input'
 import { Label } from '../../components/ui/Label'
@@ -20,6 +20,7 @@ import {
 } from './shared'
 
 const PAGE_SIZE = 20
+const EMPTY_CATEGORIES: CatalogCategory[] = []
 
 interface CatalogSubcategory {
   id: number
@@ -51,9 +52,8 @@ export default function Search() {
   const { toast, show, showError } = useLocalToast()
   const filters = filtersFromParams(sp)
   const page = Math.max(1, Number(sp.get('page') ?? '1') || 1)
-  const [view, setView] = useState<'grid' | 'list'>(
-    sp.get('view') === 'list' ? 'list' : 'grid',
-  )
+  const view = sp.get('view') === 'list' ? 'list' : 'grid'
+  const [filtersOpen, setFiltersOpen] = useState(true)
 
   const cartQ = useQuery({
     queryKey: ['discovery', 'cart'],
@@ -68,12 +68,14 @@ export default function Search() {
     return set
   }, [cartQ.data])
 
+  const cartCount = cartQ.data?.items?.length ?? 0
+
   const categoriesQ = useQuery({
     queryKey: ['catalog', 'categories'],
     queryFn: async () =>
       normalizePage<CatalogCategory>(await apiClient.get<unknown>('/v1/catalog/categories?page=1&page_size=50')).results,
   })
-  const categories = categoriesQ.data ?? []
+  const categories = categoriesQ.data ?? EMPTY_CATEGORIES
 
   const subcategoryOptions = useMemo<CatalogSubcategory[]>(() => {
     if (filters.category) {
@@ -123,7 +125,6 @@ export default function Search() {
 
   const toggleView = () => {
     const next = view === 'grid' ? 'list' : 'grid'
-    setView(next)
     const params = new URLSearchParams(sp)
     params.set('view', next)
     setSp(params)
@@ -157,11 +158,18 @@ export default function Search() {
     <div className="page">
       <div className="pagehead">
         <div>
-          <h1>Search candidates</h1>
-          <p className="sub">Find employee-confirmed profiles using the categories and filters that matter to you.</p>
+          <h1>Find candidates</h1>
         </div>
-        <Link className="btn sec" to="/employer/cart">View cart</Link>
+        <div className="acts">
+          <button type="button" className="btn sec" onClick={() => setFiltersOpen((o) => !o)}>
+            <Sliders className="ic sm" /> Filters
+          </button>
+          <Link className="btn sec" to="/employer/cart">
+            <ShoppingCart className="ic sm" /> Cart ({cartCount})
+          </Link>
+        </div>
       </div>
+      <p className="small mut" style={{ marginBottom: '14px' }}>Results are returned in server order. Filters match exactly: keyword, category, subcategory, city, and experience in months.</p>
       <ToastView toast={toast} />
 
       <label className="discovery-search">
@@ -169,10 +177,12 @@ export default function Search() {
         <SearchBar value={filters.keyword ?? ''} onChange={(v) => update({ ...filters, keyword: v || undefined })} />
       </label>
 
-      <div className="search-layout">
-        <aside className="filters" aria-label="Candidate filters">
-          <fieldset>
-            <legend>Filters</legend>
+      <div className={filtersOpen ? 'search-layout' : ''}>
+        <aside className="filters" aria-label="Candidate filters" hidden={!filtersOpen}>
+          <div className="spread">
+            <h4><Sliders className="ic sm" /> Filters</h4>
+            <Button variant="ghost" size="sm" onClick={clearFilters}>Clear all</Button>
+          </div>
             <Label htmlFor="filter-category">Category</Label>
             <select id="filter-category" className="inp" value={filters.category ?? ''} onChange={(e) => update({ ...filters, category: e.target.value || undefined, subcategory: undefined })}>
               <option value="">Any category</option>
@@ -188,21 +198,27 @@ export default function Search() {
             <Label htmlFor="filter-experience">Experience months</Label>
             <Input id="filter-experience" type="number" min={0} value={filters.experience_months ?? ''} onChange={(e) => update({ ...filters, experience_months: e.target.value ? Number(e.target.value) : undefined })} placeholder="e.g. 24" />
             <p className="small mut">Exact months filter.</p>
-          </fieldset>
-        </aside>
+            <button type="button" className="btn pri w" onClick={() => void candidatesQ.refetch()}>Show results</button>
+          </aside>
 
         <section className="search-results" aria-label="Candidate results">
-          {activeChips.length > 0 && (
-            <div className="row" aria-label="Active filters">
-              {activeChips.map((chip) => <FilterChip key={chip.key} label={chip.label} onRemove={chip.clear} />)}
-              <Button variant="ghost" onClick={clearFilters}>Clear filters</Button>
-            </div>
-          )}
-          <div className="spread">
-            <p className="small mut">{count ? `${count} candidate${count === 1 ? '' : 's'} found` : 'Candidate results'}</p>
-            <div className="row">
-              <Button variant="secondary" onClick={toggleView}>Toggle view: {view}</Button>
-              {candidatesQ.isFetching && !candidatesQ.isLoading && <span className="small mut" role="status">Updating…</span>}
+          <div className="card" style={{ padding: '14px 18px' }}>
+            <div className="spread">
+              <p className="small mut">{count ? `${count} candidate${count === 1 ? '' : 's'} found` : 'Candidate results'}</p>
+              <div className="row">
+                <span className="seg" role="group" aria-label="Results view">
+                  <button type="button" aria-pressed={view === 'grid'} onClick={() => { if (view !== 'grid') toggleView() }}>Grid</button>
+                  <button type="button" aria-pressed={view === 'list'} onClick={() => { if (view !== 'list') toggleView() }}>List</button>
+                </span>
+                {activeChips.map((chip) => (
+                  <span className="chip" key={chip.key}>
+                    {chip.label} <button type="button" onClick={chip.clear} aria-label={`Remove ${chip.label} filter`}>X</button>
+                  </span>
+                ))}
+                {activeChips.length > 0 && <Button variant="ghost" size="sm" onClick={clearFilters}>Clear filters</Button>}
+                <span className="badge b-neu"><Check className="ic sm" /> Server order</span>
+                {candidatesQ.isFetching && !candidatesQ.isLoading && <span className="small mut" role="status">Updating…</span>}
+              </div>
             </div>
           </div>
 
@@ -216,10 +232,9 @@ export default function Search() {
       ) : items.length === 0 ? (
         <div className="empty">
           <span className="eic" aria-hidden="true">∅</span>
-          <p>{hasFilters ? 'No candidates match these filters.' : 'No candidates'}</p>
-          {hasFilters && (
-            <Button variant="secondary" onClick={clearFilters}>Clear filters</Button>
-          )}
+          <h2>{hasFilters ? 'No candidates match these filters' : 'Find your first candidate'}</h2>
+          <p className="small mut" style={{ marginTop: 8 }}>{hasFilters ? 'Try a different city or experience value, or clear filters to browse all available candidates.' : 'Use the filters on the left, or browse everyone. Contact details and CVs unlock only after purchase.'}</p>
+          {hasFilters ? <Button variant="secondary" onClick={clearFilters}>Clear filters</Button> : <Button variant="primary" onClick={() => void candidatesQ.refetch()}>Browse all candidates</Button>}
         </div>
       ) : (
         <>
@@ -230,39 +245,26 @@ export default function Search() {
                 <div key={c.id}>
                   <CandidateCard
                     c={c}
+                    inCart={inCart}
                     onAddToCart={inCart ? undefined : (id) => addMut.mutate(id)}
                   />
-                  <div className="row">
-                    <Link to={`/employer/candidates/${c.id}/preview`}>View preview</Link>
-                    {inCart ? (
-                      <Button disabled aria-disabled="true">In cart</Button>
-                    ) : (
-                      <span className="small mut">
-                        {addMut.isPending && addMut.variables === c.id ? 'Adding…' : ''}
-                      </span>
-                    )}
-                  </div>
                 </div>
               )
             })}
           </div>
 
-          <nav aria-label="Pagination" className="row">
-            <Button
-              variant="secondary"
-              disabled={page <= 1}
-              onClick={() => setParam('page', String(page - 1))}
-            >
-              Previous
-            </Button>
-            <span>Page {page} of {totalPages}</span>
-            <Button
-              variant="secondary"
-              disabled={page >= totalPages}
-              onClick={() => setParam('page', String(page + 1))}
-            >
-              Next
-            </Button>
+          <nav aria-label="Pagination" className="row" style={{ justifyContent: 'center' }}>
+            <button className="btn sec sm" disabled={page <= 1} onClick={() => setParam('page', String(page - 1))}>Previous</button>
+            {Array.from({ length: totalPages }, (_, i) => i + 1).slice(0, 5).map((p) => (
+              <button
+                key={p}
+                className={p === page ? 'btn pri sm' : 'btn sec sm'}
+                onClick={() => setParam('page', String(p))}
+              >
+                {p}
+              </button>
+            ))}
+            <button className="btn sec sm" disabled={page >= totalPages} onClick={() => setParam('page', String(page + 1))}>Next</button>
           </nav>
         </>
           )}

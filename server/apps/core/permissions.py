@@ -43,6 +43,16 @@ USER_CAPABILITIES = {
 
 CATALOGUE_CODENAMES = frozenset(PERMISSION_CATALOGUE)
 
+# These account-management capabilities are reserved for Superadmins. They
+# remain in the permission catalogue for compatibility with existing groups,
+# but a matching direct/group grant never upgrades a Subadmin's role.
+SUPERADMIN_ONLY_CODENAMES = frozenset(
+    {
+        "manage_subadmins",
+        "manage_permission_groups",
+    }
+)
+
 
 def assignable_codenames():
     """Codenames in the catalogue that exist as Django permissions today."""
@@ -98,6 +108,12 @@ class HasNamedPermission(BasePermission):
             return True
         codename = getattr(view, "required_permission", self.perm_codename)
         if not codename:
+            return False
+        bare_codename = codename.rsplit(".", 1)[-1]
+        if (
+            bare_codename in SUPERADMIN_ONLY_CODENAMES
+            and not getattr(user, "is_superadmin", False)
+        ):
             return False
         # Accept either 'app.codename' or plain codename.
         if "." in codename:

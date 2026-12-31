@@ -620,13 +620,16 @@ Structured profile rows owned by an EmployeeProfile.
 | `sha256` | CharField | Content hash |
 | `version` | PositiveInteger | Monotonic per employee |
 | `is_current` | Boolean | Exactly one current CV |
+| `kind` | CharField | `uploaded` source or `generated` employer-deliverable profile CV |
+| `generation_status` | CharField | Generated CV lifecycle; only `ready` versions may be served |
+| `source_cv`, `profile_version` | FK/version | Provenance for a generated profile CV |
 | `extraction_status` | CharField | `queued`, `processing`, `extracted`, `failed`, `confirmed` |
 | `extracted_data` | JSONField | Draft only |
 | `suggested_category` | FK(Subcategory, null) | Unconfirmed ML suggestion |
 | `ml_model_version`, `ml_confidence` | Metadata | No full CV contents in logs |
 | `uploaded_at` | DateTime | |
 
-The latest current CV is served after successful purchase. Download records identify the exact CV version.
+After successful purchase, only the latest current generated profile CV with `generation_status=ready` is served. Uploaded source CVs remain private processing material. Download records identify the exact generated CV version.
 
 ### 6.3 Employers
 
@@ -1274,7 +1277,7 @@ POST /api/v1/candidates/{id}/cv/download
   require active entitlement
 
   atomic:
-    determine current EmployeeCV
+    determine latest current READY generated EmployeeCV
     create CVDownload record
     identify exact CV version
     audit cv.downloaded
@@ -1689,6 +1692,14 @@ Mapping internal backend responses to the approved public E-code contract is a P
 | POST | `/admin/tickets/{id}/messages` | `manage_tickets` |
 
 **Administration**
+
+The commerce administration lists below are platform-wide, read-only staff
+views. Superadmins receive access through the role bypass; Subadmins require
+the exact listed permission. These views expose employer/order identifiers,
+money/status records, candidate profile IDs, category snapshots, and CV
+download versions for operational purposes. They never return candidate
+contact details, CV object keys/files, Razorpay signatures, or raw webhook
+payloads. Administrative visibility does not grant CV download access.
 
 | Method | Path | Permission |
 |---|---|---|

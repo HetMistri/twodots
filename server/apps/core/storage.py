@@ -15,10 +15,12 @@ class PresignedUpload:
     key: str
 
 
-def get_s3_client():
+def get_s3_client(endpoint_url=None):
+    if endpoint_url is None:
+        endpoint_url = getattr(settings, "MINIO_ENDPOINT", "") or None
     return boto3.client(
         "s3",
-        endpoint_url=getattr(settings, "MINIO_ENDPOINT", "") or None,
+        endpoint_url=endpoint_url,
         aws_access_key_id=settings.MINIO_ACCESS_KEY or None,
         aws_secret_access_key=settings.MINIO_SECRET_KEY or None,
         region_name=getattr(settings, "AWS_S3_REGION_NAME", "") or "us-east-1",
@@ -64,7 +66,16 @@ def _is_ascii(name: str) -> bool:
 def generate_presigned_download_url(
     key: str, expires_in: int = 3600, filename: str | None = None
 ) -> str:
-    client = get_s3_client()
+    # Sign against the public endpoint so the resulting presigned URL's host
+    # matches the hostname the browser will fetch against. Signing against the
+    # internal MINIO_ENDPOINT and swapping the host afterward invalidates the
+    # AWS Signature V4 signature, causing MinIO to reject the request with
+    # SignatureDoesNotMatch.
+    public_endpoint = (
+        getattr(settings, "MINIO_PUBLIC_ENDPOINT", None)
+        or settings.MINIO_ENDPOINT
+    )
+    client = get_s3_client(endpoint_url=public_endpoint)
     params = {"Bucket": settings.MINIO_BUCKET, "Key": key}
     if filename:
         clean = _sanitize_filename(filename)
@@ -82,16 +93,6 @@ def generate_presigned_download_url(
     url = client.generate_presigned_url(
         "get_object", Params=params, ExpiresIn=expires_in
     )
-    # boto3 builds the presigned URL from endpoint_url (MINIO_ENDPOINT, e.g.
-    # http://minio:9000), which a browser cannot reach from localhost. Swap
-    # the internal endpoint for the browser-accessible public endpoint while
-    # keeping MINIO_ENDPOINT for all server-side S3 operations.
-    public_endpoint = (
-        getattr(settings, "MINIO_PUBLIC_ENDPOINT", None)
-        or settings.MINIO_ENDPOINT
-    )
-    if public_endpoint and public_endpoint != settings.MINIO_ENDPOINT:
-        url = url.replace(settings.MINIO_ENDPOINT, public_endpoint)
     return url
 
 
@@ -101,7 +102,14 @@ def generate_presigned_upload_url(
     expires_in: int = 3600,
     max_bytes: int | None = None,
 ):
-    client = get_s3_client()
+    # Sign against the public endpoint so the resulting presigned URL's host
+    # matches the hostname the browser will use, preventing SignatureDoesNotMatch
+    # (see generate_presigned_download_url).
+    public_endpoint = (
+        getattr(settings, "MINIO_PUBLIC_ENDPOINT", None)
+        or settings.MINIO_ENDPOINT
+    )
+    client = get_s3_client(endpoint_url=public_endpoint)
     conditions = [{"Content-Type": content_type}]
     fields = {"Content-Type": content_type}
     if max_bytes:
@@ -113,16 +121,4 @@ def generate_presigned_upload_url(
         Conditions=conditions,
         ExpiresIn=expires_in,
     )
-    # boto3 builds the presigned URL from endpoint_url (MINIO_ENDPOINT, e.g.
-    # http://minio:9000), which a browser cannot reach from localhost. Swap
-    # the internal endpoint for the browser-accessible public endpoint while
-    # keeping MINIO_ENDPOINT for all server-side S3 operations.
-    public_endpoint = (
-        getattr(settings, "MINIO_PUBLIC_ENDPOINT", None)
-        or settings.MINIO_ENDPOINT
-    )
-    if public_endpoint and public_endpoint != settings.MINIO_ENDPOINT:
-        result["url"] = result["url"].replace(
-            settings.MINIO_ENDPOINT, public_endpoint
-        )
     return result

@@ -64,9 +64,12 @@ function NavEntry({ item, pathname }: { item: NavItem; pathname: string }) {
 
   if (item.disabled) {
     return (
-      <span className="snav" aria-disabled="true" title={item.reason}>
+      <span className="snav snav-disabled" aria-disabled="true">
         {iconEl}
-        {item.label}
+        <span className="snav-label">
+          {item.label}
+          {item.reason ? <small>{item.reason}</small> : null}
+        </span>
         {badgeEl}
       </span>
     )

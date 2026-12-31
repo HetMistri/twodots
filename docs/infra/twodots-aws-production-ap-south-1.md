@@ -301,7 +301,7 @@ Do not use wildcard origins in production. S3 CORS does not authorize an object 
 
 Do not automatically expire noncurrent CV versions after 180 days unless that period has been approved against the product's CV-version history, account-deletion, legal retention, and audit requirements.
 
-The current business baseline requires the application to preserve historical context and serve the current CV to an entitled employer. S3 versioning supports recovery but does not itself define the application's retention policy.
+The current business baseline requires the application to preserve historical context and serve only the latest ready generated profile CV to an entitled employer. Uploaded source CVs stay private. S3 versioning supports recovery but does not itself define the application's retention policy.
 
 A conservative initial rule may abort incomplete multipart uploads after seven days:
 

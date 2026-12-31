@@ -92,9 +92,9 @@ The following is the layout reported by the supplied snapshot. It is not a live 
 |---|---|
 | `AGENTS.md` | Engineering and agent workflow rules. |
 | `docs/` | Product, business rules, architecture, implementation plan, open questions, and design specifications. |
-| `docker-compose.yml` | Local infrastructure and backend services; the `client` service is to be removed while the frontend is deferred. |
+| `docker-compose.yml` | Local infrastructure and application services. Frontend deferral in the historical snapshot was superseded by the owner's 2026-12-31 reauthorization of `client/`. |
 | `.env.example` | Committed environment template; placeholders only. |
-| `client/` | Retired/being removed. Frontend is deferred and will be recreated after design approval. Do not rely on its current files or wiring. |
+| `client/` | Active React/Vite frontend, reauthorized by the owner on 2026-12-31. Maintain against the approved design specifications and verify backend authorization. |
 | `server/` | Django project, settings, requirements, Dockerfiles, management commands, and tests. |
 | `server/server/` | Django project package: URLs, Celery, WSGI/ASGI, and settings modules. |
 | `server/apps/core/` | Shared models, permissions, exceptions, money helpers, validators, storage helpers, audit integration, health/API-root views, pagination, and management commands. |
@@ -337,14 +337,14 @@ The supplied snapshot contains several contradictions that must not be carried f
 | ID | Contradiction | Reconciled treatment |
 |---|---|---|
 | EC-01 | ALB/Vercel rewrite architecture conflicts with later single-EC2 Docker Compose infrastructure direction. | Single EC2 + Compose + S3 is the later supplied infrastructure direction. ALB/ECS/Vercel rewrite details are historical/unverified unless the latest approved architecture says otherwise. |
-| EC-02 | `client/` is described as both an existing fuller app and being removed. | Treat frontend as deferred and current `client/` as retired/recreated later. Do not rely on existing client files. |
+| EC-02 | `client/` is described as both an existing fuller app and being removed. | Owner reauthorized the existing React/Vite frontend on 2026-12-31, superseding the earlier removal decision. Treat current client files as active implementation. |
 | EC-03 | `apps.audit` is said not to exist, but `apps.audit.models.AuditLog` is referenced. | Repository inventory is inconsistent. Verify actual directory, app config, model, migration, and imports. |
 | EC-04 | AuditLog is described as implemented in one section and documentation-only/deferred in another. | Audit persistence status is unknown until verified. Keep audit design distinct from verified implementation. |
 | EC-05 | Permission codenames are described as missing in one place and declared in `Meta.permissions` in another. | Verify model Meta declarations, migrations, group assignment, and authorization tests. |
 | EC-06 | Employer registration is described as immediately active, but current business rules require email OTP verification. | Registration is direct (no manual payment/admin approval), but account activation requires the current email verification rule. |
 | EC-07 | The 2026-12-17 snapshot is labeled verified despite later repository/product changes. | Treat it as a dated historical snapshot. Do not label this document a current verified repository snapshot. |
 | EC-08 | Snapshot lists a Vercel `/healthz` rewrite to an ALB while current backend topology does not include an ALB. | Do not implement or retain that rewrite unless a newly approved topology requires it. |
-| EC-09 | `client` is listed as a Compose service and CI target while also being removed. | Remove/deactivate stale frontend service and CI steps during the retirement; reintroduce only with the approved frontend recreation. |
+| EC-09 | `client` is listed as a Compose service and CI target while also being removed. | The removal plan is superseded by the owner's 2026-12-31 reauthorization; retain and maintain the frontend service and CI targets that exist in the current repository. |
 | EC-10 | E-code mapping, error envelope, permission group design, and audit behavior are described as decisions but also as implementation. | Treat documented contracts and implementation state separately; code/tests determine implementation status. |
 
 ---

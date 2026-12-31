@@ -21,7 +21,8 @@ export default function Subadmins() {
   const auth = useAuth()
   const qc = useQueryClient()
   const { toast, show, showError } = useToast()
-  const canManage = auth.can('manage_subadmins')
+  const isSuperadmin = auth.hasRole('superadmin')
+  const canManage = isSuperadmin && auth.can('manage_subadmins')
 
   const [email, setEmail] = useState('')
   const [fullName, setFullName] = useState('')
@@ -129,7 +130,7 @@ export default function Subadmins() {
       <ToastView toast={toast} />
 
       {!canManage ? (
-        <LockedBlock perm="manage_subadmins" />
+        <LockedBlock perm="manage_subadmins" message={isSuperadmin ? undefined : 'Subadmin management is reserved for superadmins.'} />
       ) : (
         <>
           {listQ.isLoading ? (

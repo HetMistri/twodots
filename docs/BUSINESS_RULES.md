@@ -177,7 +177,7 @@ This is a platform-wide invariant, not an employee-controlled visibility toggle.
 
 ### BR-EMP-008: CV replacement
 
-An employee may replace their current CV. Under the approved OBR-009 behavior, an employer with a valid entitlement sees/downloads the employee's latest current CV. Prior versions must remain retained according to the approved retention policy, and each download record must identify the exact CV version served.
+An employee may replace their source CV and update their profile. Under OBR-009, an employer with a valid entitlement may download only the latest current generated profile CV. The uploaded source CV is private processing material and must never be delivered to employers. Prior generated versions must remain retained according to the approved retention policy, and each download record must identify the exact generated CV version served.
 
 The entitlement grants access to the candidate profile; it does not mean every historical CV version is automatically exposed.
 
@@ -556,7 +556,7 @@ Where the storage mechanism cannot prove that a user completed the transfer, dis
 
 ### BR-CV-005: Purchase and download are separate
 
-A purchase grants authorized access to the candidate profile and current CV. A download is a separate user action and must create its own access/download history record. A purchase record must not be treated as proof that a CV was downloaded.
+A purchase grants authorized access to the candidate profile and latest current generated profile CV. The employee-uploaded source CV is not included in the entitlement. A download is a separate user action and must create its own access/download history record. A purchase record must not be treated as proof that a CV was downloaded.
 
 ### BR-CV-006: Direct URL protection
 
@@ -564,11 +564,11 @@ Knowing or reusing a file URL, object key, document ID, or download endpoint par
 
 ### BR-CV-007: CV replacement
 
-After an employee replaces a CV, an employer with a valid entitlement receives the latest current CV under OBR-009. Previous versions remain retained according to the approved retention policy. Each download record identifies the exact version served.
+After an employee replaces a source CV or confirms profile changes, an employer with a valid entitlement receives the latest current generated profile CV under OBR-009. The source upload remains private. Previous generated versions remain retained according to the approved retention policy. Each download record identifies the exact generated version served.
 
 ### BR-CV-008: Upload and processing isolation
 
-CV upload, parsing, preview generation, and ML processing must not make the original file or derived content public. Processing failures must not expose a partially processed CV or unreviewed extracted data to employers.
+CV upload, parsing, preview generation, and ML processing must not make the original file or derived content public. The original uploaded source CV is never delivered to employers; only a current generated profile CV in the `ready` state is eligible for entitlement-gated delivery. Processing failures must not expose a partially processed CV or unreviewed extracted data to employers.
 
 ---
 
@@ -826,7 +826,7 @@ The following records summarize decisions relevant to this document. `docs/OPEN_
 |---|---|---|
 | OBR-006 | Re-access to a purchased candidate | Resolved: one-time purchase per employer-candidate pair; lifetime access while the employer account is active/not banned. |
 | OBR-008 | CV download limits after purchase | Direction retained: unlimited downloads after purchase; each download/access event is logged. |
-| OBR-009 | CV replacement after purchase | Resolved: employer receives the latest current CV; exact version served is logged; historical versions are retained per policy. |
+| OBR-009 | CV replacement after purchase | Resolved: employer receives only the latest current generated profile CV; uploaded source CVs stay private; exact generated version served is logged; historical generated versions are retained per policy. |
 | OBR-014 | Refund/cancellation policy | Direction retained: manual, audited ticket workflow; no automatic money movement. Detailed policy remains open. |
 | OBR-018 | Exact employee visibility options | Follow the SRS/current approved product decision; do not infer additional options from prototypes. Reconcile with OQ-003. |
 | OBR-021 | Purchase expiry | Resolved: lifetime access while the employer account exists and is active/not banned; no expiry or repurchase. |

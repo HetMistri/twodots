@@ -6,7 +6,8 @@ import { adminApi, errorMessage, formatDateTime, LockedBlock, PageHead } from '.
 
 export default function Employees() {
   const auth = useAuth()
-  const canView = auth.can('view_users')
+  const canView = auth.can('view_users') || auth.can('view_employees')
+  const canOpenFullUserRecord = auth.can('view_users')
   const q = useQuery({
     queryKey: ['admin', 'users', 'employee'],
     queryFn: () => adminApi.users({ role: 'employee' }),
@@ -17,7 +18,7 @@ export default function Employees() {
     <div className="page">
       <PageHead title="Employees" sub="Employee accounts. Select a row to open the full user record." />
       {!canView ? (
-        <LockedBlock perm="view_users" />
+        <LockedBlock perm="view_employees" />
       ) : q.isLoading ? (
         <LoadingState />
       ) : q.isError ? (
@@ -50,11 +51,7 @@ export default function Employees() {
                   </td>
                   <td>{formatDateTime(u.date_joined)}</td>
                   <td>{u.last_login ? formatDateTime(u.last_login) : 'Never'}</td>
-                  <td>
-                    <Link className="btn ghost sm" to={`/admin/users/${u.id}`}>
-                      View
-                    </Link>
-                  </td>
+                  <td>{canOpenFullUserRecord ? <Link className="btn ghost sm" to={`/admin/users/${u.id}`}>View</Link> : <span className="cap">Limited access</span>}</td>
                 </tr>
               ))}
             </tbody>

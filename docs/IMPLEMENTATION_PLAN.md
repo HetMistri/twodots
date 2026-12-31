@@ -425,7 +425,7 @@ Frontend checkout and payment-status screens are deferred to Phase 9.
 | 6.2 | Enforce one entitlement per employer–candidate pair according to the approved one-time purchase rule |
 | 6.3 | Implement full candidate profile access behind an entitlement check |
 | 6.4 | Keep protected contact fields out of all non-entitled serializers and search endpoints |
-| 6.5 | Implement authorized CV download using the current CV version and short-lived presigned URL |
+| 6.5 | Implement authorized download of the current ready generated profile CV using a short-lived presigned URL; never deliver uploaded source CVs |
 | 6.6 | Record CVDownload with employer, candidate, entitlement, CV version and timestamp |
 | 6.7 | Implement purchase, order, payment and download history APIs |
 | 6.8 | Add cross-employer, cross-candidate, revoked/inactive account and direct-object access tests |
@@ -462,9 +462,9 @@ Frontend purchased-profile, full-profile, download and history screens are defer
 | ID | Task |
 |---|---|
 | 7.1 | Employer and employee management APIs and permission-scoped querysets |
-| 7.2 | Administrative catalog, pricing, order, payment and purchase views/APIs |
+| 7.2 | Administrative catalog and pricing workflows plus read-only platform-wide order, payment, purchase-entitlement and CV-download APIs, each gated by its named permission; commerce responses omit CV files, candidate contact details and provider secrets |
 | 7.3 | Read-only audit-log query APIs with pagination and filters |
-| 7.4 | Permission-group management API and UI contract; frontend UI deferred to Phase 9 |
+| 7.4 | Permission-group management API and UI contract; the owner reauthorized the existing frontend on 2026-12-31, superseding the earlier deferral (OQ-034) |
 | 7.5 | Administrative dashboard summaries with permission scoping |
 | 7.6 | Ticket models, owner APIs, staff queue, messages, internal notes and status transitions |
 | 7.7 | Refund record workflow linked to the relevant order/payment/ticket |

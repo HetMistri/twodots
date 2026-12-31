@@ -56,7 +56,7 @@ Status key: **keep** = prototype content/layout retained as the port target; **r
 | `pages/employer-cart.html` | Employer | Review cart, backend-resolved prices, remove items | Cart / Checkout | price_changed / duplicate 409 (proposed) | **revise** |
 | `pages/employer-checkout.html` | Employer | Pay via Razorpay in focus mode; confirm via backend | Cart / Checkout | verifying/webhook-pending/failed (proposed) | **revise** |
 | `pages/employer-my-purchases.html` | Employer | Purchased profiles (unlocked, lifetime) | Record detail | purchased list | **keep** |
-| `pages/employer-full-profile.html` | Employer | View purchased profile and download current CV (logged) | Record detail | unlocked, CV download logged | **keep** |
+| `pages/employer-full-profile.html` | Employer | View purchased profile and download latest ready generated profile CV (logged) | Record detail | unlocked, generated CV download logged | **keep** |
 | `pages/employer-orders-payments.html` | Employer | Order/payment receipts and statuses | Admin-style table (owner view) | paid/failed/pending badges | **keep** |
 | `pages/employer-download-history.html` | Employer | CV download history (plain language) | Admin-style table (owner view) | history list | **keep** |
 | `pages/employer-company-profile.html` | Employer | Company/hiring profile that is backend-live per endpoint availability | Settings / record | saved, endpoint-unresolved note | **revise** |

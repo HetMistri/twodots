@@ -3,6 +3,9 @@ import { useNavigate } from 'react-router-dom'
 import { authApi } from '../../features/auth/api'
 import { useAuth } from '../../lib/auth/AuthContext'
 import { useToast } from '../../components/ui/Toast'
+import { Input } from '../../components/ui/Input'
+import { Label } from '../../components/ui/Label'
+import { Button } from '../../components/ui/Button'
 import { LoadingState, ErrorState } from '../../components/ui/StateViews'
 import type { DeletionStatus } from '../../features/auth/types'
 
@@ -96,35 +99,38 @@ export default function Settings() {
 
   return (
     <div className="page">
-      <h1>Settings</h1>
+      <div className="pagehead"><div><h1>Settings</h1></div></div>
+      <div className="grid g2">
       <div className="card">
-        <h2>Change password</h2>
+        <h2>Security</h2>
+        <p className="small mut" style={{ margin: '6px 0 12px' }}>Update the password used to sign in to your employer account.</p>
         <form onSubmit={changePassword}>
-          <div className="field"><label htmlFor="settings-current-password">Current password</label><input id="settings-current-password" name="settings-current-password" className="inp" type="password" value={current} onChange={(e) => setCurrent(e.target.value)} required /></div>
-          <div className="field"><label htmlFor="settings-new-password">New password</label><input id="settings-new-password" name="settings-new-password" className="inp" type="password" value={password} onChange={(e) => setPassword(e.target.value)} required /></div>
-          <div className="field"><label htmlFor="settings-confirm-password">Confirm password</label><input id="settings-confirm-password" name="settings-confirm-password" className="inp" type="password" value={password2} onChange={(e) => setPassword2(e.target.value)} required /></div>
+          <div className="field"><Label htmlFor="settings-current-password">Current password</Label><Input id="settings-current-password" name="settings-current-password" type="password" value={current} onChange={(e) => setCurrent(e.target.value)} required /></div>
+          <div className="field"><Label htmlFor="settings-new-password">New password</Label><Input id="settings-new-password" name="settings-new-password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} required /></div>
+          <div className="field"><Label htmlFor="settings-confirm-password">Confirm password</Label><Input id="settings-confirm-password" name="settings-confirm-password" type="password" value={password2} onChange={(e) => setPassword2(e.target.value)} required /></div>
           {pwError && <div className="alert a-err" role="alert">{pwError}</div>}
-          <button className="btn pri" type="submit" disabled={pwLoading}>{pwLoading ? 'Saving…' : 'Change password'}</button>
+          <Button type="submit" disabled={pwLoading}>{pwLoading ? 'Saving…' : 'Change password'}</Button>
         </form>
       </div>
       <div className="card">
-        <h2>Your data</h2>
-        <p>Download a copy of your data.</p>
-        <button className="btn" onClick={exportData}>Export CSV</button>
+        <h2>Your data export</h2>
+        <p className="small mut" style={{ margin: '6px 0 12px' }}>Request a copy of your account data. Exporting does not delete your account.</p>
+        <Button variant="secondary" onClick={exportData}>Export CSV</Button>
       </div>
-      <div className="card">
-        <h2>Danger zone</h2>
+      <div className="card" style={{ borderColor: 'var(--danger)', gridColumn: '1 / -1' }}>
+        <h2>Delete account</h2>
+        <p className="small mut" style={{ margin: '6px 0 12px' }}>Deletion begins after OTP verification. You can cancel during the 31-day grace period.</p>
         {delLoading ? <LoadingState /> : delError ? <ErrorState message={delError} onRetry={loadDeletion} /> : deletion?.scheduled ? (
           <div>
-            <p>Deletion scheduled for {deletion.deletion_scheduled_at}. Days remaining: {deletion.days_remaining}.</p>
-            <button className="btn" onClick={cancelDeletion} disabled={cancelling}>{cancelling ? 'Cancelling…' : 'Cancel deletion'}</button>
+            <p>Deletion scheduled for {deletion.deletion_scheduled_at ? new Date(deletion.deletion_scheduled_at).toLocaleString() : 'the end of your grace period'}. Days remaining: {deletion.days_remaining ?? '—'}.</p>
+            <Button variant="secondary" onClick={cancelDeletion} disabled={cancelling}>{cancelling ? 'Cancelling…' : 'Cancel deletion'}</Button>
           </div>
         ) : (
           <div>
-            <p>Requesting deletion starts a 31-day grace period after OTP verification. You can cancel during that time.</p>
-            <button className="btn dng" onClick={requestDeletion} disabled={requesting}>{requesting ? 'Requesting…' : 'Request deletion'}</button>
+            <Button variant="danger" onClick={requestDeletion} disabled={requesting}>{requesting ? 'Requesting…' : 'Request deletion'}</Button>
           </div>
         )}
+      </div>
       </div>
     </div>
   )

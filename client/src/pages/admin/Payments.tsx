@@ -1,27 +1,26 @@
-import { Link } from 'react-router-dom'
-import { PageHead } from './shared'
+import { MoneyText } from '../../components/ui/MoneyText'
+import { formatDateTime, adminApi } from './shared'
+import type { AdminPayment } from './shared'
+import { CommerceTable, StatusBadge } from './CommerceTable'
 
 export default function Payments() {
   return (
-    <div className="page">
-      <PageHead title="Payments" sub="Payment-level administration" />
-      <div className="empty card">
-        <span className="eic" aria-hidden="true">∅</span>
-        <h3>This admin view is not available yet</h3>
-        <p className="small" style={{ marginTop: 8 }}>
-          Twodots has no admin endpoint for payments, so staff cannot list or inspect payments here yet. Nothing
-          is hidden — the backend simply has no payments-list API for administrators.
-        </p>
-        <p className="small" style={{ marginTop: 8 }}>
-          Employers can see their own payments in their employer account. Platform payment totals and status
-          counts are available on the admin dashboard.
-        </p>
-        <div className="row" style={{ justifyContent: 'center', marginTop: 16 }}>
-          <Link className="btn pri" to="/admin">
-            Go to admin dashboard
-          </Link>
-        </div>
-      </div>
-    </div>
+    <CommerceTable<AdminPayment>
+      title="Payments"
+      description="Read-only Razorpay payment records across the platform. Provider signatures and webhook payloads are not exposed."
+      permission="view_payments"
+      queryKey="payments"
+      searchLabel="Search payments"
+      searchPlaceholder="Payment ID, order ID, or employer…"
+      fetchPage={(params) => adminApi.payments(params)}
+      columns={[
+        { label: 'Payment', render: (payment) => <><b>#{payment.id}</b><span className="small mut" style={{ display: 'block' }}>{payment.razorpay_payment_id || 'No provider ID'}</span></> },
+        { label: 'Order', render: (payment) => `#${payment.order_id}` },
+        { label: 'Employer', render: (payment) => payment.employer_company || payment.employer_name },
+        { label: 'Amount', align: 'right', render: (payment) => <span className="num"><MoneyText paise={payment.amount_paise} /> {payment.currency}</span> },
+        { label: 'Status', render: (payment) => <StatusBadge value={payment.status} /> },
+        { label: 'Verified', align: 'right', render: (payment) => payment.verified_at ? formatDateTime(payment.verified_at) : '—' },
+      ]}
+    />
   )
 }

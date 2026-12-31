@@ -40,19 +40,23 @@ export default function Categories() {
   const catsQ = useQuery({
     queryKey: ['catalog', 'categories', isActiveParam],
     queryFn: () => catalogApi.categories({ is_active: isActiveParam }),
+    enabled: canManage,
   })
   const subsQ = useQuery({
     queryKey: ['catalog', 'subcategories', isActiveParam],
     queryFn: () => catalogApi.subcategories({ is_active: isActiveParam }),
+    enabled: canManage,
   })
   const skillsQ = useQuery({
     queryKey: ['catalog', 'skills', isActiveParam],
     queryFn: () => catalogApi.skills({ is_active: isActiveParam }),
+    enabled: canManage,
   })
   // All active categories for the subcategory create select (independent of toggle).
   const allCatsQ = useQuery({
     queryKey: ['catalog', 'categories', 'true'],
     queryFn: () => catalogApi.categories({ is_active: 'true' }),
+    enabled: canManage,
   })
 
   const categories = useMemo(() => pageResults<Category>(catsQ.data), [catsQ.data])
@@ -216,6 +220,16 @@ export default function Categories() {
       />
     </Modal>
   )
+
+  if (!canManage) {
+    return (
+      <div className="page">
+        <PageHead title="Categories & skills" sub="Manage categories, subcategories, and skills." />
+        <ToastView toast={toast} />
+        <LockedBlock perm="manage_categories" />
+      </div>
+    )
+  }
 
   return (
     <div className="page">

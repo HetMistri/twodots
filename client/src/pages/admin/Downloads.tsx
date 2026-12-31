@@ -1,27 +1,27 @@
-import { Link } from 'react-router-dom'
-import { PageHead } from './shared'
+import { useSearchParams } from 'react-router-dom'
+import { adminApi, formatDateTime } from './shared'
+import type { AdminDownload } from './shared'
+import { CommerceTable } from './CommerceTable'
 
 export default function Downloads() {
+  const [searchParams] = useSearchParams()
   return (
-    <div className="page">
-      <PageHead title="Downloads" sub="CV download administration" />
-      <div className="empty card">
-        <span className="eic" aria-hidden="true">∅</span>
-        <h3>This admin view is not available yet</h3>
-        <p className="small" style={{ marginTop: 8 }}>
-          Twodots has no admin endpoint for downloads, so staff cannot review CV download history here yet.
-          Nothing is hidden — the backend simply has no downloads-list API for administrators.
-        </p>
-        <p className="small" style={{ marginTop: 8 }}>
-          Employers can see their own downloads in their employer account. Platform totals are available on the
-          admin dashboard.
-        </p>
-        <div className="row" style={{ justifyContent: 'center', marginTop: 16 }}>
-          <Link className="btn pri" to="/admin">
-            Go to admin dashboard
-          </Link>
-        </div>
-      </div>
-    </div>
+    <CommerceTable<AdminDownload>
+      title="CV download history"
+      description="Audit view of successful employer downloads. Each row records the exact generated-CV version served."
+      permission="view_downloads"
+      queryKey="downloads"
+      searchLabel="Search downloads"
+      searchPlaceholder="Candidate ID, entitlement ID, order ID, or employer…"
+      initialSearch={searchParams.get('search') ?? ''}
+      fetchPage={(params) => adminApi.downloads(params)}
+      columns={[
+        { label: 'Candidate', render: (download) => `Candidate #${download.employee_id}` },
+        { label: 'Downloaded by', render: (download) => download.employer_company || download.employer_name },
+        { label: 'Order', render: (download) => `#${download.order_id}` },
+        { label: 'CV version', render: (download) => `v${download.cv_version}` },
+        { label: 'Downloaded', align: 'right', render: (download) => formatDateTime(download.created_at) },
+      ]}
+    />
   )
 }

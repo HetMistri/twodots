@@ -24,7 +24,7 @@ export default function Privacy() {
       </p>
       <h2 style={{ fontSize: 20, margin: '26px 0 8px' }}>3. Who can see your data</h2>
       <p className="small mut" style={{ lineHeight: 1.7 }}>
-        Employers see only a privacy-safe preview (no contact, no CV) until they purchase your profile. After purchase they can view contact details and download the current CV; every download is logged with its exact version.
+        Employers see only a privacy-safe preview (no contact, no CV) until they purchase your profile. After purchase they can view contact details and download the latest ready generated profile CV. Your uploaded source CV stays private, and every employer download is logged with its exact generated version.
       </p>
       <h2 style={{ fontSize: 20, margin: '26px 0 8px' }}>4. Retention and your rights</h2>
       <p className="small mut" style={{ lineHeight: 1.7 }}>

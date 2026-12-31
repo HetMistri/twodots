@@ -62,6 +62,9 @@ class Payment(TimeStampedModel):
 
     class Meta:
         db_table = "payments_payment"
+        permissions = [
+            ("view_payments", "Can view platform payment records"),
+        ]
 
     def __str__(self):
         return f"Payment order={self.order_id} status={self.status}"
@@ -191,6 +194,9 @@ class Order(TimeStampedModel):
 
     class Meta:
         db_table = "employees_order"
+        permissions = [
+            ("view_orders", "Can view platform order records and items"),
+        ]
         indexes = [
             models.Index(
                 fields=["employer", "-created_at"],

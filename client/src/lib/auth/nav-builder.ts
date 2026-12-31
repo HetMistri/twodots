@@ -73,8 +73,6 @@ export interface NavItemResolved {
 
 // Permissions that are superadmin-only by metadata (UI_IMPLEMENTATION.md §3.5)
 export const SUPERADMIN_ONLY_PERMISSIONS = new Set<string>([
-  'manage_users',
-  'export_user_data',
   'manage_subadmins',
   'manage_permission_groups',
 ])
@@ -95,7 +93,10 @@ function canPerm(state: NavAuthState, perm?: string): boolean {
   if (!perm) return true
   if (state.user?.role === 'superadmin') return true
   const want = bare(perm)
-  return (state.permissions ?? []).some((p) => bare(p) === want)
+  const granted = new Set((state.permissions ?? []).map(bare))
+  if (want === 'view_tickets') return granted.has('view_tickets') || granted.has('manage_tickets')
+  if (want === 'view_employers' || want === 'view_employees') return granted.has(want) || granted.has('view_users')
+  return granted.has(want)
 }
 
 export function canPartially(item: NavItemInput, auth: NavAuthState): boolean {
@@ -112,6 +113,9 @@ export function whoCanGrant(item: NavItemInput): string {
 
 function resolveFlat(items: NavItemInput[], auth: NavAuthState): NavItemResolved[] {
   return items.map((item) => {
+    if (isSuperadminOnly(item) && auth.user?.role !== 'superadmin') {
+      return { ...item, visibility: 'HIDE' as NavVisibility }
+    }
     if (!item.permission) {
       return { ...item, visibility: 'SHOW' as NavVisibility }
     }
@@ -210,8 +214,8 @@ function adminNav(state: NavAuthState): NavGroup[] {
         item('payments', 'Payments', `${base}/payments`, 'tag', { permission: 'view_payments' }),
         item('purchases', 'Purchases', `${base}/purchases`, 'brief', { permission: 'view_purchases' }),
         item('downloads', 'Downloads', `${base}/downloads`, 'dl', { permission: 'view_downloads' }),
-        item('employers', 'Employers', `${base}/employers`, 'users', { permission: 'view_users' }),
-        item('employees', 'Employees', `${base}/employees`, 'user', { permission: 'view_users' }),
+        item('employers', 'Employers', `${base}/employers`, 'users', { permission: 'view_employers' }),
+        item('employees', 'Employees', `${base}/employees`, 'user', { permission: 'view_employees' }),
         item('refunds', 'Refunds', `${base}/refunds`, 'lock', { permission: 'manage_refunds' }),
         item('tickets', 'Tickets', `${base}/tickets`, 'life', { permission: 'view_tickets' }),
       ],
@@ -221,16 +225,29 @@ function adminNav(state: NavAuthState): NavGroup[] {
       items: [
         item('audit', 'Audit', `${base}/audit`, 'scroll', { permission: 'view_audit_logs' }),
         item('settings', 'Settings', `${base}/settings`, 'settings', { permission: 'manage_platform_settings' }),
+        item('access', 'Your access', `${base}/access`, 'key'),
       ],
     },
   ]
 
-  // UX only: hide admin entries the user cannot use. The backend still
-  // enforces every permission on every request.
+  // Superadmins see every route, with sensitive administration entries marked.
+  if (state.user?.role === 'superadmin') {
+    return groups.map((g) => ({
+      ...g,
+      items: g.items.map((it) => isSuperadminOnly(it) ? { ...it, badge: 'Superadmin' } : it),
+    }))
+  }
+
+  // Subadmins see the admin surface and the exact permission needed for each
+  // unavailable section. This is navigation UX only; APIs enforce access.
   return groups
     .map((g) => ({
       ...g,
-      items: g.items.filter((it) => canPerm(state, it.permission)),
+      items: g.items
+        .filter((it) => !isSuperadminOnly(it))
+        .map((it) => canPerm(state, it.permission)
+          ? it
+          : { ...it, disabled: true, reason: whoCanGrant(it) }),
     }))
     .filter((g) => g.items.length > 0)
 }

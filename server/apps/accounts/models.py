@@ -185,6 +185,10 @@ class EmailOTP(models.Model):
 
     email = models.CharField(max_length=254, db_index=True)
     otp_hash = models.CharField(max_length=128)
+    # DEBUG-only raw OTP for end-to-end test automation. Only populated when
+    # settings.DEBUG is True; never stored in production so OTPs cannot be
+    # retrieved outside of development/test environments.
+    raw_otp = models.CharField(max_length=6, null=True, blank=True)
     purpose = models.CharField(max_length=20, choices=Purpose.choices)
     user = models.ForeignKey(
         settings.AUTH_USER_MODEL,

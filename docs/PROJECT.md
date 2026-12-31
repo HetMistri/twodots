@@ -292,7 +292,7 @@ The approved Razorpay capture model resolves OQ-026: auto-capture completes on `
 4. The Employer can request a CV download only after the same authorization check.
 5. The backend issues a short-lived authorized download mechanism, such as a presigned URL, without making the underlying object public.
 6. The download/access event is logged with the Employer, candidate, order/entitlement context, timestamp, and exact CV version.
-7. If the Employee uploads a newer CV, the current CV is served for subsequent authorized downloads; prior versions remain subject to the retention policy.
+7. If the Employee updates their CV or profile, the latest current generated profile CV is served for subsequent authorized downloads. The uploaded source CV remains private; prior generated versions remain subject to the retention policy.
 
 A purchase grants the defined profile-access entitlement. A download is a separate event and must be logged separately.
 

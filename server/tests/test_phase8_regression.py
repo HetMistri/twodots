@@ -140,6 +140,8 @@ def _make_cv(profile, version=1, is_current=True):
         sha256="a" * 64,
         is_current=is_current,
         validated_at=timezone.now() if is_current else None,
+        kind=EmployeeCV.Kind.GENERATED,
+        generation_status=EmployeeCV.GenerationStatus.READY,
     )
 
 

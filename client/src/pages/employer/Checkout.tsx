@@ -295,8 +295,9 @@ export default function Checkout() {
   return (
     <div className="page">
       <ToastView toast={toast} />
-      <h1>Checkout</h1>
+      <div className="pagehead"><div><h1>Checkout</h1></div></div>
 
+      <div className="grid g2">
       <div className="card">
         <h2>Order summary</h2>
         {empty ? (
@@ -371,12 +372,13 @@ export default function Checkout() {
         {!busy && phase !== 'success' && (
           <div className="row">
             <Button onClick={() => void startCheckout(idempotencyRef.current)} disabled={empty}>
-              Pay now
+              <svg className="ic sm" aria-hidden="true"><use href="#i-lock" /></svg> Pay now
             </Button>
             <Link className="btn sec" to="/employer/cart">Back to cart</Link>
           </div>
         )}
         {empty && <p className="small mut">Add a candidate to your cart before checking out.</p>}
+      </div>
       </div>
 
       {phase === 'price-changed' && (

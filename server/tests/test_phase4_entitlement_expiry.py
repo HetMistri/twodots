@@ -161,6 +161,8 @@ def _make_current_cv(employee, version=1, s3_key="private/cvs/key.pdf"):
         sha256="a" * 64,
         is_current=True,
         validated_at=timezone.now(),
+        kind=EmployeeCV.Kind.GENERATED,
+        generation_status=EmployeeCV.GenerationStatus.READY,
     )
 
 

@@ -34,20 +34,20 @@ export function CandidateCard({ c, onAddToCart, inCart, href }: CandidateCardPro
         <span className="cavatar" aria-hidden="true">
           {initials(c.anonymous_label)}
         </span>
-        <div style={{ minWidth: 0 }}>
+        <div className="minw-0">
           <h4>{c.anonymous_label}</h4>
           {c.headline ? <p className="mut small">{c.headline}</p> : null}
           {meta ? <p className="small mut">{meta}</p> : null}
         </div>
         {c.category ? (
-          <span className="chip neu" style={{ marginLeft: 'auto' }}>
+          <span className="chip neu ml-auto">
             {c.category}
           </span>
         ) : null}
       </div>
 
       {c.skills && c.skills.length > 0 ? (
-        <div className="row" style={{ gap: 6 }}>
+        <div className="row compact">
           {c.skills.slice(0, 4).map((s) => (
             <span key={s} className="chip neu">
               {s}

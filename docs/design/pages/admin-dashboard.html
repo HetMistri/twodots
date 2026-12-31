@@ -1,7 +1,7 @@
 <!doctype html>
 <!-- FE-ADMIN-RESTRUCTURE-003 | Unified admin shell — Dashboard section -->
 <!-- Permissions: Superadmin sees all sections + "SUPERADMIN" badge; subadmin sees only permitted sections, HIDES zero-permission sections, shows disabled-with-reason for partially-visible sections. Dashboard summary is superadmin/staff only — subadmin variant shows scoped landing on first permitted section, never calls summary endpoint. Gating from permissions[] is UX only; backend enforces deny-by-default. -->
-<!-- UNRESOLVED: admin-wide orders scope — admin-orders.html shows scoped view; date-range control and CSV export not confirmed against summary endpoint. Do not present as working. -->
+<!-- Platform-wide order visibility is permission-gated in the staff Orders page. Dashboard date-range filtering and CSV export are not implemented by the current summary contract. -->
 <html lang="en">
 <head>
 <meta charset="utf-8">

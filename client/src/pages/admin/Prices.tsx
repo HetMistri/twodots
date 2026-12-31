@@ -52,14 +52,17 @@ export default function Prices() {
   const listQ = useQuery({
     queryKey: ['pricing', 'profile-prices', scopeFilter, page],
     queryFn: () => pricingApi.list({ scope_type: scopeFilter || undefined, page }),
+    enabled: canManage,
   })
   const catsQ = useQuery({
     queryKey: ['catalog', 'categories', 'true'],
     queryFn: () => catalogApi.categories({ is_active: 'true' }),
+    enabled: canManage,
   })
   const subsQ = useQuery({
     queryKey: ['catalog', 'subcategories', 'true'],
     queryFn: () => catalogApi.subcategories({ is_active: 'true' }),
+    enabled: canManage,
   })
 
   const prices = useMemo(() => pageResults<Price>(listQ.data), [listQ.data])
@@ -126,6 +129,16 @@ export default function Prices() {
 
   const totalPages = Math.max(1, Math.ceil((listQ.data?.count ?? 0) / 20))
   const disabledTitle = !canManage ? 'Requires manage_profile_prices permission' : undefined
+
+  if (!canManage) {
+    return (
+      <div className="page">
+        <PageHead title="Profile prices" sub="Versioned prices by category or subcategory." />
+        <ToastView toast={toast} />
+        <LockedBlock perm="manage_profile_prices" />
+      </div>
+    )
+  }
 
   return (
     <div className="page">

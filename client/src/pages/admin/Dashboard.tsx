@@ -32,7 +32,25 @@ function StatusCounts({ title, counts }: { title: string; counts: Record<string,
 
 export default function Dashboard() {
   const auth = useAuth()
-  const q = useQuery({ queryKey: ['admin', 'dashboard-summary'], queryFn: () => adminApi.dashboardSummary() })
+  const isSuperadmin = auth.hasRole('superadmin')
+  const q = useQuery({ queryKey: ['admin', 'dashboard-summary'], queryFn: () => adminApi.dashboardSummary(), enabled: isSuperadmin })
+
+  if (!isSuperadmin) {
+    return (
+      <div className="page">
+        <article>
+          <header className="pagehead">
+            <div><h1>Admin workspace</h1><p className="sub">Your assigned sections are listed in the navigation.</p></div>
+          </header>
+          <section className="card">
+            <h2>Review your access</h2>
+            <p className="small mut" style={{ marginTop: 8 }}>Your available actions come from your permission groups. Contact a superadmin if a section you need is locked.</p>
+            <Link className="btn sec" to="/admin/access" style={{ marginTop: 14 }}>View permissions</Link>
+          </section>
+        </article>
+      </div>
+    )
+  }
 
   if (q.isLoading) return <LoadingState />
   if (q.isError && isForbidden(q.error)) {

@@ -143,6 +143,8 @@ def _make_current_cv(employee, version=1, s3_key="private/cvs/key.pdf"):
         size_bytes=1000, sha256="a" * 64, is_current=True,
         validated_at=timezone.now(),
         extraction_status=EmployeeCV.ExtractionStatus.CONFIRMED,
+        kind=EmployeeCV.Kind.GENERATED,
+        generation_status=EmployeeCV.GenerationStatus.READY,
     )
 
 
@@ -559,6 +561,35 @@ def test_cv_download_s3_key_not_leaked(api, mock_presigned_download):
     assert "s3_key" not in body
     assert "super-secret-s3-key" not in str(body)
     assert body["download_url"] == "https://example.com/presigned-download"
+
+
+@pytest.mark.django_db
+def test_uploaded_source_cv_is_not_delivered_to_entitled_employer(
+    api, mock_presigned_download
+):
+    employer = _make_employer()
+    client = _make_employer_client(employer)
+    employee = _discoverable_employee().employee_profile
+    _make_entitlement(employer, employee)
+    source_cv = EmployeeCV.objects.create(
+        employee=employee,
+        version=1,
+        s3_key="private/source-cv.pdf",
+        original_filename="source-cv.pdf",
+        mime_type="application/pdf",
+        size_bytes=100,
+        sha256="b" * 64,
+        is_current=True,
+        validated_at=timezone.now(),
+        kind=EmployeeCV.Kind.UPLOADED,
+    )
+
+    response = client.post(
+        f"/api/v1/discovery/candidates/{employee.id}/cv/download", format="json"
+    )
+
+    assert response.status_code == status.HTTP_404_NOT_FOUND, response.data
+    assert not CVDownload.objects.filter(cv=source_cv).exists()
 
 
 # ---------------------------------------------------------------------------

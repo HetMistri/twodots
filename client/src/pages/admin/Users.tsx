@@ -82,11 +82,13 @@ export default function Users() {
   const routeId = params.id ? Number.parseInt(params.id, 10) : null
   const { toast, show, showError } = useToast()
 
+  const isSuper = auth.hasRole('superadmin')
   const canView = auth.can('view_users')
-  const canManage = auth.can('manage_users')
+  const canManageAccounts = auth.can('manage_users')
+  const canManageAssignments = isSuper && canManageAccounts
   const canExport = auth.can('export_user_data')
   const canDeleteRequest = auth.can('request_user_deletion')
-  const isSuper = auth.hasRole('superadmin')
+  const canViewAudit = auth.can('view_audit_logs')
 
   const [roleFilter, setRoleFilter] = useState<(typeof ROLES)[number]>('all')
   const [searchInput, setSearchInput] = useState('')
@@ -124,13 +126,13 @@ export default function Users() {
   const groupsQ = useQuery({
     queryKey: ['admin', 'groups'],
     queryFn: () => adminApi.groups(),
-    enabled: canView && selectedId !== null,
+    enabled: canManageAssignments && selectedId !== null,
   })
 
   const activityQ = useQuery({
     queryKey: ['admin', 'user-activity', selectedId, activityPage],
     queryFn: () => adminApi.userActivity(selectedId as number, activityPage),
-    enabled: canView && selectedId !== null,
+    enabled: canView && canViewAudit && selectedId !== null,
   })
 
   useEffect(() => {
@@ -386,16 +388,16 @@ export default function Users() {
                         <Button
                           variant="danger"
                           onClick={() => setBanOpen(true)}
-                          disabled={!canManage || ownId === detail.id}
-                          title={!canManage ? 'Requires manage_users permission' : undefined}
+                          disabled={!canManageAccounts || ownId === detail.id}
+                          title={!canManageAccounts ? 'Requires manage_users permission' : undefined}
                         >
                           Ban user
                         </Button>
                       ) : (
                         <Button
                           onClick={() => reactivateMut.mutate()}
-                          disabled={!canManage || reactivateMut.isPending}
-                          title={!canManage ? 'Requires manage_users permission' : undefined}
+                          disabled={!canManageAccounts || reactivateMut.isPending}
+                          title={!canManageAccounts ? 'Requires manage_users permission' : undefined}
                         >
                           {reactivateMut.isPending ? 'Working…' : 'Reactivate'}
                         </Button>
@@ -417,13 +419,17 @@ export default function Users() {
                         Request deletion
                       </Button>
                     </div>
-                    {!canManage ? <p className="hint small" style={{ marginTop: 8 }}>Ban/reactivate and assignment changes require <span className="pcode">manage_users</span>.</p> : null}
+                    {!canManageAccounts ? <p className="hint small" style={{ marginTop: 8 }}>Ban and reactivate require <span className="pcode">manage_users</span>.</p> : null}
+                    {!canManageAssignments ? <p className="hint small" style={{ marginTop: 8 }}>Group assignment and direct permission changes are reserved for superadmins.</p> : null}
+                    {!canExport ? <p className="hint small" style={{ marginTop: 8 }}>Export requires <span className="pcode">export_user_data</span>.</p> : null}
                   </div>
 
                   <div className="card">
                     <h3>Groups</h3>
                     <p className="small mut">Groups grant shared permission sets. Saving replaces the current assignment.</p>
-                    {groupsQ.isLoading ? (
+                    {!canManageAssignments ? (
+                      <p className="small mut" style={{ marginTop: 10 }}>Group assignments are visible to superadmins only.</p>
+                    ) : groupsQ.isLoading ? (
                       <LoadingState />
                     ) : groupsQ.isError ? (
                       <ErrorState message={errorMessage(groupsQ.error)} />
@@ -439,7 +445,7 @@ export default function Users() {
                                 name={`group-${g.id}`}
                                 type="checkbox"
                                 checked={groupSelection.includes(g.id)}
-                                disabled={!canManage}
+                                disabled={!canManageAssignments}
                                 onChange={(e) =>
                                   setGroupSelection((prev) =>
                                     e.target.checked ? [...prev, g.id] : prev.filter((x) => x !== g.id),
@@ -455,8 +461,8 @@ export default function Users() {
                         <Button
                           style={{ marginTop: 14 }}
                           onClick={() => groupsMut.mutate()}
-                          disabled={!canManage || groupsMut.isPending}
-                          title={!canManage ? 'Requires manage_users permission' : undefined}
+                          disabled={!canManageAssignments || groupsMut.isPending}
+                          title={!canManageAssignments ? 'Group assignment is reserved for superadmins' : undefined}
                         >
                           {groupsMut.isPending ? 'Saving…' : 'Save group assignment'}
                         </Button>
@@ -483,7 +489,7 @@ export default function Users() {
                             name={`perm-${p.id}`}
                             type="checkbox"
                             checked={permSelection.includes(p.id)}
-                            disabled={!canManage}
+                            disabled={!canManageAssignments}
                             onChange={(e) =>
                               setPermSelection((prev) =>
                                 e.target.checked ? [...prev, p.id] : prev.filter((x) => x !== p.id),
@@ -501,8 +507,8 @@ export default function Users() {
                     <Button
                       style={{ marginTop: 14 }}
                       onClick={() => permsMut.mutate()}
-                      disabled={!canManage || permsMut.isPending}
-                      title={!canManage ? 'Requires manage_users permission' : undefined}
+                      disabled={!canManageAssignments || permsMut.isPending}
+                      title={!canManageAssignments ? 'Direct permission changes are reserved for superadmins' : undefined}
                     >
                       {permsMut.isPending ? 'Saving…' : 'Save direct permissions'}
                     </Button>
@@ -512,7 +518,9 @@ export default function Users() {
                   <div className="card">
                     <h3>Activity</h3>
                     <p className="small mut">Audit entries where this user was the actor.</p>
-                    {activityQ.isLoading ? (
+                    {!canViewAudit ? (
+                      <p className="small mut" style={{ marginTop: 10 }}>Requires <span className="pcode">view_audit_logs</span> to view activity.</p>
+                    ) : activityQ.isLoading ? (
                       <LoadingState />
                     ) : activityQ.isError ? (
                       <ErrorState message={errorMessage(activityQ.error)} />

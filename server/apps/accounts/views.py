@@ -7,9 +7,10 @@ from django.contrib.auth.password_validation import validate_password
 from django.db import transaction
 from django.db.models import Q
 from django.http import HttpResponse
+from django.utils import timezone
 from rest_framework import status, viewsets
 from rest_framework.exceptions import AuthenticationFailed
-from rest_framework.permissions import AllowAny, IsAuthenticated
+from rest_framework.permissions import AllowAny, BasePermission, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.throttling import AnonRateThrottle
 
@@ -39,10 +40,16 @@ from apps.accounts.serializers import (
     UserPermissionsSerializer,
 )
 from apps.core.audit import record_audit
-from apps.core.exceptions import PermissionDeniedError, TwodotsError, ValidationError
+from apps.core.exceptions import (
+    NotFoundError,
+    PermissionDeniedError,
+    TwodotsError,
+    ValidationError,
+)
 from apps.core.permissions import (
     PERMISSION_CATALOGUE,
     HasNamedPermission,
+    IsSuperadmin,
 )
 from apps.core.views import TwodotsAPIView
 from apps.employees.models import EmployeeProfile
@@ -330,6 +337,41 @@ class EmailOTPVerifyView(TwodotsAPIView):
             {"detail": "Verification code confirmed."},
             status=status.HTTP_200_OK,
         )
+
+
+class EmailOTPTestRetrieveView(TwodotsAPIView):
+    """DEBUG-only test endpoint: retrieve the latest unverified OTP for an email.
+
+    Intended for end-to-end browser testing of OTP-dependent flows
+    (registration, login, account deletion). OTPs are stored as SHA-256 hashes,
+    so the raw code is only available because ``create_email_otp`` stores it in
+    the DEBUG-only ``raw_otp`` field.
+
+    Never available in production: returns 404 whenever settings.DEBUG is False.
+    """
+
+    permission_classes = [AllowAny]
+    authentication_classes = []
+
+    def get(self, request, email):
+        if not settings.DEBUG:
+            raise NotFoundError("Not found")
+
+        email = (email or "").lower().strip()
+        record = (
+            EmailOTP.objects.filter(
+                email=email,
+                used_at__isnull=True,
+                expires_at__gt=timezone.now(),
+                attempts__lt=5,
+            )
+            .order_by("-created_at")
+            .first()
+        )
+        if record is None or record.raw_otp is None:
+            raise NotFoundError("Not found")
+
+        return Response({"otp": record.raw_otp}, status=status.HTTP_200_OK)
 
 
 class LogoutView(TwodotsAPIView):
@@ -812,11 +854,33 @@ class SubadminInviteVerifyView(TwodotsAPIView):
         )
 
 
+class HasUserListPermission(BasePermission):
+    """Allow broad user access or the narrower role-specific list permission."""
+
+    def has_permission(self, request, view):
+        user = request.user
+        if not user or not user.is_authenticated or not user.is_active:
+            return False
+        if getattr(user, "is_superadmin", False):
+            return True
+
+        role_permissions = {
+            User.Role.EMPLOYEE: "view_employees",
+            User.Role.EMPLOYER: "view_employers",
+        }
+        requested_role = request.query_params.get("role")
+        allowed_codenames = {"view_users"}
+        if requested_role in role_permissions:
+            allowed_codenames.add(role_permissions[requested_role])
+        return bool(
+            services._effective_permission_codenames(user) & allowed_codenames
+        )
+
+
 class UserListView(TwodotsAPIView):
     """List users, optionally filtered by role and searched by email/full_name."""
 
-    permission_classes = [IsAuthenticated, HasNamedPermission]
-    required_permission = "view_users"
+    permission_classes = [IsAuthenticated, HasUserListPermission]
 
     def get(self, request):
         qs = User.objects.all().order_by("email")
@@ -1399,10 +1463,9 @@ class MeExportCSVView(TwodotsAPIView):
 
 
 class UserGroupsView(TwodotsAPIView):
-    """Assign/replace Django groups for a user. Requires manage_users."""
+    """Assign/replace Django groups for a user. Superadmin-only."""
 
-    permission_classes = [IsAuthenticated, HasNamedPermission]
-    required_permission = "manage_users"
+    permission_classes = [IsAuthenticated, IsSuperadmin]
 
     def patch(self, request, pk):
         try:
@@ -1425,10 +1488,9 @@ class UserGroupsView(TwodotsAPIView):
 
 
 class UserPermissionsView(TwodotsAPIView):
-    """Assign/replace direct user permissions. Requires manage_users."""
+    """Assign/replace direct user permissions. Superadmin-only."""
 
-    permission_classes = [IsAuthenticated, HasNamedPermission]
-    required_permission = "manage_users"
+    permission_classes = [IsAuthenticated, IsSuperadmin]
 
     def patch(self, request, pk):
         try:

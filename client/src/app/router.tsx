@@ -62,6 +62,7 @@ const AdPurchases = lazy(() => import('../pages/admin/Purchases'))
 const AdPayments = lazy(() => import('../pages/admin/Payments'))
 const AdDownloads = lazy(() => import('../pages/admin/Downloads'))
 const AdRefunds = lazy(() => import('../pages/admin/Refunds'))
+const AdAccess = lazy(() => import('../pages/admin/Access'))
 
 const TicketsMine = lazy(() => import('../pages/tickets/Mine'))
 const TicketsThread = lazy(() => import('../pages/tickets/Thread'))
@@ -187,6 +188,7 @@ const router = createBrowserRouter([
               { path: 'tickets/:id', element: wrap(<AdTickets />) },
               { path: 'audit', element: wrap(<AdAudit />) },
               { path: 'settings', element: wrap(<AdSettings />) },
+              { path: 'access', element: wrap(<AdAccess />) },
             ],
           },
           {

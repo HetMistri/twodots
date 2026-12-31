@@ -143,8 +143,7 @@ def _make_entitlement(employer, employee, price_paise=50000):
 
 
 def _make_cv(employee, version, is_current, s3_key=None):
-    """Create an EmployeeCV. ``is_current=True`` requires validated_at (DB
-    constraint ``employees_employeecv_current_requires_validated``)."""
+    """Create a generated profile CV; current versions must be validated."""
     return EmployeeCV.objects.create(
         employee=employee,
         version=version,
@@ -155,6 +154,8 @@ def _make_cv(employee, version, is_current, s3_key=None):
         sha256="a" * 64,
         is_current=is_current,
         validated_at=timezone.now() if is_current else None,
+        kind=EmployeeCV.Kind.GENERATED,
+        generation_status=EmployeeCV.GenerationStatus.READY,
     )
 
 
@@ -182,11 +183,11 @@ def test_cv_download_records_current_version_after_version_change(api, mock_pres
     emp = _discoverable_employee()
     profile = emp.employee_profile
 
-    # Entitlement exists while v1 is the current CV.
+    # Entitlement exists while generated profile CV v1 is current.
     _make_entitlement(employer, profile)
     cv1 = _make_cv(profile, version=1, is_current=True)
 
-    # New version uploaded: v2 becomes current, v1 is superseded.
+    # New generated profile CV v2 becomes current, v1 is superseded.
     cv1.is_current = False
     cv1.save(update_fields=["is_current"])
     cv2 = _make_cv(profile, version=2, is_current=True)
@@ -216,7 +217,7 @@ def test_cv_download_old_version_not_served_after_change(api, mock_presigned_dow
     cv1 = _make_cv(profile, version=1, is_current=True)
     _make_entitlement(employer, profile)
 
-    # Version changes to v2 after the entitlement was created.
+    # Generated profile version changes to v2 after entitlement creation.
     cv1.is_current = False
     cv1.save(update_fields=["is_current"])
     cv2 = _make_cv(profile, version=2, is_current=True)

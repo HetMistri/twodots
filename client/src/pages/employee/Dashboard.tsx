@@ -82,6 +82,11 @@ export default function Dashboard() {
   const name = user?.full_name?.trim().split(/\s+/)[0] || 'there'
   const hasCv = Boolean(d.cv_version)
   const isVisible = profileQ.data?.visibility === 'public' && isConfirmed
+  const visibilityValue = !isConfirmed
+    ? 'Hidden'
+    : profileQ.data
+      ? isVisible ? 'Visible' : 'Hidden'
+      : profileQ.isLoading ? 'Loading…' : 'Unavailable'
 
   const nextStepAlert = () => {
     if (d.next_step === 'confirm_profile')
@@ -194,9 +199,11 @@ export default function Dashboard() {
             </span>
             <p className="lab">Visibility</p>
             <p className="val" style={{ fontSize: 21, paddingTop: 8 }}>
-              {isVisible ? 'Visible' : 'Hidden'}
+              {visibilityValue}
             </p>
-            <p className="d mut">{isVisible ? 'Shown in candidate search' : 'Not shown in candidate search'}</p>
+            <p className="d mut">
+              {isVisible ? 'Shown in candidate search' : !isConfirmed ? 'Not shown until your profile is confirmed' : profileQ.data ? 'Not shown in candidate search' : profileQ.isLoading ? 'Checking your visibility' : 'Could not verify visibility'}
+            </p>
           </div>
           <div className="kpi">
             <span className="icchip">
@@ -242,7 +249,7 @@ export default function Dashboard() {
                   <span className="n">{isVisible ? <Check className="ic sm" /> : '3'}</span>
                   <div>
                     <h4>Appear in search</h4>
-                    <p className="cap">{isVisible ? 'Your profile is visible' : 'Confirm and enable visibility'}</p>
+                    <p className="cap">{isVisible ? 'Your profile is visible' : !isConfirmed ? 'Confirm and enable visibility' : profileQ.data ? 'Enable visibility in preferences' : 'Visibility status unavailable'}</p>
                   </div>
                 </div>
               </div>

@@ -93,11 +93,32 @@ export default function Preferences() {
                 <span className="tr" />
               </span>
             </label>
+            <div className="div" />
+            <div className="stack" style={{ gap: 14 }}>
+              <label className="spread">
+                <span><b style={{ color: 'var(--ink-900)' }}>Show exact location</b><span className="cap" style={{ display: 'block' }}>Location visibility controls are not available yet.</span></span>
+                <span className="switch"><input type="checkbox" disabled aria-label="Show exact location unavailable" /><span className="tr" /></span>
+              </label>
+              <label className="spread">
+                <span><b style={{ color: 'var(--ink-900)' }}>Available immediately</b><span className="cap" style={{ display: 'block' }}>Notice period is not stored in your profile yet.</span></span>
+                <span className="switch"><input type="checkbox" disabled aria-label="Available immediately unavailable" /><span className="tr" /></span>
+              </label>
+            </div>
           </div>
           <div className="stack">
             <div className="card">
-              <h3>Other preferences</h3>
-              <p className="small mut" style={{ marginTop: 8 }}>Your current profile supports job status and search visibility. Location and notice period are not part of the saved profile yet.</p>
+              <h3>Preferred roles &amp; locations</h3>
+              <div className="field" style={{ marginTop: 14 }}>
+                <label htmlFor="preferred-locations">Preferred locations</label>
+                <input id="preferred-locations" className="inp" placeholder="Unavailable until preferences are supported" disabled />
+              </div>
+              <div className="field">
+                <label htmlFor="notice-period">Notice period</label>
+                <select id="notice-period" className="inp" disabled defaultValue="">
+                  <option value="">Unavailable until preferences are supported</option>
+                </select>
+              </div>
+              <p className="cap">These preferences are not saved by the current profile API.</p>
             </div>
             <div className="alert a-warn">
               <AlertTriangle className="ic" />

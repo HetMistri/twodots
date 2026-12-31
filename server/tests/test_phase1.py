@@ -307,10 +307,10 @@ def test_permission_group_crud(superadmin_client):
 
 
 @pytest.mark.django_db
-def test_reserved_codename_rejected(superadmin_client):
+def test_unknown_codename_rejected(superadmin_client):
     resp = superadmin_client.post(
         "/api/v1/admin/groups",
-        {"name": "Bad", "codenames": ["view_orders"]},
+        {"name": "Bad", "codenames": ["not_a_catalogue_permission"]},
         format="json",
     )
     assert resp.status_code == 400
@@ -648,14 +648,15 @@ def _prod_csrf_settings(env_overrides):
             "ALLOW_CONSOLE_EMAIL": "true",
         }
     )
-    # Deterministic starting point: neither var leaks in from the shell/.env
-    # (base settings read_env only fills missing keys, so explicit values below
-    # win; unset keys may be refilled as "" by .env, which must also fall back).
-    env.pop("CORS_ALLOWED_ORIGINS", None)
-    env.pop("CSRF_TRUSTED_ORIGINS", None)
+    # Empty values override the repository .env because read_env only fills
+    # missing process variables. Tests can then explicitly select their inputs.
+    env["CORS_ALLOWED_ORIGINS"] = ""
+    env["CSRF_TRUSTED_ORIGINS"] = ""
+    env["VERCEL_ORIGIN"] = ""
     for key, value in env_overrides.items():
         if value is None:
-            env.pop(key, None)
+            # Keep .env values out of tests that intentionally model unset vars.
+            env[key] = ""
         else:
             env[key] = value
     proc = subprocess.run(
@@ -900,6 +901,37 @@ def test_admin_user_list_requires_permission(api):
     client.force_authenticate(user=u)
     resp = client.get("/api/v1/admin/users")
     assert resp.status_code == 403
+
+
+@pytest.mark.django_db
+def test_admin_user_lists_accept_role_scoped_permissions(subadmin_factory):
+    employee_viewer = subadmin_factory(
+        "employee-list-viewer@test.com", [("employees", "view_employees")]
+    )
+    client = APIClient()
+    client.force_authenticate(user=employee_viewer)
+    employee = User.objects.create_user(
+        email="scoped-employee@test.com",
+        password="StrongPass123!",
+        full_name="Scoped Employee",
+        role="employee",
+    )
+    User.objects.create_user(
+        email="scoped-employer@test.com",
+        password="StrongPass123!",
+        full_name="Scoped Employer",
+        role="employer",
+    )
+
+    employees = client.get("/api/v1/admin/users", {"role": "employee"})
+    employers = client.get("/api/v1/admin/users", {"role": "employer"})
+    all_users = client.get("/api/v1/admin/users")
+
+    assert employees.status_code == 200, employees.data
+    assert all(row["role"] == "employee" for row in employees.data)
+    assert any(row["id"] == employee.id for row in employees.data)
+    assert employers.status_code == 403, employers.data
+    assert all_users.status_code == 403, all_users.data
 
 
 @pytest.mark.django_db
@@ -1229,6 +1261,45 @@ def test_user_groups_requires_permission(api):
     )
     assert resp.status_code == 403
     assert resp.data["code"] == "E301"
+
+
+@pytest.mark.django_db
+def test_permissioned_subadmin_cannot_assign_user_groups_or_direct_permissions(
+    subadmin_factory,
+):
+    from django.contrib.auth.models import Group, Permission
+
+    actor = subadmin_factory(
+        "user-assignment-subadmin@test.com",
+        [("accounts", "manage_users")],
+    )
+    target = User.objects.create_user(
+        email="user-assignment-target@test.com",
+        password="StrongPass123!",
+        full_name="Target",
+        role="employee",
+    )
+    group = Group.objects.create(name="Assignment target")
+    permission = Permission.objects.get(codename="view_users")
+    client = APIClient()
+    client.force_authenticate(user=actor)
+
+    group_response = client.patch(
+        f"/api/v1/admin/users/{target.id}/groups",
+        {"group_ids": [group.id]},
+        format="json",
+    )
+    permission_response = client.patch(
+        f"/api/v1/admin/users/{target.id}/permissions",
+        {"permission_ids": [permission.id]},
+        format="json",
+    )
+
+    assert group_response.status_code == 403
+    assert permission_response.status_code == 403
+    target.refresh_from_db()
+    assert not target.groups.exists()
+    assert not target.user_permissions.exists()
 
 
 @pytest.mark.django_db
@@ -1605,13 +1676,10 @@ def test_me_export_csv_requires_auth(api):
     assert resp.status_code == 401
 
 
-# --- TD-fixall-001: PermissionGroup subset/catalogue/atomicity/audit labels -
-# Invariants: a non-superadmin holding manage_permission_groups may only
-# create/update groups with codenames inside its own effective set (403
-# otherwise, nothing persisted); codenames outside PERMISSION_CATALOGUE are
-# a 400; superadmins bypass the subset check; creates/updates/deletes are
-# audited permission_group.created/.updated/.deleted respectively, and an
-# update replaces the permission set atomically.
+# --- TD-fixall-001: PermissionGroup role/catalogue/atomicity/audit labels ---
+# Permission-group and Subadmin management are Superadmin-only. A Subadmin
+# remains denied even when a legacy direct/group grant carries the codename.
+# Superadmins retain catalogue validation, atomic replacement, and audit logs.
 
 
 def _group_manager_client(subadmin_factory, email="group-mgr@test.com"):
@@ -1623,29 +1691,46 @@ def _group_manager_client(subadmin_factory, email="group-mgr@test.com"):
 
 
 @pytest.mark.django_db
+def test_subadmin_management_is_superadmin_only_even_with_legacy_grant(subadmin_factory):
+    user = subadmin_factory(
+        "subadmin-manager@test.com", [("accounts", "manage_subadmins")]
+    )
+    client = APIClient()
+    client.force_authenticate(user=user)
+
+    listed = client.get("/api/v1/admin/subadmins")
+    invited = client.post(
+        "/api/v1/admin/subadmins/invite",
+        {"email": "new-subadmin@test.com", "full_name": "New Subadmin"},
+        format="json",
+    )
+    assert listed.status_code == 403, listed.data
+    assert invited.status_code == 403, invited.data
+
+
+@pytest.mark.django_db
 def test_permission_group_subset_denied_for_non_superadmin(subadmin_factory):
     actor_client = _group_manager_client(subadmin_factory)
 
-    # Control: the actor genuinely holds manage_permission_groups and may
-    # create a group carrying only a codename it itself holds.
-    ok = actor_client.post(
+    # Even a direct permission grant must not elevate this Subadmin's role.
+    denied = actor_client.post(
         "/api/v1/admin/groups",
         {"name": "SubsetOk", "codenames": ["manage_permission_groups"]},
         format="json",
     )
-    assert ok.status_code == 201, ok.data
+    assert denied.status_code == 403, denied.data
+    assert denied.data["code"] == "E301"
 
-    # manage_categories is a valid catalogue codename but outside the
-    # actor's effective set -> 403, and no group is persisted.
-    denied = actor_client.post(
+    denied_escalation = actor_client.post(
         "/api/v1/admin/groups",
         {"name": "Escalation", "codenames": ["manage_categories"]},
         format="json",
     )
-    assert denied.status_code == 403, denied.data
-    assert denied.data["code"] == "permission_denied"
+    assert denied_escalation.status_code == 403, denied_escalation.data
+    assert denied_escalation.data["code"] == "E301"
     from django.contrib.auth.models import Group
 
+    assert not Group.objects.filter(name="SubsetOk").exists()
     assert not Group.objects.filter(name="Escalation").exists()
 
 
@@ -1672,7 +1757,7 @@ def test_permission_group_update_subset_denied_and_perms_unchanged(subadmin_fact
         format="json",
     )
     assert resp.status_code == 403, resp.data
-    assert resp.data["code"] == "permission_denied"
+    assert resp.data["code"] == "E301"
     group.refresh_from_db()
     assert set(group.permissions.values_list("codename", flat=True)) == {"view_users"}
     assert (
@@ -1746,14 +1831,9 @@ def test_permission_group_superadmin_create_update_delete_audits(superadmin_clie
     ).exists()
 
 
-# --- TD-fixall-minors-001: MINOR-2 (current-permission guard on rename/destroy),
-# MINOR-3 (truthful rename audit), MINOR-4 (Q(app_label) permission lookup) ----
-# Invariants: a non-superadmin actor holding manage_permission_groups may rename
-# or delete a group only when the group's CURRENT codenames are a subset of the
-# actor's effective permissions; a rename-only PATCH (no "codenames") audits the
-# group's ACTUAL current sorted codenames, and a codenames update audits the
-# requested set; a group codename that also exists in another app resolves to
-# ONLY the Permission owned by the catalogue app.
+# --- TD-fixall-minors-001: role gate + audit and catalogue regressions -------
+# Non-superadmin calls stop at the role gate. Superadmin rename/delete continue
+# to exercise truthful audit metadata and catalogue-scoped permission lookups.
 
 
 def _group_with_codenames(name, codenames):
@@ -1790,7 +1870,7 @@ def _catalogue_permission(codename):
 def test_permission_group_rename_only_denied_when_actor_lacks_current_permission(
     subadmin_factory,
 ):
-    """MINOR-2: a rename-only PATCH is still guarded by the group's CURRENT perms."""
+    """A legacy group-management grant does not allow a Subadmin rename."""
     actor_client = _group_manager_client(
         subadmin_factory, email="group-rename-lacks@test.com"
     )
@@ -1803,7 +1883,7 @@ def test_permission_group_rename_only_denied_when_actor_lacks_current_permission
         format="json",
     )
     assert resp.status_code == 403, resp.data
-    assert resp.data["code"] == "permission_denied"
+    assert resp.data["code"] == "E301"
 
     group.refresh_from_db()
     assert group.name == "RenameProtected"
@@ -1818,7 +1898,7 @@ def test_permission_group_rename_only_denied_when_actor_lacks_current_permission
 def test_permission_group_destroy_denied_when_actor_lacks_current_permission(
     subadmin_factory,
 ):
-    """MINOR-2: destroy is guarded by the group's CURRENT permissions."""
+    """A legacy group-management grant does not allow a Subadmin delete."""
     from django.contrib.auth.models import Group
 
     actor_client = _group_manager_client(
@@ -1828,7 +1908,7 @@ def test_permission_group_destroy_denied_when_actor_lacks_current_permission(
 
     resp = actor_client.delete(f"/api/v1/admin/groups/{group.id}")
     assert resp.status_code == 403, resp.data
-    assert resp.data["code"] == "permission_denied"
+    assert resp.data["code"] == "E301"
 
     assert Group.objects.filter(pk=group.id).exists()
     group.refresh_from_db()
@@ -1840,7 +1920,7 @@ def test_permission_group_destroy_denied_when_actor_lacks_current_permission(
 
 @pytest.mark.django_db
 def test_permission_group_actor_with_full_control_can_rename_only(subadmin_factory):
-    """MINOR-2: a group the actor fully controls remains renameable (rename-only)."""
+    """A Subadmin cannot rename groups, even with a legacy permission grant."""
     actor_client = _group_manager_client(
         subadmin_factory, email="group-rename-full@test.com"
     )
@@ -1849,36 +1929,32 @@ def test_permission_group_actor_with_full_control_can_rename_only(subadmin_facto
         {"name": "OwnedGroup", "codenames": ["manage_permission_groups"]},
         format="json",
     )
-    assert created.status_code == 201, created.data
-    gid = created.data["id"]
+    assert created.status_code == 403, created.data
+    from django.contrib.auth.models import Group
+
+    group = Group.objects.create(name="OwnedGroup")
 
     renamed = actor_client.patch(
-        f"/api/v1/admin/groups/{gid}", {"name": "OwnedGroupRenamed"}, format="json"
+        f"/api/v1/admin/groups/{group.id}", {"name": "OwnedGroupRenamed"}, format="json"
     )
-    assert renamed.status_code == 200, renamed.data
-    assert renamed.data["name"] == "OwnedGroupRenamed"
-    assert renamed.data["codenames"] == ["manage_permission_groups"]
+    assert renamed.status_code == 403, renamed.data
+    group.refresh_from_db()
+    assert group.name == "OwnedGroup"
 
 
 @pytest.mark.django_db
 def test_permission_group_actor_with_full_control_can_destroy(subadmin_factory):
-    """MINOR-2: a group the actor fully controls remains deletable."""
+    """A Subadmin cannot delete groups, even with a legacy permission grant."""
     from django.contrib.auth.models import Group
 
     actor_client = _group_manager_client(
         subadmin_factory, email="group-destroy-full@test.com"
     )
-    created = actor_client.post(
-        "/api/v1/admin/groups",
-        {"name": "OwnedDeletable", "codenames": ["manage_permission_groups"]},
-        format="json",
-    )
-    assert created.status_code == 201, created.data
-    gid = created.data["id"]
+    group = Group.objects.create(name="OwnedDeletable")
 
-    deleted = actor_client.delete(f"/api/v1/admin/groups/{gid}")
-    assert deleted.status_code == 204, deleted.data
-    assert not Group.objects.filter(pk=gid).exists()
+    deleted = actor_client.delete(f"/api/v1/admin/groups/{group.id}")
+    assert deleted.status_code == 403, deleted.data
+    assert Group.objects.filter(pk=group.id).exists()
 
 
 @pytest.mark.django_db

@@ -175,11 +175,18 @@ def _run_prod_setup(env_overrides):
             "DJANGO_SECRET_KEY": "test-secret-key-for-prod-settings-test-only",
             "DATABASE_URL": "sqlite:////tmp/twodots-prod-settings-test.db",
             "ALLOWED_HOSTS": "localhost",
+            # Explicit empty values override keys loaded from the repository's
+            # .env by django-environ inside the subprocess.
+            "CORS_ALLOWED_ORIGINS": "",
+            "CSRF_TRUSTED_ORIGINS": "",
+            "VERCEL_ORIGIN": "",
         }
     )
     for key, value in env_overrides.items():
         if value is None:
-            env.pop(key, None)
+            # An empty process value prevents django-environ from reloading a
+            # developer .env value inside the subprocess.
+            env[key] = ""
         else:
             env[key] = value
     return subprocess.run(

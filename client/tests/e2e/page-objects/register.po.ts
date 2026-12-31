@@ -6,9 +6,9 @@ export class RegisterPage extends BasePage {
 
   readonly fullNameInput: Locator = this.page.getByLabel('Full name')
   readonly emailInput: Locator = this.page.getByLabel('Email')
-  readonly passwordInput: Locator = this.page.getByLabel('Password')
+  readonly passwordInput: Locator = this.page.locator('#emp-password')
   readonly confirmPasswordInput: Locator = this.page.getByLabel('Confirm password')
-  readonly termsCheckbox: Locator = this.page.getByLabel('I accept the terms')
+  readonly termsCheckbox: Locator = this.page.locator('#emp-accept-terms')
   readonly submitButton: Locator = this.page.getByRole('button', { name: /^Create account|Creating…$/ })
   readonly errorAlert: Locator = this.page.getByRole('alert')
 
@@ -54,6 +54,6 @@ export class RegisterPage extends BasePage {
   }
 
   async waitForForm(): Promise<void> {
-    await this.page.getByRole('heading', { name: 'Employee Registration' }).waitFor({ state: 'visible' })
+    await this.page.getByRole('heading', { name: 'Create employee account' }).waitFor({ state: 'visible' })
   }
 }

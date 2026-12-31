@@ -113,13 +113,13 @@ export default function Company() {
     if (profileQ.isError) {
       return (
         <div className="page">
-          <h1>Company</h1>
+          <h1>Company profile</h1>
           <ErrorState message="Your company profile could not be loaded." />
           <Button onClick={() => void profileQ.refetch()}>Retry</Button>
         </div>
       )
     }
-    return <div className="page" aria-busy="true"><h1>Company</h1><LoadingState /></div>
+    return <div className="page" aria-busy="true"><h1>Company profile</h1><LoadingState /></div>
   }
 
   const field = (
@@ -158,34 +158,34 @@ export default function Company() {
   return (
     <div className="page">
       <ToastView toast={toast} />
-      <h1>Company</h1>
-
-      <div className="card">
-        <h2>Account</h2>
-        <div className="field">
-          <Label htmlFor="company-email">Email</Label>
-          <Input id="company-email" type="email" value={profileQ.data?.email ?? ''} readOnly aria-readonly="true" />
-          <p className="small mut">Your sign-in email cannot be changed here.</p>
-        </div>
-        {field('full_name', 'Full name')}
-        {field('phone', 'Phone')}
-      </div>
+      <div className="pagehead"><div><h1>Company profile</h1></div></div>
 
       <form onSubmit={onSubmit} noValidate>
-        <div className="card">
-          <h2>Company details</h2>
-          {field('company_name', 'Company name')}
-          {field('contact_person', 'Contact person')}
-          {field('contact_email', 'Contact email', { type: 'email' })}
-          {field('phone_profile', 'Work phone')}
-          {field('website', 'Website', { type: 'url', hint: 'Include https:// e.g. https://example.com' })}
-          {field('industry', 'Industry')}
+        <div className="card" style={{ maxWidth: 820 }}>
+          <div className="frow">{field('company_name', 'Company name')}{field('industry', 'Industry')}</div>
+          <div className="frow">
+            {field('contact_email', 'Work email', { type: 'email' })}
+            {field('phone_profile', 'Phone')}
+          </div>
+          <div className="frow">
+            {field('contact_person', 'Contact person')}
+            {field('website', 'Website', { type: 'url', hint: 'Include https:// e.g. https://example.com' })}
+          </div>
           {field('address', 'Address', { textarea: true })}
-          {field('description', 'Company description', { textarea: true })}
+          {field('description', 'About (internal)', { textarea: true })}
+          <Button type="submit" disabled={saving}>
+            {saving ? 'Saving…' : 'Save changes'}
+          </Button>
         </div>
-        <Button type="submit" disabled={saving}>
-          {saving ? 'Saving…' : 'Save changes'}
-        </Button>
+        <div className="card" style={{ maxWidth: 820, marginTop: 16 }}>
+          <h3>Account</h3>
+          <div className="field">
+            <Label htmlFor="company-email">Sign-in email</Label>
+            <Input id="company-email" type="email" value={profileQ.data?.email ?? ''} readOnly aria-readonly="true" />
+            <p className="small mut">Your sign-in email cannot be changed here.</p>
+          </div>
+          <div className="frow">{field('full_name', 'Full name')}{field('phone', 'Account phone')}</div>
+        </div>
       </form>
     </div>
   )

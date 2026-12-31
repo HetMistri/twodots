@@ -1,7 +1,7 @@
 <!doctype html>
 <!-- FE-ADMIN-RESTRUCTURE-003 | Unified admin shell — Orders & Payments section -->
 <!-- Permissions: Superadmin sees all sections + "SUPERADMIN" badge; subadmin sees only permitted sections, HIDES zero-permission sections, shows disabled-with-reason for partially-visible sections. Gating from permissions[] is UX only; backend enforces deny-by-default. -->
-<!-- UNRESOLVED: admin-wide orders scope — this page shows a scoped view (orders relevant to the signed-in actor’s permissions). Whether superadmin sees platform-wide orders or a scoped subset is not confirmed; do not present either as final. Money is integer paise INR; Razorpay is the only approved gateway; client-reported success never grants access. -->
+<!-- Staff order access is platform-wide, read-only, and gated by view_orders. Responses exclude candidate contact data and payment verification secrets. -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -85,7 +85,6 @@
         <span class="avatar">SA</span></div>
       <div class="page"><article class="screen on" data-screen="admin-orders" data-title="Orders & Payments">
           <div class="pagehead"><div><p class="crumb">Admin › <b>Orders &amp; Payments</b></p><h1>Orders &amp; payments</h1><p class="sub" style="margin-top:4px">Razorpay checkout only. Backend creates provider orders server-side, verifies signatures and webhook signatures, and grants entitlements only from a verified terminal success. Client-reported success is never sufficient.</p></div><div class="acts"></div></div>
-          <div class="unresolved"><svg class="ic sm"><use href="#i-alert"/></svg><div><strong>UNRESOLVED — admin-wide orders scope.</strong> This page shows a scoped view relevant to the signed-in actor’s permissions. Whether superadmin sees platform-wide orders or a scoped subset is not confirmed against the orders endpoint; do not present either as final.</div></div>
           <div class="tblwrap"><table class="perm-tbl"><thead><tr><th scope="col">Order</th><th scope="col">Employer</th><th scope="col">Items</th><th scope="col" class="r">Total</th><th scope="col">Payment</th><th scope="col" class="r">Date</th><th scope="col" style="width:150px">Actions</th></tr></thead><tbody>
             <tr><td><b>#ORD-2081</b><span class="small mut" style="display:block;margin-top:2px">Razorpay: order_9fK2x…</span></td><td>Northwind Labs</td><td>IT-104 · CA-031</td><td class="r num">₹2,500</td><td><span class="badge b-ok">Paid</span></td><td class="r num">2 Dec</td><td><button class="btn ghost sm">View</button></td></tr>
             <tr><td><b>#ORD-2082</b><span class="small mut" style="display:block;margin-top:2px">Razorpay: order_9fK3y…</span></td><td>Acme Corp</td><td>Law · Corporate</td><td class="r num">₹1,500</td><td><span class="badge b-warn">Pending</span></td><td class="r num">2 Dec</td><td><button class="btn ghost sm">View</button></td></tr>

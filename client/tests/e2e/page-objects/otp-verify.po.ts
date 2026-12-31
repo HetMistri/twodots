@@ -33,6 +33,6 @@ export class OtpVerifyPage extends BasePage {
   }
 
   async waitForForm(): Promise<void> {
-    await this.page.getByRole('heading', { name: 'Verify code' }).waitFor({ state: 'visible' })
+    await this.page.getByRole('heading', { name: 'Verify your code' }).waitFor({ state: 'visible' })
   }
 }

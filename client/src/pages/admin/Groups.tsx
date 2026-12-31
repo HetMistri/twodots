@@ -37,7 +37,8 @@ export default function Groups() {
   const auth = useAuth()
   const qc = useQueryClient()
   const { toast, show, showError } = useToast()
-  const canManage = auth.can('manage_permission_groups')
+  const isSuperadmin = auth.hasRole('superadmin')
+  const canManage = isSuperadmin && auth.can('manage_permission_groups')
 
   const [selectedId, setSelectedId] = useState<number | null>(null)
   const [editName, setEditName] = useState('')
@@ -176,7 +177,7 @@ export default function Groups() {
       <ToastView toast={toast} />
 
       {!canManage ? (
-        <LockedBlock perm="manage_permission_groups" />
+        <LockedBlock perm="manage_permission_groups" message={isSuperadmin ? undefined : 'Permission group management is reserved for superadmins.'} />
       ) : listQ.isLoading ? (
         <LoadingState />
       ) : listQ.isError ? (

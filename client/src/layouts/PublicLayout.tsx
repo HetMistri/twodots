@@ -26,7 +26,7 @@ export function PublicLayout({ children, fluid }: PublicLayoutProps) {
             <Link to="/login" className="btn sec sm">
               Log in
             </Link>
-            <Link to="/register/employer" className="btn pri sm">
+            <Link to="/register/" className="btn pri sm">
               Create account
             </Link>
           </div>

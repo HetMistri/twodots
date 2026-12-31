@@ -1,161 +1,95 @@
 import { useState } from 'react'
-import { useQuery } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
+import { Download } from 'lucide-react'
 import { apiClient } from '../../lib/api/client'
 import { Button } from '../../components/ui/Button'
-import { MoneyText } from '../../components/ui/MoneyText'
-import { EntitlementBadge } from '../../components/ui/EntitlementBadge'
 import { EmptyState, ErrorState, LoadingState } from '../../components/ui/StateViews'
-import {
-  formatDateTime,
-  normalizePage,
-  type BackendDownload,
-  type BackendOrderListItem,
-  type BackendPurchase,
-} from './shared'
+import { useToast } from '../../components/ui/Toast'
+import { formatDateTime, normalizePage, type BackendPurchase } from './shared'
 
-type Tab = 'profiles' | 'orders' | 'downloads'
 const PAGE_SIZE = 20
 
 export default function Purchases() {
-  const [tab, setTab] = useState<Tab>('profiles')
   const [page, setPage] = useState(1)
-
-  const selectTab = (next: Tab) => {
-    setTab(next)
-    setPage(1)
-  }
-
+  const toast = useToast()
+  const qc = useQueryClient()
+  const downloadMut = useMutation({
+    mutationFn: (employeeId: number) => apiClient.post<{ download_url?: string }>(`/v1/discovery/candidates/${employeeId}/cv/download`, {}),
+    onSuccess: (result) => {
+      if (result.download_url) {
+        window.open(result.download_url, '_blank', 'noopener,noreferrer')
+        toast('CV download recorded')
+        void qc.invalidateQueries({ queryKey: ['payments', 'downloads'] })
+      } else toast('CV is not available for download')
+    },
+    onError: () => toast('CV download is unavailable right now'),
+  })
   const purchasesQ = useQuery({
     queryKey: ['payments', 'purchases', page],
     queryFn: async () =>
       normalizePage<BackendPurchase>(
         await apiClient.get<unknown>(`/v1/payments/purchases?page=${page}&page_size=${PAGE_SIZE}`),
       ),
-    enabled: tab === 'profiles',
-  })
-  const ordersQ = useQuery({
-    queryKey: ['payments', 'orders', page],
-    queryFn: async () =>
-      normalizePage<BackendOrderListItem>(
-        await apiClient.get<unknown>(`/v1/payments/orders?page=${page}&page_size=${PAGE_SIZE}`),
-      ),
-    enabled: tab === 'orders',
-  })
-  const downloadsQ = useQuery({
-    queryKey: ['payments', 'downloads', page],
-    queryFn: async () =>
-      normalizePage<BackendDownload>(
-        await apiClient.get<unknown>(`/v1/payments/downloads?page=${page}&page_size=${PAGE_SIZE}`),
-      ),
-    enabled: tab === 'downloads',
   })
 
-  const active = tab === 'profiles' ? purchasesQ : tab === 'orders' ? ordersQ : downloadsQ
-  const activeCount = active.data?.count ?? 0
-  const totalPages = Math.max(1, Math.ceil(activeCount / PAGE_SIZE))
+  if (purchasesQ.isLoading) {
+    return <div className="page" aria-busy="true"><div className="pagehead"><div><h1>Purchased profiles</h1></div></div><LoadingState label="Loading purchased profiles…" /></div>
+  }
+  if (purchasesQ.isError || !purchasesQ.data) {
+    return (
+      <div className="page">
+        <div className="pagehead"><div><h1>Purchased profiles</h1></div></div>
+        <ErrorState message="Your purchased profiles could not be loaded." />
+        <Button onClick={() => void purchasesQ.refetch()}>Retry</Button>
+      </div>
+    )
+  }
 
-  const tabs: { id: Tab; label: string }[] = [
-    { id: 'profiles', label: 'Purchased profiles' },
-    { id: 'orders', label: 'Orders & payments' },
-    { id: 'downloads', label: 'Downloads' },
-  ]
+  const purchases = purchasesQ.data.results
+  const totalPages = Math.max(1, Math.ceil(purchasesQ.data.count / PAGE_SIZE))
 
   return (
     <div className="page">
-      <h1>Purchases</h1>
-
-      <div role="tablist" aria-label="Purchases sections">
-        {tabs.map((t) => (
-          <button
-            key={t.id}
-            type="button"
-            role="tab"
-            aria-selected={tab === t.id}
-            className={tab === t.id ? 'btn pri' : 'btn sec'}
-            onClick={() => selectTab(t.id)}
-          >
-            {t.label}
-          </button>
-        ))}
+      <div className="pagehead">
+        <div><h1>Purchased profiles</h1></div>
+        <div className="acts"><Link className="btn pri" to="/employer/search">Find more candidates</Link></div>
       </div>
 
-      {active.isLoading ? (
-        <div aria-busy="true"><LoadingState /></div>
-      ) : active.isError ? (
-        <div>
-          <ErrorState message="This list could not be loaded." />
-          <Button onClick={() => void active.refetch()}>Retry</Button>
-        </div>
-      ) : tab === 'profiles' && (purchasesQ.data?.results.length ?? 0) === 0 ? (
-        <div>
-          <EmptyState />
-          <p>No purchased profiles yet. <Link to="/employer/search">Search candidates</Link> to buy access.</p>
-        </div>
-      ) : tab === 'orders' && (ordersQ.data?.results.length ?? 0) === 0 ? (
-        <div>
-          <EmptyState />
-          <p>No orders yet.</p>
-        </div>
-      ) : tab === 'downloads' && (downloadsQ.data?.results.length ?? 0) === 0 ? (
-        <div>
-          <EmptyState />
-          <p>No CV downloads yet. Open a purchased profile to download its CV.</p>
+      {purchases.length === 0 ? (
+        <div className="empty">
+          <EmptyState title="No purchased profiles yet" message="Profiles you buy appear here with lifetime access." />
+          <Link className="btn pri" to="/employer/search">Find candidates</Link>
         </div>
       ) : (
         <>
-          {tab === 'profiles' && (
-            <ul>
-              {(purchasesQ.data?.results ?? []).map((p) => (
-                <li key={p.id} className="card">
-                  <strong>{p.employee_name}</strong>{' '}
-                  <EntitlementBadge entitled={p.status === 'active'} />{' '}
-                  <MoneyText paise={p.price_paise} />{' '}
-                  <span className="small mut">{formatDateTime(p.created_at)}</span>{' '}
-                  {p.order_id != null && <Link to={`/employer/orders/${p.order_id}`}>Order #{p.order_id}</Link>}{' '}
-                  <Link to={`/employer/candidates/${p.employee_id}`}>View profile</Link>
-                </li>
-              ))}
-            </ul>
-          )}
-
-          {tab === 'orders' && (
-            <ul>
-              {(ordersQ.data?.results ?? []).map((o) => (
-                <li key={o.id} className="card">
-                  <Link to={`/employer/orders/${o.id}`}>Order #{o.id}</Link> — {o.status} —{' '}
-                  <MoneyText paise={o.total_paise} /> {o.currency} —{' '}
-                  <span className="small mut">{formatDateTime(o.created_at)}</span>
-                </li>
-              ))}
-            </ul>
-          )}
-
-          {tab === 'downloads' && (
-            <ul>
-              {(downloadsQ.data?.results ?? []).map((d) => (
-                <li key={d.id} className="card">
-                  <Link to={`/employer/candidates/${d.employee_id}`}>View profile</Link>{' '}
-                  <span className="small mut">
-                    CV version {d.cv_version} · Downloaded {formatDateTime(d.downloaded_at)}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          )}
-
+          <div className="tblwrap" tabIndex={0} aria-label="Purchased profiles">
+            <table>
+              <thead>
+                <tr><th>Candidate</th><th>Category</th><th>Purchased</th><th>Order</th><th>Access</th><th className="r">Actions</th></tr>
+              </thead>
+              <tbody>
+                {purchases.map((purchase) => (
+                  <tr key={purchase.id}>
+                    <td><b style={{ color: 'var(--ink-900)' }}>{purchase.employee_name || `Candidate #${purchase.employee_id}`}</b></td>
+                    <td><span className="mut">—</span></td>
+                    <td>{formatDateTime(purchase.created_at)}</td>
+                    <td className="num">{purchase.order_id == null ? '—' : `#${purchase.order_id}`}</td>
+                    <td><span className={`badge ${purchase.status === 'active' ? 'b-ok' : 'b-neu'}`}>{purchase.status === 'active' ? 'Purchased · lifetime access' : purchase.status}</span></td>
+                    <td className="r nowrap"><Link className="btn sec sm" to={`/employer/candidates/${purchase.employee_id}`}>View</Link> <Button variant="primary" size="sm" onClick={() => downloadMut.mutate(purchase.employee_id)} disabled={downloadMut.isPending}><Download className="ic sm" />CV</Button></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <div className="tbl-cap">
+              <span>Lifetime access — no expiry and no repurchase needed for profiles you already own. Category is not included in this response.</span>
+              <span>{purchasesQ.data.count} profiles total</span>
+            </div>
+          </div>
           <nav aria-label="Pagination" className="row">
-            <Button variant="secondary" disabled={page <= 1} onClick={() => setPage((p) => Math.max(1, p - 1))}>
-              Previous
-            </Button>
-            <span>Page {page} of {totalPages} ({activeCount} total)</span>
-            <Button
-              variant="secondary"
-              disabled={page >= totalPages}
-              onClick={() => setPage((p) => p + 1)}
-            >
-              Next
-            </Button>
+            <Button variant="secondary" disabled={page <= 1} onClick={() => setPage((value) => Math.max(1, value - 1))}>Previous</Button>
+            <span>Page {page} of {totalPages} ({purchasesQ.data.count} total)</span>
+            <Button variant="secondary" disabled={page >= totalPages} onClick={() => setPage((value) => value + 1)}>Next</Button>
           </nav>
         </>
       )}

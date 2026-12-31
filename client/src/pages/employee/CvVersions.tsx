@@ -43,25 +43,32 @@ export default function CvVersions() {
   const handleGenerate = async () => {
     setGenerating(true)
     try {
-      await cvApi.generate()
+      const { profile_version: targetProfileVersion } = await cvApi.generate()
       toast('Generation queued')
       let tries = 0
-      const poll = async () => {
-        if (tries >= 20) { setGenerating(false); return }
+      while (tries < 20) {
         tries += 1
         await new Promise((r) => setTimeout(r, 3000))
         const data = await cvApi.list()
         setVersions(Array.isArray(data) ? data : [])
-        const cur = (Array.isArray(data) ? data : []).find((v) => v.is_current)
-        if (cur && (cur.generation_status === 'ready' || cur.generation_status === 'failed')) {
-          setGenerating(false)
+        const generated = (Array.isArray(data) ? data : []).find(
+          (version) =>
+            version.kind === 'generated' &&
+            version.profile_version === targetProfileVersion,
+        )
+        if (generated?.generation_status === 'ready') {
+          toast('Generated CV is ready to download')
           return
         }
-        poll()
+        if (generated?.generation_status === 'failed') {
+          toast('CV generation failed. Please try again.')
+          return
+        }
       }
-      poll()
+      toast('CV generation is taking longer than usual. Check back shortly.')
     } catch (e) {
       toast((e as Error).message || 'Generation failed')
+    } finally {
       setGenerating(false)
     }
   }
@@ -80,7 +87,7 @@ export default function CvVersions() {
     </div>
   )
 
-  const current = versions.find((v) => v.is_current)
+  const current = versions.find((v) => v.kind === 'generated' && v.is_current)
 
   return (
     <div className="page">
@@ -94,7 +101,7 @@ export default function CvVersions() {
         <div className="card" style={{ marginBottom: 16 }}>
           <div className="spread">
             <div><h3>Generated CV</h3><p className="cap">Built from your confirmed profile. Download unlocks only when it is ready.</p></div>
-            <span className={statusBadgeClass(current?.generation_status ?? '')}>{humanize(current?.generation_status ?? 'queued')}</span>
+            <span className={statusBadgeClass(current?.generation_status ?? '')}>{humanize(current?.generation_status ?? 'not generated')}</span>
           </div>
           <div className="row" style={{ marginTop: 14 }}>
             <button className="btn pri sm" type="button" onClick={() => current && handleDownload(current.id)} disabled={generating || (current?.generation_status !== 'ready')}>
@@ -113,10 +120,10 @@ export default function CvVersions() {
               {versions.map((v) => (
                 <tr key={v.id}>
                   <td><b style={{ color: 'var(--ink-900)' }}>{v.version} {v.is_current ? '· Current' : ''}</b></td>
-                  <td>{v.original_filename} <span className="cap">{v.size_bytes ? `${Math.round(v.size_bytes / 1024)} KB` : ''}</span></td>
+                  <td>{v.kind === 'generated' ? 'Generated profile CV' : 'Uploaded source CV'} <span className="cap">{v.size_bytes ? `${Math.round(v.size_bytes / 1024)} KB` : ''}</span></td>
                   <td>{formatDateTime(v.uploaded_at)}</td>
-                  <td><span className={statusBadgeClass(v.extraction_status)}>{humanize(v.extraction_status)}</span></td>
-                  <td className="r"><button className="btn ghost sm" onClick={() => handleDownload(v.id)}><FileText className="ic sm" /> View</button></td>
+                  <td><span className={statusBadgeClass(v.kind === 'generated' ? v.generation_status : v.extraction_status)}>{humanize(v.kind === 'generated' ? v.generation_status : v.extraction_status)}</span></td>
+                  <td className="r">{v.kind === 'generated' && v.generation_status === 'ready' ? <button className="btn ghost sm" onClick={() => handleDownload(v.id)}><FileText className="ic sm" /> View</button> : v.kind === 'uploaded' ? <span className="cap">Private source file</span> : <span className="cap">Not ready</span>}</td>
                 </tr>
               ))}
             </tbody>

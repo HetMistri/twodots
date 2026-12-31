@@ -338,16 +338,17 @@ Each experience renders its own shell (`AppShell` variant driven by `permissions
 
 ### 3.5 Admin area — single parameterized set (lazy-loaded chunk)
 
-One `/admin/*` area for subadmin + superadmin; no separate shells. Sections/actions are permission-filtered from `GET /auth/me`. Superadmin holds all assignable codenames implicitly (`ARCHITECTURE.md` §7.3).
+One `/admin/*` area for subadmin + superadmin; no separate shells. Subadmins see granted sections and disabled-with-reason entries for other admin sections; superadmin-only sections are hidden from subadmins. Superadmins hold all assignable codenames implicitly (`ARCHITECTURE.md` §7.3). The Your access page shows the effective permission set from `GET /auth/me`.
 
 | Route | Required permission (metadata) | Superadmin-only badge? | Notes |
 |---|---|---|---|
 | `/admin` | None (dashboard shell) | No | Scoped exception/needs-attention strip |
 | `/admin/dashboard` | None | No | Subadmin: permission-scoped |
-| `/admin/users` | `view_users` | No | User table; ban/reactivate/export are superadmin-only actions |
-| `/admin/users/:id/ban` | `manage_users` | **Yes** | Superadmin-only badged action |
-| `/admin/users/:id/reactivate` | `manage_users` | **Yes** | Superadmin-only badged action |
-| `/admin/users/:id/export-csv` | `export_user_data` | **Yes** | Superadmin-only badged action |
+| `/admin/access` | None | No | Signed-in role and effective permissions |
+| `/admin/users` | `view_users` | No | User table; ban/reactivate and export are permission-gated actions |
+| `/admin/users/:id/ban` | `manage_users` | No | Subadmins may use when assigned `manage_users`; audited |
+| `/admin/users/:id/reactivate` | `manage_users` | No | Subadmins may use when assigned `manage_users`; audited |
+| `/admin/users/:id/export-csv` | `export_user_data` | No | Subadmins may use when assigned `export_user_data`; audited |
 | `/admin/users/:id/deletion-request` | `request_user_deletion` | No | Pending-only |
 | `/admin/subadmins` | `manage_subadmins` | **Yes** | Subadmin accounts + assignments |
 | `/admin/subadmins/invite` | `manage_subadmins` | **Yes** | Invite flow |
@@ -356,10 +357,10 @@ One `/admin/*` area for subadmin + superadmin; no separate shells. Sections/acti
 | `/admin/categories` | `manage_categories` | No | CRUD; subadmin only with granted catalogue perms |
 | `/admin/skills` | `manage_categories` | No | CRUD; subadmin only with granted catalogue perms |
 | `/admin/prices` | `manage_profile_prices` | No | Price versions; create only with permission |
-| `/admin/orders` | `view_orders` | No | Cross-employer scope UNRESOLVED (§10) |
-| `/admin/payments` | `view_payments` | No | |
-| `/admin/purchases` | `view_purchases` | No | |
-| `/admin/downloads` | `view_downloads` | No | |
+| `/admin/orders` | `view_orders` | No | Platform-wide, read-only staff list; order item candidate IDs and category snapshots only |
+| `/admin/payments` | `view_payments` | No | Platform-wide, read-only; provider signatures and webhook payloads excluded |
+| `/admin/purchases` | `view_purchases` | No | Platform-wide, read-only entitlement and generated-CV download summary; no CV file access |
+| `/admin/downloads` | `view_downloads` | No | Platform-wide, read-only exact-version download log; no CV file access |
 | `/admin/refunds` | `manage_refunds` | No | Manual, audited |
 | `/admin/employers` | `view_employers` | No | |
 | `/admin/employees` | `view_employees` | No | |
@@ -476,7 +477,7 @@ function buildNav(items[], auth): NavItem[] {
 **Concrete nav decisions:**
 - Employee `can('view_own_tickets')` → SHOW `/tickets/mine`; `can('view_tickets')` false → HIDE `/admin/tickets`.
 - Subadmin `can('manage_categories')` true → SHOW `/admin/categories`; `can('manage_profile_prices')` false → DISABLED-WITH-REASON `/admin/prices` ("Price management requires manage_profile_prices — request from superadmin").
-- Superadmin → SHOW all `/admin/*` routes; superadmin-only actions (`/admin/users/:id/ban`, export-csv, groups, subadmins) carry the SUPERADMIN-BADGED badge.
+- Superadmin → SHOW all `/admin/*` routes; only permission-group and Subadmin account management carry the SUPERADMIN-BADGED badge.
 
 - Standard-user sections the actor cannot use are **HIDE** (cleaner).
 - Admin surfaces the actor can partially see use **DISABLED-WITH-REASON** (lock glyph + who can grant + request path) — never a dead-end generic 403 (`SAAS_UI_POLICY.md` §4).
@@ -876,7 +877,7 @@ No optimistic updates for money, entitlement, or profile-confirm (§6.2).
 4. Poll extraction status (backoff, §6.1) → processing → failed → failed-manual state (manual entry path).
 5. Ready: `MLReviewPanel` shows extracted fields + suggested category (labelled suggestion).
 6. Employee edits/corrects → `POST /employee/cv/{id}/confirm` → [server] confirmed profile (invalidation §6.5).
-7. Optional generate-CV → poll generation → ready (version + date) \| failed (uploaded CV remains primary).
+7. Profile confirmation queues generated-CV creation → poll generation → ready (version + date) \| failed (uploaded source remains private; retry generation is available). Employers receive only the current ready generated profile CV.
 
 ### 6.7 Checkout idempotency lifecycle
 
@@ -999,7 +1000,7 @@ export function formatPaise(paise: number|null): string {
 |---|---|---|
 | Account deletion | Consequences stated; 31-day grace; OTP (`account_deletion` purpose) | `POST /auth/me/deletion-request` + OTP verify |
 | Cancel deletion | Restore active state | `POST /auth/me/deletion-request/cancel` |
-| Ban user | Consequences + audit note | `manage_users`; superadmin/permitted |
+| Ban user | Consequences + audit note | `manage_users`; permissioned Subadmin or Superadmin |
 | Retire price | Consequence copy (historical orders untouched) | `manage_profile_prices`; audit-logged |
 | Refund decision | Manual, audited, ticket-linked; no automatic money movement | `manage_refunds`; OBR-024 open |
 | Revoke entitlement | Not automatic; follows approved refund policy | Server-only; no client trigger |

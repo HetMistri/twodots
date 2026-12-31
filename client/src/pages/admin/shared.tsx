@@ -102,6 +102,70 @@ export interface DashboardSummary {
   }>
 }
 
+export interface AdminOrderItem {
+  employee_id: number
+  category_label: string
+  subcategory_label: string
+  price_version: number
+  unit_price_paise: number
+  currency: string
+}
+
+export interface AdminOrder {
+  id: number
+  employer_id: number
+  employer_name: string
+  employer_company: string
+  items: AdminOrderItem[]
+  item_count: number
+  total_paise: number
+  currency: string
+  status: string
+  payment_status: string | null
+  razorpay_order_id: string | null
+  razorpay_payment_id: string | null
+  created_at: string
+}
+
+export interface AdminPayment {
+  id: number
+  order_id: number
+  employer_name: string
+  employer_company: string
+  razorpay_payment_id: string | null
+  amount_paise: number
+  currency: string
+  status: string
+  verified_at: string | null
+  created_at: string
+}
+
+export interface AdminPurchase {
+  id: number
+  employee_id: number
+  employer_name: string
+  employer_company: string
+  order_id: number
+  category_label: string
+  subcategory_label: string
+  price_paise: number
+  status: string
+  created_at: string
+  download_count: number
+  latest_downloaded_cv_version: number | null
+}
+
+export interface AdminDownload {
+  id: number
+  employee_id: number
+  employer_name: string
+  employer_company: string
+  order_id: number
+  entitlement_id: number
+  cv_version: number
+  created_at: string
+}
+
 export interface Ticket {
   id: number
   user: number
@@ -398,12 +462,12 @@ export function PageHead({
   )
 }
 
-export function LockedBlock({ perm }: { perm: string }) {
+export function LockedBlock({ perm, message }: { perm: string; message?: string }) {
   return (
     <div className="lockbox" role="note">
       <Lock className="ic lg" aria-hidden="true" />
       <p style={{ marginTop: 8 }}>
-        Requires <span className="pcode">{perm}</span> permission
+        {message ?? <>Requires <span className="pcode">{perm}</span> permission</>}
       </p>
       <p className="small">Ask a superadmin to grant this permission to your account or group.</p>
     </div>
@@ -526,6 +590,14 @@ export function ConfirmActions({
 
 export const adminApi = {
   dashboardSummary: () => apiClient.get<DashboardSummary>('/v1/admin/dashboard/summary'),
+  orders: (params?: { page?: number; page_size?: number; search?: string }) =>
+    apiClient.get<Page<AdminOrder>>(`/v1/admin/orders${qs(params ?? {})}`),
+  payments: (params?: { page?: number; page_size?: number; search?: string }) =>
+    apiClient.get<Page<AdminPayment>>(`/v1/admin/payments${qs(params ?? {})}`),
+  purchases: (params?: { page?: number; page_size?: number; search?: string }) =>
+    apiClient.get<Page<AdminPurchase>>(`/v1/admin/purchases${qs(params ?? {})}`),
+  downloads: (params?: { page?: number; page_size?: number; search?: string }) =>
+    apiClient.get<Page<AdminDownload>>(`/v1/admin/downloads${qs(params ?? {})}`),
   users: (params?: { role?: string; search?: string }) =>
     apiClient.get<AdminUserList[]>(`/v1/admin/users${qs({ role: params?.role, search: params?.search })}`),
   userDetail: (id: number) => apiClient.get<UserDetail>(`/v1/admin/users/${id}`),

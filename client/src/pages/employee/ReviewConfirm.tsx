@@ -17,6 +17,7 @@ import { JOB_STATUSES, PageHead, fetchAllPages, humanize } from './shared'
 
 const MAX_POLLS = 40
 const POLL_MS = 3000
+const EMPTY_FIELDS: Record<string, unknown> = {}
 const NON_SCALAR_KEYS = new Set(['skills', 'experience', 'education'])
 const PREFERRED_SCALAR_ORDER = [
   'name',
@@ -80,7 +81,7 @@ function ReviewForm({
   const toast = useToast()
   const navigate = useNavigate()
   const queryClient = useQueryClient()
-  const fields = extraction.extracted_fields ?? {}
+  const fields = extraction.extracted_fields ?? EMPTY_FIELDS
   const keys = useMemo(() => scalarKeys(fields), [fields])
 
   const [scalarText, setScalarText] = useState<Record<string, string>>(() => {
@@ -439,10 +440,12 @@ function ReviewForm({
 
 export default function ReviewConfirm() {
   const attemptsRef = useRef(0)
+  const [pollAttempts, setPollAttempts] = useState(0)
   const listQ = useQuery({
     queryKey: ['employee', 'cv-list'],
     queryFn: async () => {
       attemptsRef.current += 1
+      setPollAttempts(attemptsRef.current)
       return cvApi.list()
     },
     refetchInterval: (query) => {
@@ -487,6 +490,7 @@ export default function ReviewConfirm() {
           message={errorMessage(listQ.error)}
           onRetry={async () => {
             attemptsRef.current = 0
+            setPollAttempts(0)
             await listQ.refetch()
           }}
         />
@@ -509,9 +513,9 @@ export default function ReviewConfirm() {
             <UploadProgress indeterminate />
           </div>
           <p className="small mut" role="status" aria-live="polite" style={{ marginTop: 8 }}>
-            Checking again shortly ({Math.min(attemptsRef.current, MAX_POLLS)}/{MAX_POLLS}).
+            Checking again shortly ({Math.min(pollAttempts, MAX_POLLS)}/{MAX_POLLS}).
           </p>
-          {attemptsRef.current >= MAX_POLLS ? (
+          {pollAttempts >= MAX_POLLS ? (
             <div className="alert a-warn" role="alert" style={{ marginTop: 16 }}>
               <div>
                 <p>Processing is taking longer than usual.</p>
@@ -521,6 +525,7 @@ export default function ReviewConfirm() {
                     variant="secondary"
                     onClick={async () => {
                       attemptsRef.current = 0
+                      setPollAttempts(0)
                       await listQ.refetch()
                       await extractionQ.refetch()
                     }}

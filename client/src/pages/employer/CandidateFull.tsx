@@ -94,7 +94,7 @@ export default function CandidateFull() {
   })
   const inCart = useMemo(
     () => (cartQ.data?.items ?? []).some((i) => String(i.employee?.id) === String(numId)),
-    [cartQ.data, id],
+    [cartQ.data, numId],
   )
 
   // Best-effort catalog lookups so category/skill ids render as names.
@@ -184,6 +184,7 @@ export default function CandidateFull() {
     return (
       <div className="page">
         <ToastView toast={toast} />
+        <div className="pagehead"><div><h1>Full profile available after purchase</h1></div></div>
         <Link to="/employer/search">← Back to search</Link>
         <div className="lockbox">
           <span className="ic" aria-hidden="true">🔒</span>
@@ -232,79 +233,35 @@ export default function CandidateFull() {
   return (
     <div className="page">
       <ToastView toast={toast} />
-      <Link to="/employer/search">← Back to search</Link>
+      <div className="pagehead">
+        <div><h1>Candidate #{profile.id} <EntitlementBadge entitled /></h1><p className="small mut">Purchased profile · protected access confirmed</p></div>
+        <div className="acts"><Link className="btn sec" to="/employer/purchases">← All purchases</Link><Button onClick={() => downloadMut.mutate()} disabled={downloadMut.isPending}>{downloadMut.isPending ? 'Preparing CV…' : 'Download generated CV'}</Button></div>
+      </div>
+      {downloadMut.isError && <p className="alert a-err" role="alert">CV not available. The download could not be recorded.</p>}
 
-      <article className="card">
-        <div className="row">
-          <EntitlementBadge entitled />
+      <div className="grid g32">
+        <div className="stack">
+          <section className="card" aria-labelledby="profile-overview"><div className="hd"><h2 id="profile-overview">Profile overview</h2><span className="badge b-ok">Contact unlocked</span></div>
+            <h3>{profile.headline || `Candidate #${profile.id}`}</h3>
+            <p className="small mut">{[profile.city, profile.country, profile.experience_months != null ? `${profile.experience_months} months experience` : null].filter(Boolean).join(' · ') || 'Location and experience not provided'}</p>
+            {(categoryLabel || subcategoryLabel) && <div className="row">{categoryLabel && <span className="chip">{categoryLabel}</span>}{subcategoryLabel && <span className="chip">{subcategoryLabel}</span>}</div>}
+            {profile.summary && <><div className="div" /><p>{profile.summary}</p></>}
+            {profile.job_status && <p className="small mut">Availability: {profile.job_status}</p>}
+            {skillLabels.length > 0 && <><div className="div" /><h3>Skills</h3><div className="row" style={{ marginTop: 10 }}>{skillLabels.map((skill) => <span key={skill} className="chip">{skill}</span>)}</div></>}
+          </section>
+
+          <section aria-labelledby="exp-heading"><div className="hd"><h2 id="exp-heading">Experience</h2></div>
+            {(profile.experiences?.length ?? 0) === 0 ? <div className="card"><p className="mut">No experience listed.</p></div> : <div className="stack">{profile.experiences?.map((exp) => <article key={exp.id} className="card"><h3>{exp.title || 'Role not specified'}</h3>{exp.company && <p>{exp.company}</p>}<p className="small mut">{dateRange(exp.start_date, exp.end_date, exp.is_current)}</p>{exp.description && <p>{exp.description}</p>}</article>)}</div>}
+          </section>
+
+          <section aria-labelledby="edu-heading"><div className="hd"><h2 id="edu-heading">Education</h2></div>
+            {(profile.educations?.length ?? 0) === 0 ? <div className="card"><p className="mut">No education listed.</p></div> : <div className="stack">{profile.educations?.map((edu) => <article key={edu.id} className="card"><h3>{edu.institution || 'Institution not specified'}</h3>{edu.field_of_study && <p>{edu.field_of_study}</p>}<p className="small mut">{dateRange(edu.start_date, edu.end_date)}</p>{edu.grade && <p className="small">Grade: {edu.grade}</p>}</article>)}</div>}
+          </section>
         </div>
-        <h1>{profile.headline || 'Candidate profile'}</h1>
-        <p className="small mut">
-          {[profile.city, profile.country, profile.experience_months != null ? `${profile.experience_months} months experience` : null]
-            .filter(Boolean)
-            .join(' · ')}
-        </p>
-        {(categoryLabel || subcategoryLabel) && (
-          <p className="small">
-            {categoryLabel && <span className="chip">{categoryLabel}</span>}
-            {subcategoryLabel && <span className="chip">{subcategoryLabel}</span>}
-          </p>
-        )}
-        {skillLabels.length > 0 && (
-          <p className="small">
-            {skillLabels.map((s) => (
-              <span key={s} className="chip">{s}</span>
-            ))}
-          </p>
-        )}
-        {profile.job_status && <p className="small mut">Status: {profile.job_status}</p>}
-        {profile.summary && <p>{profile.summary}</p>}
-
-        <div className="row">
-          <Button onClick={() => downloadMut.mutate()} disabled={downloadMut.isPending}>
-            {downloadMut.isPending ? 'Preparing…' : 'Download CV'}
-          </Button>
-        </div>
-        {downloadMut.isError && (
-          <p className="alert a-err" role="alert">CV not available. The download could not be recorded.</p>
-        )}
-      </article>
-
-      <section aria-labelledby="exp-heading">
-        <h2 id="exp-heading">Experience</h2>
-        {(profile.experiences?.length ?? 0) === 0 ? (
-          <p className="mut">No experience listed.</p>
-        ) : (
-          <ul>
-            {(profile.experiences ?? []).map((exp) => (
-              <li key={exp.id} className="card">
-                <strong>{exp.title}</strong>
-                {exp.company && <span> — {exp.company}</span>}
-                <span className="small mut">{dateRange(exp.start_date, exp.end_date, exp.is_current)}</span>
-                {exp.description && <p>{exp.description}</p>}
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
-
-      <section aria-labelledby="edu-heading">
-        <h2 id="edu-heading">Education</h2>
-        {(profile.educations?.length ?? 0) === 0 ? (
-          <p className="mut">No education listed.</p>
-        ) : (
-          <ul>
-            {(profile.educations ?? []).map((edu) => (
-              <li key={edu.id} className="card">
-                <strong>{edu.institution}</strong>
-                {edu.field_of_study && <span> — {edu.field_of_study}</span>}
-                <span className="small mut">{dateRange(edu.start_date, edu.end_date)}</span>
-                {edu.grade && <p className="small">Grade: {edu.grade}</p>}
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
+        <aside className="stack" aria-label="Profile access">
+          <section className="card"><h2>Contact &amp; CV</h2><div className="entitlement" style={{ marginTop: 12 }}><EntitlementBadge entitled /><p className="small mut">This profile was unlocked after server-verified payment.</p></div><Button className="w" style={{ marginTop: 14 }} onClick={() => downloadMut.mutate()} disabled={downloadMut.isPending}>{downloadMut.isPending ? 'Preparing…' : 'Download generated CV'}</Button><Link className="btn sec w" style={{ marginTop: 8 }} to="/employer/downloads">View download history</Link><p className="cap mut" style={{ marginTop: 10 }}>Every download is logged with its exact generated CV version. Uploaded source files stay private.</p></section>
+        </aside>
+      </div>
     </div>
   )
 }

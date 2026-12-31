@@ -32,7 +32,7 @@ export function CartLineItem({ item, onRemove }: CartLineItemProps) {
     'Candidate'
 
   return (
-    <li className="card">
+    <div className="card">
       <div className="spread">
         <span>{label}</span>
         <span className="row">
@@ -44,6 +44,6 @@ export function CartLineItem({ item, onRemove }: CartLineItemProps) {
           ) : null}
         </span>
       </div>
-    </li>
+    </div>
   )
 }

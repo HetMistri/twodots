@@ -6,7 +6,6 @@ import { Button } from '../../components/ui/Button'
 import { Label } from '../../components/ui/Label'
 import { LoadingState, EmptyState, ErrorState } from '../../components/ui/StateViews'
 import {
-  errorMessage,
   formatDateTime,
   LockedBlock,
   PageHead,
@@ -25,14 +24,15 @@ export default function Tickets() {
 
   const [statusFilter, setStatusFilter] = useState('')
   const [page, setPage] = useState(1)
+  const [view, setView] = useState<'board' | 'table'>(isSuper ? 'board' : 'table')
 
   const listQ = useQuery({
     queryKey: ['tickets', 'admin-list', page],
     queryFn: () => ticketsApi.list(page),
-    enabled: !params.id,
+    enabled: !params.id && canViewStaff,
   })
 
-  const allOnPage = listQ.data?.results ?? []
+  const allOnPage = useMemo(() => listQ.data?.results ?? [], [listQ.data?.results])
   const tickets = useMemo(
     () => (statusFilter ? allOnPage.filter((t) => t.status === statusFilter) : allOnPage),
     [allOnPage, statusFilter],
@@ -40,27 +40,29 @@ export default function Tickets() {
   const totalPages = Math.max(1, Math.ceil((listQ.data?.count ?? 0) / 20))
 
   if (params.id) {
-    return <Thread staff />
+    return canViewStaff ? <Thread staff /> : (
+      <div className="page">
+        <PageHead title="Support tickets" />
+        <LockedBlock perm="view_tickets" />
+      </div>
+    )
   }
 
   return (
     <div className="page">
       <PageHead
         title="Support tickets"
-        sub="All support tickets visible to staff. The backend scopes this list: staff see every ticket, others only their own."
+        sub="Refund, cancellation, payment and general support tickets. Tickets never auto-move money or access."
       />
 
-      {!canViewStaff ? (
-        <div style={{ marginBottom: 16 }}>
-          <LockedBlock perm="view_tickets" />
-          <p className="small mut" style={{ marginTop: 8 }}>
-            The list below is still loaded; the backend will return only tickets you are allowed to see. A 403
-            here means your account cannot view tickets.
-          </p>
-        </div>
-      ) : null}
+      {!canViewStaff ? <LockedBlock perm="view_tickets" /> : null}
 
-      <div className="card" style={{ marginBottom: 16 }}>
+      {canViewStaff ? <div className="row" style={{ justifyContent: 'space-between', marginBottom: 16 }}>
+        {isSuper ? <div className="row" role="group" aria-label="Ticket view">
+          <Button variant={view === 'board' ? 'primary' : 'secondary'} aria-pressed={view === 'board'} onClick={() => setView('board')}>Board</Button>
+          <Button variant={view === 'table' ? 'primary' : 'secondary'} aria-pressed={view === 'table'} onClick={() => setView('table')}>Table</Button>
+        </div> : <span />}
+        <div className="card" style={{ margin: 0, padding: 12 }}>
         <div className="row" style={{ alignItems: 'end' }}>
           <div className="field" style={{ minWidth: 220, marginBottom: 0 }}>
             <Label htmlFor="admin-tickets-status">Status (this page)</Label>
@@ -71,17 +73,46 @@ export default function Tickets() {
           </div>
           <p className="small mut">Status filtering applies to the current page only. Use pagination to browse older tickets.</p>
         </div>
-      </div>
+        </div>
+      </div> : null}
 
-      {listQ.isLoading ? (
+      {!canViewStaff ? null : listQ.isLoading ? (
         <LoadingState />
       ) : listQ.isError ? (
-        <ErrorState message={errorMessage(listQ.error)} />
+        <ErrorState message="We couldn’t load support tickets. Please try again." onRetry={() => void listQ.refetch()} />
       ) : tickets.length === 0 ? (
-        <EmptyState />
+        <EmptyState
+          title={statusFilter ? 'No tickets match this filter' : 'No support tickets yet'}
+          message={statusFilter ? 'Clear the status filter to see all tickets.' : 'New tickets will appear here.'}
+          actionLabel={statusFilter ? 'Clear filters' : undefined}
+          onAction={statusFilter ? () => setStatusFilter('') : undefined}
+        />
       ) : (
         <>
-          <div className="tblwrap">
+          {view === 'board' && isSuper ? (
+            <div className="board">
+              {([
+                { key: 'open', label: 'Open', statuses: ['open'] },
+                { key: 'progress', label: 'In progress', statuses: ['in_progress'] },
+                { key: 'resolved', label: 'Resolved', statuses: ['resolved', 'closed', 'rejected'] },
+              ] as const).map((column) => {
+                const columnTickets = tickets.filter((ticket) => (column.statuses as readonly string[]).includes(ticket.status))
+                return (
+                  <section className="boardcol" key={column.key} aria-label={`${column.label}: ${columnTickets.length} tickets`}>
+                    <h4>{column.label}<span className="cnt">{columnTickets.length}</span></h4>
+                    {columnTickets.map((ticket) => (
+                      <Link className="bcard" key={ticket.id} to={`/admin/tickets/${ticket.id}`}>
+                        <div className="spread"><span className="small mut">#{ticket.id}</span><span className={statusBadgeClass(ticket.status)}>{ticket.status.replace('_', ' ')}</span></div>
+                        <p style={{ marginTop: 8, color: 'var(--ink-900)', fontWeight: 650 }}>{ticket.subject}</p>
+                        <p className="small mut" style={{ marginTop: 5 }}>{ticket.user_email} · {ticket.category || 'General'}</p>
+                      </Link>
+                    ))}
+                    {columnTickets.length === 0 ? <p className="small mut" style={{ marginTop: 12 }}>No tickets in this lane.</p> : null}
+                  </section>
+                )
+              })}
+            </div>
+          ) : <div className="tblwrap">
             <table>
               <caption>Support tickets</caption>
               <thead>
@@ -115,7 +146,7 @@ export default function Tickets() {
                 ))}
               </tbody>
             </table>
-          </div>
+          </div>}
           <div className="spread" style={{ marginTop: 12 }}>
             <p className="small mut">
               Page {page} of {totalPages} · {listQ.data?.count ?? 0} tickets

@@ -1,27 +1,29 @@
 import { Link } from 'react-router-dom'
-import { PageHead } from './shared'
+import { MoneyText } from '../../components/ui/MoneyText'
+import { adminApi, formatDateTime } from './shared'
+import type { AdminPurchase } from './shared'
+import { CommerceTable, StatusBadge } from './CommerceTable'
 
 export default function Purchases() {
   return (
-    <div className="page">
-      <PageHead title="Purchases" sub="Purchase entitlements administration" />
-      <div className="empty card">
-        <span className="eic" aria-hidden="true">∅</span>
-        <h3>This admin view is not available yet</h3>
-        <p className="small" style={{ marginTop: 8 }}>
-          Twodots has no admin endpoint for purchases, so staff cannot list entitlements here yet. Nothing is
-          hidden — the backend simply has no purchases-list API for administrators.
-        </p>
-        <p className="small" style={{ marginTop: 8 }}>
-          Employers can see their own purchases in their employer account. The admin dashboard shows the total
-          entitlement count.
-        </p>
-        <div className="row" style={{ justifyContent: 'center', marginTop: 16 }}>
-          <Link className="btn pri" to="/admin">
-            Go to admin dashboard
-          </Link>
-        </div>
-      </div>
-    </div>
+    <CommerceTable<AdminPurchase>
+      title="Purchased profiles & CV downloads"
+      description="One-time purchase records and logged generated-CV versions. Staff access shows purchase metadata and download history, never CV files."
+      permission="view_purchases"
+      queryKey="purchases"
+      searchLabel="Search purchases"
+      searchPlaceholder="Candidate ID, order ID, category, or employer…"
+      fetchPage={(params) => adminApi.purchases(params)}
+      columns={[
+        { label: 'Candidate', render: (purchase) => <><b>Candidate #{purchase.employee_id}</b><span className="small mut" style={{ display: 'block' }}>{[purchase.category_label, purchase.subcategory_label].filter(Boolean).join(' · ')}</span></> },
+        { label: 'Purchased by', render: (purchase) => purchase.employer_company || purchase.employer_name },
+        { label: 'Price paid', align: 'right', render: (purchase) => <span className="num"><MoneyText paise={purchase.price_paise} /></span> },
+        { label: 'CV version', render: (purchase) => purchase.latest_downloaded_cv_version ? `v${purchase.latest_downloaded_cv_version}` : 'Not downloaded' },
+        { label: 'Downloaded', align: 'right', render: (purchase) => purchase.download_count },
+        { label: 'Purchased', render: (purchase) => formatDateTime(purchase.created_at) },
+        { label: 'Access', render: (purchase) => <StatusBadge value={purchase.status} /> },
+        { label: 'Actions', render: (purchase) => <Link className="btn ghost sm" to={`/admin/downloads?search=${purchase.employee_id}`}>View downloads</Link> },
+      ]}
+    />
   )
 }

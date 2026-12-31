@@ -118,6 +118,9 @@ class PurchaseEntitlement(TimeStampedModel):
 
     class Meta:
         db_table = "discovery_purchaseentitlement"
+        permissions = [
+            ("view_purchases", "Can view platform purchase entitlements"),
+        ]
         constraints = [
             models.UniqueConstraint(
                 fields=["employer", "employee"],
@@ -159,6 +162,9 @@ class CVDownload(TimeStampedModel):
 
     class Meta:
         db_table = "discovery_cvdownload"
+        permissions = [
+            ("view_downloads", "Can view platform CV download history"),
+        ]
 
     def __str__(self):
         return f"CVDownload cv={self.cv_id} version={self.cv_version} employer={self.employer_id}"

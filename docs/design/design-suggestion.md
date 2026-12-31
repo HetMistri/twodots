@@ -90,7 +90,7 @@ Prototype copies stay as-is for review. At build time, build each set **once**; 
 
 ### 4.1 Admin: Subadmin (9) + Superadmin (10) → one `/admin/*`
 
-Build one permission-filtered admin workspace (`GET /auth/me` drives nav/actions, ARCH §7/§12). Canonical sources: editable Superadmin screens for structure (dashboard exception strip, permission matrix, ticket board/inspector, platform settings as gated sections); Subadmin files define the restricted experience (e.g. read-only prices is the same screen with `manage_profile_prices` gating, not a separate page). Genuinely separate surfaces: permission-group management (Superadmin-only unless granted) and "Your access" (Subadmin self-view).
+Build one permission-filtered admin workspace (`GET /auth/me` drives nav/actions, ARCH §7/§12). Canonical sources: editable Superadmin screens for structure (dashboard exception strip, permission matrix, ticket board/inspector, platform settings as gated sections); Subadmin files define the restricted experience (e.g. read-only prices is the same screen with `manage_profile_prices` gating, not a separate page). Genuinely separate surfaces: permission-group and Subadmin management (Superadmin-only per owner decision 2026-12-31) and "Your access" (Subadmin self-view).
 
 ### 4.2 Support ×4 → one tickets component
 

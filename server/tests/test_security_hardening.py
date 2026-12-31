@@ -69,8 +69,7 @@ def _assign_perms_via_api(client, user, perm_ids):
 
 @pytest.mark.django_db
 def test_non_superadmin_cannot_self_modify_groups(superadmin_client):
-    # create a non-superadmin user with manage_users
-    u = _make_user("selfmod@t.com")
+    u = _make_user("selfmod@t.com", role="subadmin")
     g = _group_with_codenames("mu", ["manage_users"])
     u.groups.add(g)
     client = _client(u)
@@ -78,12 +77,12 @@ def test_non_superadmin_cannot_self_modify_groups(superadmin_client):
         f"/api/v1/admin/users/{u.id}/groups", {"group_ids": []}, format="json"
     )
     assert resp.status_code == 403, resp.data
-    assert resp.data["code"] == "permission_denied"
+    assert resp.data["code"] == "E301"
 
 
 @pytest.mark.django_db
 def test_non_superadmin_cannot_self_modify_permissions(superadmin_client):
-    u = _make_user("selfmodp@t.com")
+    u = _make_user("selfmodp@t.com", role="subadmin")
     g = _group_with_codenames("mu2", ["manage_users"])
     u.groups.add(g)
     client = _client(u)
@@ -91,12 +90,12 @@ def test_non_superadmin_cannot_self_modify_permissions(superadmin_client):
         f"/api/v1/admin/users/{u.id}/permissions", {"permission_ids": []}, format="json"
     )
     assert resp.status_code == 403, resp.data
-    assert resp.data["code"] == "permission_denied"
+    assert resp.data["code"] == "E301"
 
 
 @pytest.mark.django_db
 def test_non_superadmin_cannot_target_superadmin(superadmin, superadmin_client):
-    u = _make_user("actor@t.com")
+    u = _make_user("actor@t.com", role="subadmin")
     g = _group_with_codenames("mu3", ["manage_users"])
     u.groups.add(g)
     client = _client(u)
@@ -105,7 +104,7 @@ def test_non_superadmin_cannot_target_superadmin(superadmin, superadmin_client):
         f"/api/v1/admin/users/{superadmin.id}/groups", {"group_ids": []}, format="json"
     )
     assert resp.status_code == 403, resp.data
-    assert resp.data["code"] == "permission_denied"
+    assert resp.data["code"] == "E301"
     # permissions
     resp = client.patch(
         f"/api/v1/admin/users/{superadmin.id}/permissions",
@@ -113,12 +112,12 @@ def test_non_superadmin_cannot_target_superadmin(superadmin, superadmin_client):
         format="json",
     )
     assert resp.status_code == 403, resp.data
-    assert resp.data["code"] == "permission_denied"
+    assert resp.data["code"] == "E301"
 
 
 @pytest.mark.django_db
 def test_non_superadmin_cannot_grant_unheld_permission(superadmin_client):
-    actor = _make_user("actor2@t.com")
+    actor = _make_user("actor2@t.com", role="subadmin")
     target = _make_user("target2@t.com")
     g = _group_with_codenames("subset", ["manage_users", "view_users"])
     actor.groups.add(g)
@@ -131,12 +130,12 @@ def test_non_superadmin_cannot_grant_unheld_permission(superadmin_client):
         format="json",
     )
     assert resp.status_code == 403, resp.data
-    assert resp.data["code"] == "permission_denied"
+    assert resp.data["code"] == "E301"
 
 
 @pytest.mark.django_db
 def test_non_superadmin_cannot_grant_via_group_exceeding_actor(superadmin_client):
-    actor = _make_user("actor3@t.com")
+    actor = _make_user("actor3@t.com", role="subadmin")
     target = _make_user("target3@t.com")
     actor_g = _group_with_codenames("subset2", ["manage_users", "view_users"])
     actor.groups.add(actor_g)
@@ -152,12 +151,12 @@ def test_non_superadmin_cannot_grant_via_group_exceeding_actor(superadmin_client
         format="json",
     )
     assert resp.status_code == 403, resp.data
-    assert resp.data["code"] == "permission_denied"
+    assert resp.data["code"] == "E301"
 
 
 @pytest.mark.django_db
-def test_non_superadmin_can_assign_subset(superadmin_client):
-    actor = _make_user("actor4@t.com")
+def test_permissioned_subadmin_cannot_assign_subset(superadmin_client):
+    actor = _make_user("actor4@t.com", role="subadmin")
     target = _make_user("target4@t.com")
     actor_g = _group_with_codenames("subset3", ["manage_users", "view_users"])
     actor.groups.add(actor_g)
@@ -169,8 +168,9 @@ def test_non_superadmin_can_assign_subset(superadmin_client):
         {"permission_ids": [perm.id]},
         format="json",
     )
-    assert resp.status_code == 200, resp.data
-    assert AuditLog.objects.filter(action_code="user.permissions_assigned").exists()
+    assert resp.status_code == 403, resp.data
+    assert resp.data["code"] == "E301"
+    assert not AuditLog.objects.filter(action_code="user.permissions_assigned").exists()
 
 
 @pytest.mark.django_db

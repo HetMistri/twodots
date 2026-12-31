@@ -24,12 +24,12 @@ export default function Orders() {
   })
 
   if (ordersQ.isLoading) {
-    return <div className="page" aria-busy="true"><h1>Orders</h1><LoadingState /></div>
+    return <div className="page" aria-busy="true"><div className="pagehead"><div><h1>Orders &amp; payments</h1></div></div><LoadingState /></div>
   }
   if (ordersQ.isError || !ordersQ.data) {
     return (
       <div className="page">
-        <h1>Orders</h1>
+        <div className="pagehead"><div><h1>Orders &amp; payments</h1></div></div>
         <ErrorState message="Your orders could not be loaded." />
         <Button onClick={() => void ordersQ.refetch()}>Retry</Button>
       </div>
@@ -41,7 +41,7 @@ export default function Orders() {
 
   return (
     <div className="page">
-      <h1>Orders</h1>
+      <div className="pagehead"><div><h1>Orders &amp; payments</h1></div></div>
 
       {orders.length === 0 ? (
         <div>
@@ -50,15 +50,30 @@ export default function Orders() {
         </div>
       ) : (
         <>
-          <ul>
-            {orders.map((o) => (
-              <li key={o.id} className="card">
-                <Link to={`/employer/orders/${o.id}`}>Order #{o.id}</Link> — {o.status} —{' '}
-                <MoneyText paise={o.total_paise} /> {o.currency} —{' '}
-                <span className="small mut">{formatDateTime(o.created_at)}</span>
-              </li>
-            ))}
-          </ul>
+          <div className="tblwrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Order</th>
+                  <th>Total</th>
+                  <th>Payment</th>
+                  <th>Placed</th>
+                  <th className="r">Receipt</th>
+                </tr>
+              </thead>
+              <tbody>
+                {orders.map((o) => (
+                  <tr key={o.id}>
+                    <td><b>Order #{o.id}</b></td>
+                    <td className="num"><MoneyText paise={o.total_paise} /> {o.currency}</td>
+                    <td><span className={`badge ${['paid', 'success', 'completed'].includes(o.status.toLowerCase()) ? 'b-ok' : o.status.toLowerCase() === 'pending' ? 'b-warn' : 'b-neu'}`}>{o.status}</span></td>
+                    <td className="small mut">{formatDateTime(o.created_at)}</td>
+                    <td className="r"><Link className="btn sec sm" to={`/employer/orders/${o.id}`}>View receipt</Link></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
           <nav aria-label="Pagination" className="row">
             <Button variant="secondary" disabled={page <= 1} onClick={() => setPage((p) => Math.max(1, p - 1))}>
               Previous

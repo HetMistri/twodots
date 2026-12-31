@@ -76,7 +76,9 @@ class _FakeS3Client:
 @pytest.fixture
 def fake_s3(monkeypatch):
     client = _FakeS3Client()
-    monkeypatch.setattr("apps.core.storage.get_s3_client", lambda: client)
+    monkeypatch.setattr(
+        "apps.core.storage.get_s3_client", lambda endpoint_url=None: client
+    )
     monkeypatch.setattr("apps.employees.services.get_s3_client", lambda: client)
     monkeypatch.setattr("apps.employees.tasks.get_s3_client", lambda: client)
     return client

@@ -24,6 +24,11 @@ STORAGES = {
 }
 AXES_ENABLED = False
 
+# Keep test behavior independent of developer .env files. Integration tests may
+# opt into CORS explicitly, but the default test client should have none.
+CORS_ALLOWED_ORIGINS = []
+CSRF_TRUSTED_ORIGINS = []
+
 # Test-only throttle override: the production anon rate (5/min, set in base.py)
 # is exceeded under cumulative full-suite load, causing 429s on login/OTP/register.
 # Keep every other REST_FRAMEWORK key from base; only DEFAULT_THROTTLE_RATES changes.

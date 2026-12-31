@@ -1,6 +1,7 @@
 import { useMemo } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useParams } from 'react-router-dom'
+import { Lock } from 'lucide-react'
 import { discoveryApi } from '../../features/discovery/api'
 import { apiClient } from '../../lib/api/client'
 import { Button } from '../../components/ui/Button'
@@ -9,7 +10,6 @@ import { ErrorState, LoadingState } from '../../components/ui/StateViews'
 import {
   ToastView,
   errorInfo,
-  initials,
   normalizePage,
   useLocalToast,
   type BackendCart,
@@ -40,7 +40,7 @@ export default function CandidatePreview() {
   })
   const purchased = useMemo(
     () => (purchasesQ.data ?? []).some((p) => String(p.employee_id) === String(numId)),
-    [purchasesQ.data, id],
+    [purchasesQ.data, numId],
   )
 
   const cartQ = useQuery({
@@ -49,7 +49,7 @@ export default function CandidatePreview() {
   })
   const inCart = useMemo(
     () => (cartQ.data?.items ?? []).some((i) => String(i.employee?.id) === String(numId)),
-    [cartQ.data, id],
+    [cartQ.data, numId],
   )
 
   const addMut = useMutation({
@@ -91,7 +91,13 @@ export default function CandidatePreview() {
   return (
     <div className="page">
       <ToastView toast={toast} />
-      <Link to="/employer/search">← Back to search</Link>
+      <div className="pagehead">
+        <div><h1>{c.anonymous_label}</h1></div>
+        <div className="acts">
+          <Link className="btn sec" to="/employer/search">← Back to results</Link>
+          {purchased ? <Link className="btn pri" to={`/employer/candidates/${numId}`}>View purchased profile</Link> : inCart ? <Link className="btn pri" to="/employer/cart">View cart</Link> : <Button onClick={() => addMut.mutate()} disabled={addMut.isPending || c.price_paise == null}>{addMut.isPending ? 'Adding…' : c.price_paise == null ? 'Price unavailable' : <>Add to cart · <MoneyText paise={c.price_paise} /></>}</Button>}
+        </div>
+      </div>
 
       {purchased && (
         <div className="alert a-ok" role="status">
@@ -99,44 +105,37 @@ export default function CandidatePreview() {
         </div>
       )}
 
-      <article className="cand card">
-        <div className="avatar" aria-hidden="true">{initials(c.anonymous_label)}</div>
-        <h1>{c.anonymous_label}</h1>
-        {c.headline && <p>{c.headline}</p>}
-        {c.category && <span className="chip">{c.category}</span>}
-        <p className="small mut">
-          {[c.city, c.experience_months != null ? `${c.experience_months} months experience` : null]
-            .filter(Boolean)
-            .join(' · ')}
-        </p>
-        {(c.skills?.length ?? 0) > 0 && (
-          <p className="small">
-            {(c.skills ?? []).map((s) => (
-              <span key={s} className="chip">{s}</span>
-            ))}
-          </p>
-        )}
-        <p className="price">
-          {c.price_paise != null ? <MoneyText paise={c.price_paise} /> : 'Price unavailable'}
-        </p>
-        <p className="small mut">🔒 Contact details and CV unlock after purchase</p>
-
-        <div className="row">
-          {purchased ? (
-            <Link className="btn pri" to={`/employer/candidates/${numId}`}>View unlocked profile</Link>
-          ) : inCart ? (
-            <>
-              <Button disabled aria-disabled="true">In cart</Button>
-              <Link className="btn sec" to="/employer/cart">View cart</Link>
-            </>
-          ) : (
-            <Button onClick={() => addMut.mutate()} disabled={addMut.isPending}>
-              {addMut.isPending ? 'Adding…' : 'Add to cart'}
-            </Button>
-          )}
-          <Link className="btn sec" to={`/employer/candidates/${numId}`}>View full profile</Link>
+      <div className="grid g32">
+        <div className="stack">
+          <section className="card" aria-labelledby="preview-headline">
+            <h2 id="preview-headline">Headline</h2>
+            <p style={{ marginTop: 8 }}>{c.headline || 'No headline provided.'}</p>
+            <div className="div" />
+            <h3 style={{ marginBottom: 10 }}>Skills</h3>
+            {(c.skills?.length ?? 0) > 0 ? <div className="row">{c.skills?.map((skill) => <span key={skill} className="chip">{skill}</span>)}</div> : <p className="small mut">No skills listed.</p>}
+          </section>
+          <section className="card" aria-labelledby="preview-contact">
+            <h2 id="preview-contact">Contact &amp; CV</h2>
+            <div className="lockbox" style={{ marginTop: 12 }}>
+              <Lock className="ic lg" aria-hidden="true" />
+              <p style={{ marginTop: 8 }}>Contact details and CV are available after purchase.</p>
+              {purchased ? <Link className="btn pri sm" style={{ marginTop: 12 }} to={`/employer/candidates/${numId}`}>Open purchased profile</Link> : inCart ? <Link className="btn pri sm" style={{ marginTop: 12 }} to="/employer/cart">Continue to cart</Link> : <Button variant="primary" size="sm" style={{ marginTop: 12 }} onClick={() => addMut.mutate()} disabled={addMut.isPending || c.price_paise == null}>{addMut.isPending ? 'Adding…' : 'Add to cart to continue'}</Button>}
+            </div>
+          </section>
         </div>
-      </article>
+        <aside className="stack" aria-label="Candidate summary">
+          <section className="card" aria-labelledby="preview-glance">
+            <h2 id="preview-glance">At a glance</h2>
+            <dl className="kv" style={{ marginTop: 12, gridTemplateColumns: '120px 1fr' }}>
+              <dt>Experience</dt><dd>{c.experience_months != null ? `${c.experience_months} months` : 'Not provided'}</dd>
+              <dt>Location</dt><dd>{c.city || 'Not provided'}</dd>
+              <dt>Category</dt><dd>{c.category || 'Not provided'}</dd>
+            </dl>
+            <div className="div" />
+            <p className="price money">{c.price_paise != null ? <MoneyText paise={c.price_paise} /> : 'Price unavailable'} <small>INR · confirmed at checkout</small></p>
+          </section>
+        </aside>
+      </div>
     </div>
   )
 }

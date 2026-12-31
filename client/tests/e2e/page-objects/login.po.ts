@@ -4,9 +4,9 @@ import { BasePage } from './base.po'
 export class LoginPage extends BasePage {
   readonly urlPath = '/login'
 
-  readonly emailInput: Locator = this.page.getByLabel('Email')
+  readonly emailInput: Locator = this.page.getByLabel('Email address')
   readonly passwordInput: Locator = this.page.getByLabel('Password')
-  readonly submitButton: Locator = this.page.getByRole('button', { name: /^Sign in|Signing in…$/ })
+  readonly submitButton: Locator = this.page.getByRole('button', { name: /^Log in securely|Logging in…$/ })
   readonly forgotPasswordLink: Locator = this.page.getByRole('link', { name: 'Forgot password?' })
   readonly errorAlert: Locator = this.page.getByRole('alert')
   readonly sessionExpiredNotice: Locator = this.page.getByRole('alert', {
@@ -40,6 +40,6 @@ export class LoginPage extends BasePage {
   }
 
   async waitForLoginForm(): Promise<void> {
-    await this.page.getByRole('heading', { name: 'Login' }).waitFor({ state: 'visible' })
+    await this.page.getByRole('heading', { name: 'Welcome back' }).waitFor({ state: 'visible' })
   }
 }

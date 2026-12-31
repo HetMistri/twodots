@@ -27,7 +27,10 @@
   }
 }
 
-/* Modal box must paint above its .scrim sibling. */
+/* Keep the scrim behind the dialog while covering the page beneath it. */
+.modal > .scrim {
+  z-index: 0;
+}
 .modal .box {
   position: relative;
   z-index: 1;

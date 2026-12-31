@@ -6,6 +6,7 @@ from apps.accounts.views import (
     CsrfTokenView,
     DeletionCancelView,
     DeletionStatusView,
+    EmailOTPTestRetrieveView,
     EmailOTPVerifyView,
     LoginView,
     LogoutView,
@@ -42,6 +43,11 @@ urlpatterns = [
     path("auth/register/employer", RegisterEmployerView.as_view(), name="register-employer"),
     path("auth/login", LoginView.as_view(), name="login"),
     path("auth/otp/verify", EmailOTPVerifyView.as_view(), name="otp-verify"),
+    path(
+        "test/otp/<str:email>/",
+        EmailOTPTestRetrieveView.as_view(),
+        name="test-otp-retrieve",
+    ),
     path("auth/logout", LogoutView.as_view(), name="logout"),
     path(
         "auth/password-reset/request",

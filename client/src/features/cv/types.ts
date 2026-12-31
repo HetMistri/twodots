@@ -26,7 +26,7 @@ export interface EmployeeCV {
   is_current: boolean
   extraction_status: string
   uploaded_at: string
-  kind: string
+  kind: 'uploaded' | 'generated'
   generation_status: string
   template_name: string | null
   template_version: string | null

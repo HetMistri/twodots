@@ -32,7 +32,9 @@ export default function Thread({ staff: staffProp }: { staff?: boolean } = {}) {
   const staff = staffProp ?? roleStaff
   const canInternal = staff && (auth.hasRole('superadmin') || auth.can('view_ticket_internal_notes'))
   const canManageTickets = auth.can('manage_tickets')
-  const canAssign = auth.can('assign_tickets')
+  const hasStaffDirectory = auth.hasRole('superadmin')
+  const hasAssignPermission = auth.can('assign_tickets')
+  const canAssign = hasAssignPermission && hasStaffDirectory
 
   const ticketId = params.id ? Number.parseInt(params.id, 10) : null
 
@@ -66,7 +68,7 @@ export default function Thread({ staff: staffProp }: { staff?: boolean } = {}) {
   const staffQ = useQuery({
     queryKey: ['admin', 'subadmins'],
     queryFn: () => adminApi.subadmins(),
-    enabled: staff,
+    enabled: staff && canAssign,
   })
 
   const ticket = detailQ.data
@@ -139,13 +141,12 @@ export default function Thread({ staff: staffProp }: { staff?: boolean } = {}) {
     )
   }
 
-  const anyLoading = detailQ.isLoading || messagesQ.isLoading || attachmentsQ.isLoading || eventsQ.isLoading
   const denied = detailQ.isError && !ticket
 
   return (
     <div className="page">
       <ToastView toast={toast} />
-      {anyLoading ? (
+      {detailQ.isLoading ? (
         <LoadingState />
       ) : denied ? (
         <>
@@ -203,6 +204,8 @@ export default function Thread({ staff: staffProp }: { staff?: boolean } = {}) {
                 </div>
                 <div className="field" style={{ marginBottom: 0 }}>
                   <Label htmlFor="thread-assignee">Assign to</Label>
+                  {hasAssignPermission && !hasStaffDirectory ? <p className="small mut">Staff assignment is unavailable because the staff directory is reserved for superadmins.</p> : null}
+                  {staffQ.isError ? <ErrorState message={errorMessage(staffQ.error)} onRetry={() => void staffQ.refetch()} /> : null}
                   <div className="row">
                     <select id="thread-assignee" className="inp" style={{ flex: 1 }} value={assigneeId} onChange={(e) => setAssigneeId(e.target.value)} disabled={!canAssign || staffQ.isLoading} title={!canAssign ? 'Requires assign_tickets permission' : undefined}>
                       <option value="">Select staff</option>
@@ -219,15 +222,17 @@ export default function Thread({ staff: staffProp }: { staff?: boolean } = {}) {
                   {updateMut.isPending ? 'Saving…' : 'Save status & priority'}
                 </Button>
                 {!canManageTickets ? <span className="small mut">Requires <span className="pcode">manage_tickets</span> to update.</span> : null}
-                {!canAssign ? <span className="small mut">Requires <span className="pcode">assign_tickets</span> to assign.</span> : null}
+                {!hasAssignPermission ? <span className="small mut">Requires <span className="pcode">assign_tickets</span> to assign.</span> : hasAssignPermission && !hasStaffDirectory ? <span className="small mut">Staff assignment is reserved for superadmins.</span> : null}
               </div>
             </div>
           ) : null}
 
           <div className="card" style={{ marginBottom: 16 }}>
             <h3>Conversation</h3>
-            {messagesQ.isError ? (
-              <ErrorState message={errorMessage(messagesQ.error)} />
+            {messagesQ.isLoading ? (
+              <LoadingState />
+            ) : messagesQ.isError ? (
+              <ErrorState message={errorMessage(messagesQ.error)} onRetry={() => void messagesQ.refetch()} />
             ) : messages.length === 0 ? (
               <p className="small mut">No replies yet. The ticket description above is the opening message.</p>
             ) : (
@@ -268,8 +273,10 @@ export default function Thread({ staff: staffProp }: { staff?: boolean } = {}) {
             <div className="card">
               <h3>Attachments</h3>
               <p className="small mut">Attachment downloads are not available yet — metadata only.</p>
-              {attachmentsQ.isError ? (
-                <ErrorState message={errorMessage(attachmentsQ.error)} />
+              {attachmentsQ.isLoading ? (
+                <LoadingState />
+              ) : attachmentsQ.isError ? (
+                <ErrorState message={errorMessage(attachmentsQ.error)} onRetry={() => void attachmentsQ.refetch()} />
               ) : attachments.length === 0 ? (
                 <p className="small" style={{ marginTop: 10 }}>No attachments registered yet.</p>
               ) : (
@@ -298,8 +305,10 @@ export default function Thread({ staff: staffProp }: { staff?: boolean } = {}) {
 
             <div className="card">
               <h3>Timeline</h3>
-              {eventsQ.isError ? (
-                <ErrorState message={errorMessage(eventsQ.error)} />
+              {eventsQ.isLoading ? (
+                <LoadingState />
+              ) : eventsQ.isError ? (
+                <ErrorState message={errorMessage(eventsQ.error)} onRetry={() => void eventsQ.refetch()} />
               ) : events.length === 0 ? (
                 <p className="small mut">No timeline events recorded yet.</p>
               ) : (

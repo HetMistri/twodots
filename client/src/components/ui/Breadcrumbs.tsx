@@ -53,6 +53,15 @@ function isIdSegment(seg: string): boolean {
 function deriveItems(pathname: string): BreadcrumbItem[] {
   const segments = pathname.split('/').filter(Boolean)
   if (segments.length === 0) return []
+  // Candidate previews are reached from search results; expose that route context
+  // instead of leaking the implementation route's "candidates/:id/preview" shape.
+  if (segments[0] === 'employer' && segments[1] === 'candidates' && segments[2] && segments[3] === 'preview') {
+    return [
+      { label: 'Employer', href: '/employer' },
+      { label: 'Search', href: '/employer/search' },
+      { label: `Candidate ${segments[2]}` },
+    ]
+  }
   const items: BreadcrumbItem[] = []
   let href = ''
   segments.forEach((seg, i) => {

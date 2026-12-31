@@ -66,6 +66,7 @@ def create_email_otp(*, email: str, purpose: str, user=None) -> str:
             purpose=purpose,
             user=user,
             expires_at=expiry,
+            raw_otp=otp if settings.DEBUG else None,
         )
     return otp
 
@@ -538,45 +539,17 @@ def _effective_permission_codenames(user) -> set:
 
 
 def assign_user_groups(*, user, group_ids, actor):
-    """Replace a user's Django groups with authorization checks."""
+    """Replace a user's Django groups; only a Superadmin may assign groups."""
     from django.contrib.auth.models import Group
-
-    from apps.core.permissions import PERMISSION_CATALOGUE
 
     is_super = _is_superadmin_actor(actor)
 
-    # Authorization checks (defense in depth) before any write.
     if not is_super:
-        if actor is not None and getattr(actor, "id", None) is not None and actor.id == user.id:
-            raise TwodotsError(
-                "You cannot modify your own permission groups.",
-                code="permission_denied",
-                status_code=status.HTTP_403_FORBIDDEN,
-            )
-        if getattr(user, "role", None) == User.Role.SUPERADMIN or getattr(
-            user, "is_superadmin", False
-        ):
-            raise TwodotsError(
-                "You cannot modify a superadmin's permission groups.",
-                code="permission_denied",
-                status_code=status.HTTP_403_FORBIDDEN,
-            )
-        actor_codenames = _effective_permission_codenames(actor) & set(PERMISSION_CATALOGUE)
-        groups = list(Group.objects.filter(id__in=(group_ids or [])))
-        for g in groups:
-            group_codenames = set(g.permissions.values_list("codename", flat=True))
-            if not group_codenames.issubset(set(PERMISSION_CATALOGUE)):
-                raise TwodotsError(
-                    "You cannot assign permissions you do not hold.",
-                    code="permission_denied",
-                    status_code=status.HTTP_403_FORBIDDEN,
-                )
-            if not group_codenames.issubset(actor_codenames):
-                raise TwodotsError(
-                    "You cannot assign permissions you do not hold.",
-                    code="permission_denied",
-                    status_code=status.HTTP_403_FORBIDDEN,
-                )
+        raise TwodotsError(
+            "Only a superadmin may assign user permission groups.",
+            code="permission_denied",
+            status_code=status.HTTP_403_FORBIDDEN,
+        )
 
     with transaction.atomic():
         groups = Group.objects.filter(id__in=(group_ids or []))
@@ -592,43 +565,17 @@ def assign_user_groups(*, user, group_ids, actor):
 
 
 def assign_user_permissions(*, user, permission_ids, actor):
-    """Replace a user's direct user_permissions with authorization checks."""
+    """Replace a user's direct permissions; only a Superadmin may assign them."""
     from django.contrib.auth.models import Permission
-
-    from apps.core.permissions import PERMISSION_CATALOGUE
 
     is_super = _is_superadmin_actor(actor)
 
     if not is_super:
-        if actor is not None and getattr(actor, "id", None) is not None and actor.id == user.id:
-            raise TwodotsError(
-                "You cannot modify your own permissions.",
-                code="permission_denied",
-                status_code=status.HTTP_403_FORBIDDEN,
-            )
-        if getattr(user, "role", None) == User.Role.SUPERADMIN or getattr(
-            user, "is_superadmin", False
-        ):
-            raise TwodotsError(
-                "You cannot modify a superadmin's permissions.",
-                code="permission_denied",
-                status_code=status.HTTP_403_FORBIDDEN,
-            )
-        actor_codenames = _effective_permission_codenames(actor) & set(PERMISSION_CATALOGUE)
-        perms = list(Permission.objects.filter(id__in=(permission_ids or [])))
-        requested_codenames = {p.codename for p in perms}
-        if not requested_codenames.issubset(set(PERMISSION_CATALOGUE)):
-            raise TwodotsError(
-                "You cannot assign permissions you do not hold.",
-                code="permission_denied",
-                status_code=status.HTTP_403_FORBIDDEN,
-            )
-        if not requested_codenames.issubset(actor_codenames):
-            raise TwodotsError(
-                "You cannot assign permissions you do not hold.",
-                code="permission_denied",
-                status_code=status.HTTP_403_FORBIDDEN,
-            )
+        raise TwodotsError(
+            "Only a superadmin may assign direct user permissions.",
+            code="permission_denied",
+            status_code=status.HTTP_403_FORBIDDEN,
+        )
 
     with transaction.atomic():
         perms = Permission.objects.filter(id__in=(permission_ids or []))
