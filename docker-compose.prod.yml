@@ -14,10 +14,10 @@ name: twodots-prod
 
 x-backend-environment: &backend-environment
   DJANGO_SETTINGS_MODULE: server.settings.prod
-  DATABASE_URL: postgres://twodots:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
-  REDIS_URL: redis://redis:6379/0
-  CELERY_BROKER_URL: redis://redis:6379/0
-  CELERY_RESULT_BACKEND: redis://redis:6379/1
+  DATABASE_URL: postgres://${POSTGRES_USER:-twodots}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
+  REDIS_URL: redis://:${REDIS_PASSWORD}@redis:6379/0
+  CELERY_BROKER_URL: redis://:${REDIS_PASSWORD}@redis:6379/0
+  CELERY_RESULT_BACKEND: redis://:${REDIS_PASSWORD}@redis:6379/1
   # AWS S3 via EC2 instance profile. Empty endpoint/keys => boto3 defaults
   # to the regional S3 endpoint and the instance profile credentials.
   MINIO_ENDPOINT: ""
@@ -55,7 +55,7 @@ services:
       interval: 10s
       timeout: 5s
       retries: 5
-      start-period: 10s
+      start_period: 10s
     restart: unless-stopped
     logging:
       driver: "json-file"
@@ -76,7 +76,7 @@ services:
       interval: 10s
       timeout: 3s
       retries: 5
-      start-period: 5s
+      start_period: 5s
     restart: unless-stopped
     logging:
       driver: "json-file"
@@ -108,7 +108,7 @@ services:
       interval: 30s
       timeout: 5s
       retries: 3
-      start-period: 20s
+      start_period: 20s
     restart: unless-stopped
     depends_on:
       postgres:
@@ -139,7 +139,7 @@ services:
       interval: 30s
       timeout: 10s
       retries: 3
-      start-period: 10s
+      start_period: 10s
     restart: unless-stopped
     depends_on:
       postgres:
@@ -203,7 +203,7 @@ services:
       interval: 30s
       timeout: 5s
       retries: 3
-      start-period: 5s
+      start_period: 5s
     logging:
       driver: "json-file"
       options:
