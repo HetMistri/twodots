@@ -462,8 +462,21 @@ BACKUP_BUCKET="$9"
 APP_HEALTH_PATH="${10}"
 APP_INTERNAL_PORT="${11}"
 DB_SERVICE="${12}"
-BACKUP_BUCKET="${13}"
-API_SERVICE="${14}"
+API_SERVICE="${13}"
+# 14th argument: cron schedule for the daily PostgreSQL backup. It arrives as a
+# positional argument (the outer heredoc is quoted, so it is never expanded
+# here) and is assigned explicitly so the remote never reads an unbound
+# variable under `set -u`. An absent/empty value falls back to the documented
+# default; a non-empty value that is not a conservative cron expression is
+# rejected before /etc/cron.d is written.
+BACKUP_CRON="${14:-}"
+if [[ -z "$BACKUP_CRON" ]]; then
+  BACKUP_CRON="17 2 * * *"
+fi
+if [[ ! "$BACKUP_CRON" =~ ^[0-9*/A-Za-z,-]+( [0-9*/A-Za-z,-]+){4,5}$ ]]; then
+  echo "Invalid BACKUP_CRON schedule '${BACKUP_CRON}': expected 5-6 cron fields using 0-9, *, /, -, A-Z and commas (e.g. '17 2 * * *'). Refusing to write /etc/cron.d/twodots-db-backup." >&2
+  exit 1
+fi
 
 export DEBIAN_FRONTEND=noninteractive
 
@@ -609,25 +622,131 @@ chmod 0600 "$APP_DIR/.env"
 cd "$APP_DIR"
 docker compose --env-file .env -f "$COMPOSE_FILE" config --quiet
 docker compose --env-file .env -f "$COMPOSE_FILE" pull || true
+docker compose --env-file .env -f "$COMPOSE_FILE" build
+
+# Pre-migration backup: ensure PostgreSQL is ready, dump it with pg_dump -Fc,
+# verify the archive, upload it to S3, and only then run migrations. Any
+# failure exits non-zero and skips migrate. The existing post-up daily backup
+# is not a substitute for this pre-migration safeguard.
+PRE_MIGRATION_DUMP=""
+cleanup_pre_migration_dump() {
+  if [[ -n "${PRE_MIGRATION_DUMP:-}" && -f "$PRE_MIGRATION_DUMP" ]]; then
+    rm -f "$PRE_MIGRATION_DUMP"
+  fi
+}
+trap cleanup_pre_migration_dump EXIT
+
+pre_migration_backup() {
+  local stamp key local_size remote_size ready
+
+  stamp="$(date -u +%Y%m%dT%H%M%SZ)"
+  PRE_MIGRATION_DUMP="/tmp/twodots-pre-migration-${stamp}.dump"
+  rm -f "$PRE_MIGRATION_DUMP"
+
+  echo "Pre-migration backup: ensuring ${DB_SERVICE} is running and accepting connections."
+  if ! docker compose --env-file .env -f "$COMPOSE_FILE" up -d "$DB_SERVICE"; then
+    echo "Pre-migration backup aborted: could not start ${DB_SERVICE}." >&2
+    return 1
+  fi
+
+  ready=0
+  for _ in $(seq 1 60); do
+    if docker compose --env-file .env -f "$COMPOSE_FILE" exec -T "$DB_SERVICE" \
+        sh -lc 'pg_isready -U "${POSTGRES_USER:?}" -d "${POSTGRES_DB:?}"' >/dev/null 2>&1; then
+      ready=1
+      break
+    fi
+    sleep 2
+  done
+  if [[ "$ready" -ne 1 ]]; then
+    echo "Pre-migration backup aborted: ${DB_SERVICE} did not become ready." >&2
+    return 1
+  fi
+
+  echo "Pre-migration backup: dumping database to ${PRE_MIGRATION_DUMP}."
+  if ! docker compose --env-file .env -f "$COMPOSE_FILE" exec -T "$DB_SERVICE" \
+      sh -lc 'exec pg_dump -Fc -U "${POSTGRES_USER:?}" -d "${POSTGRES_DB:?}"' \
+      > "$PRE_MIGRATION_DUMP"; then
+    echo "Pre-migration backup aborted: pg_dump failed." >&2
+    return 1
+  fi
+  if [[ ! -s "$PRE_MIGRATION_DUMP" ]]; then
+    echo "Pre-migration backup aborted: dump is empty." >&2
+    return 1
+  fi
+
+  echo "Pre-migration backup: verifying archive with pg_restore -l."
+  if ! docker compose --env-file .env -f "$COMPOSE_FILE" run --rm \
+      -v "${PRE_MIGRATION_DUMP}:/tmp/pre-migration.dump:ro" \
+      "$DB_SERVICE" pg_restore -l /tmp/pre-migration.dump >/dev/null; then
+    echo "Pre-migration backup aborted: dump failed pg_restore -l validation." >&2
+    return 1
+  fi
+
+  key="postgres/pre-migration/${stamp}.dump"
+  echo "Pre-migration backup: uploading s3://${BACKUP_BUCKET}/${key}."
+  if ! aws s3 cp "$PRE_MIGRATION_DUMP" "s3://${BACKUP_BUCKET}/${key}" \
+      --region "$REGION" --sse AES256; then
+    echo "Pre-migration backup aborted: S3 upload failed." >&2
+    return 1
+  fi
+
+  remote_size="$(aws s3api head-object --bucket "$BACKUP_BUCKET" --key "$key" \
+    --query ContentLength --output text 2>/dev/null || true)"
+  local_size="$(wc -c < "$PRE_MIGRATION_DUMP" | tr -d '[:space:]')"
+  if [[ -z "$remote_size" || "$remote_size" != "$local_size" ]]; then
+    echo "Pre-migration backup aborted: uploaded size (${remote_size:-unknown}) != local size (${local_size})." >&2
+    return 1
+  fi
+
+  echo "Pre-migration backup complete: s3://${BACKUP_BUCKET}/${key} (${local_size} bytes)."
+  return 0
+}
+
+pre_migration_backup || {
+  echo "Aborting deployment: pre-migration backup failed; migrations were not run." >&2
+  exit 1
+}
+
 # Migrations are a controlled step; the API container no longer runs them on startup.
 docker compose --env-file .env -f "$COMPOSE_FILE" run --rm "$API_SERVICE" python manage.py migrate --noinput
-docker compose --env-file .env -f "$COMPOSE_FILE" up -d --build --remove-orphans
+# Repair a pre-existing root-owned model cache volume before the API starts.
+# The image runs as appuser, so a root-owned named volume would leave the
+# Hugging Face cache unwritable on the next deployment.
+docker compose --env-file .env -f "$COMPOSE_FILE" run \
+  --rm --user root "$API_SERVICE" \
+  chown -R appuser:appuser /app/.cache/huggingface
+docker compose --env-file .env -f "$COMPOSE_FILE" up -d --remove-orphans
 
 # The API container does not run migrations on startup; they were applied by
 # the controlled migrate step above.
 
-# Wait for the API container's Docker health status. The API is not published on
-# a host port, so the host cannot curl it directly.
+# Wait for the API container's Docker health status. Resolve the container ID
+# through Compose instead of hard-coding a name: Compose v2 prefixes the project
+# name and appends an ordinal (e.g. twodots-prod-api-1). A missing container
+# must not be confused with a healthy one; retry while the container is created,
+# then fail closed with the last known status.
+HEALTH_CID=""
+HEALTH_STATUS="none"
 for n in $(seq 1 60); do
-  health="$(docker inspect --format '{{if .State.Health}}{{.State.Health.Status}}{{else}}none{{end}}' "twodots_${API_SERVICE}" 2>/dev/null || true)"
-  if [[ "$health" == "healthy" ]]; then
-    echo "Application health check passed."
+  HEALTH_CID="$(docker compose --env-file .env -f "$COMPOSE_FILE" ps -q "$API_SERVICE" | head -n1)"
+  if [[ -n "$HEALTH_CID" ]]; then
+    HEALTH_STATUS="$(docker inspect --format '{{if .State.Health}}{{.State.Health.Status}}{{else}}none{{end}}' "$HEALTH_CID" 2>/dev/null || true)"
+  else
+    HEALTH_STATUS="none"
+  fi
+  if [[ "$HEALTH_STATUS" == "healthy" ]]; then
+    echo "Application health check passed (container: $HEALTH_CID)."
     break
   fi
   if [[ "$n" -eq 60 ]]; then
     docker compose --env-file .env -f "$COMPOSE_FILE" ps
     docker compose --env-file .env -f "$COMPOSE_FILE" logs --tail=150
-    echo "Application health check failed (last status: $health)." >&2
+    if [[ -n "$HEALTH_CID" ]]; then
+      echo "Application health check failed (container: $HEALTH_CID, last status: $HEALTH_STATUS)." >&2
+    else
+      echo "Application health check failed: no ${API_SERVICE} container found via Compose." >&2
+    fi
     exit 1
   fi
   sleep 5
@@ -682,7 +801,7 @@ cat > "$REMOTE_COMMANDS" <<EOF
 set -e
 printf '%s' '$REMOTE_B64' | base64 -d > /tmp/twodots-remote-deploy.sh
 chmod 0700 /tmp/twodots-remote-deploy.sh
-sudo /tmp/twodots-remote-deploy.sh '$AWS_REGION' '$REPOSITORY_URL' '$GIT_BRANCH' '$REMOTE_APP_DIR' '$COMPOSE_FILE' '$GITHUB_TOKEN_PARAMETER' '$APP_ENV_PARAMETER' '$MEDIA_BUCKET' '$BACKUP_BUCKET' '$APP_HEALTH_PATH' '$APP_INTERNAL_PORT' '$DB_SERVICE' '$BACKUP_BUCKET' '$API_SERVICE'
+sudo /tmp/twodots-remote-deploy.sh '$AWS_REGION' '$REPOSITORY_URL' '$GIT_BRANCH' '$REMOTE_APP_DIR' '$COMPOSE_FILE' '$GITHUB_TOKEN_PARAMETER' '$APP_ENV_PARAMETER' '$MEDIA_BUCKET' '$BACKUP_BUCKET' '$APP_HEALTH_PATH' '$APP_INTERNAL_PORT' '$DB_SERVICE' '$API_SERVICE' '$BACKUP_CRON'
 rm -f /tmp/twodots-remote-deploy.sh
 EOF
 

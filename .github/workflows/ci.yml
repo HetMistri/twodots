@@ -129,8 +129,6 @@ jobs:
         run: docker build -t twodots-server:ci ./server
       - name: Verify non-root user can write the model cache
         run: docker run --rm --entrypoint sh twodots-server:ci -c 'touch /app/.cache/huggingface/.write-test'
-      - name: Build frontend image
-        run: docker build -t twodots-client:ci ./client
 
   # ==========================================
   # SECURITY CI
@@ -172,9 +170,14 @@ jobs:
     name: Deploy to AWS EC2 via SSM
     runs-on: ubuntu-latest
     needs: [backend, frontend, docker, security]
+    # Deploy is disabled by default. Set the repository variable
+    # TWODOTS_DEPLOY_ENABLED to "true" only after Razorpay and SMTP are
+    # configured and verified. While it is unset or false, this job is skipped
+    # (not failed), so pushes to main do not attempt a production deployment.
     if: |
       github.ref == 'refs/heads/main' &&
-      (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+      (github.event_name == 'push' || github.event_name == 'workflow_dispatch') &&
+      vars.TWODOTS_DEPLOY_ENABLED == 'true'
     environment: production
     permissions:
       id-token: write
@@ -190,11 +193,17 @@ jobs:
         env:
           INSTANCE_ID: ${{ secrets.EC2_INSTANCE_ID }}
           DEPLOY_SHA: ${{ github.sha }}
+          BACKUP_BUCKET: ${{ vars.BACKUP_BUCKET || 'twodots-prod-backups-115775806821' }}
+          AWS_REGION: ${{ vars.AWS_REGION || 'ap-south-1' }}
         run: |
           set -Eeuo pipefail
           REMOTE_SCRIPT=$(cat <<EOF
           set -Eeuo pipefail
           cd /opt/twodots
+          # git may run as root or another user against an ubuntu-owned checkout.
+          # Scope the safe-directory entry to this repo; never chown files.
+          git config --global --add safe.directory /opt/twodots 2>/dev/null || true
+          DB_SERVICE="postgres"
           echo "Deploying commit: ${DEPLOY_SHA}"
           git fetch origin main
           git checkout --detach "${DEPLOY_SHA}"
@@ -225,8 +234,164 @@ jobs:
           else
             echo "S3_BUCKET_NAME already present in /opt/twodots/.env; leaving it unchanged."
           fi
+          # Preflight: Docker CLI and daemon must be usable before compose runs.
+          # Starting the daemon is best effort; failure is fatal with a clear message.
+          if ! command -v docker >/dev/null 2>&1; then
+            echo "Preflight failed: docker CLI not found on the instance." >&2
+            exit 1
+          fi
+          if ! docker info >/dev/null 2>&1; then
+            echo "Docker daemon is not responding; attempting 'systemctl start docker' (best effort)." >&2
+            systemctl start docker >/dev/null 2>&1 || true
+            if ! docker info >/dev/null 2>&1; then
+              echo "Preflight failed: Docker daemon is unavailable or the current user cannot access the Docker socket. Start/enable Docker and grant the SSM user socket access, then redeploy." >&2
+              exit 1
+            fi
+          fi
           docker compose -f docker-compose.prod.yml config -q
           docker compose -f docker-compose.prod.yml build
+
+          # Ensure curl/unzip exist. The default SSM user on Ubuntu EC2 is not root,
+          # so system-prefix installs can fail later. Install with apt when
+          # possible; fail closed if the tool cannot be obtained.
+          ensure_download_tool() {
+            local tool="\$1"
+            if command -v "\$tool" >/dev/null 2>&1; then
+              return 0
+            fi
+            echo "Missing tool: \$tool; attempting installation."
+            if [[ "\$(id -u)" -eq 0 ]]; then
+              apt-get update -y && apt-get install -y "\$tool"
+            elif sudo -n true 2>/dev/null; then
+              sudo apt-get update -y && sudo apt-get install -y "\$tool"
+            else
+              echo "ERROR: \$tool is missing and cannot be installed without root or passwordless sudo." >&2
+              exit 1
+            fi
+            command -v "\$tool" >/dev/null 2>&1 || {
+              echo "ERROR: required tool \$tool is still unavailable after installation." >&2
+              exit 1
+            }
+          }
+          ensure_download_tool curl
+          ensure_download_tool unzip
+
+          # Install AWS CLI v2 if missing. Prefer a user-writable prefix so a
+          # non-root SSM user can install and use it; fall back to the system
+          # installer if that fails. Idempotent: an existing aws is left alone.
+          if ! command -v aws >/dev/null 2>&1; then
+            echo "AWS CLI not found; installing AWS CLI v2."
+            if ! curl -fsSL "https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip" -o /tmp/awscliv2.zip; then
+              echo "AWS CLI installation failed: could not download the awscliv2 package." >&2
+              exit 1
+            fi
+            rm -rf /tmp/aws /tmp/aws-cli
+            if ! unzip -q /tmp/awscliv2.zip -d /tmp; then
+              echo "AWS CLI installation failed: could not unpack the awscliv2 package (is unzip installed?)." >&2
+              rm -f /tmp/awscliv2.zip
+              exit 1
+            fi
+            if ! /tmp/aws/install --bin-dir "\$HOME/.local/bin" --scripts-dir "\$HOME/.local/bin"; then
+              echo "AWS CLI user-prefix install failed; retrying with the system prefix." >&2
+              if ! /tmp/aws/install; then
+                echo "AWS CLI installation failed: both user-prefix and system installs returned non-zero." >&2
+                rm -rf /tmp/aws /tmp/awscliv2.zip
+                exit 1
+              fi
+            fi
+            rm -rf /tmp/aws /tmp/awscliv2.zip
+            export PATH="\$HOME/.local/bin:\$PATH"
+          fi
+          if ! command -v aws >/dev/null 2>&1; then
+            echo "AWS CLI installation failed: 'aws' is still unavailable after installation." >&2
+            exit 1
+          fi
+          aws --version
+
+          # Pre-migration backup: ensure PostgreSQL is ready, dump it with
+          # pg_dump -Fc, verify the archive, upload it to S3, and only then
+          # run migrations. Any failure exits non-zero and skips migrate.
+          # This is separate from the post-up daily backup.
+          BACKUP_BUCKET="${BACKUP_BUCKET}"
+          REGION="${AWS_REGION}"
+          PRE_MIGRATION_DUMP=""
+          cleanup_pre_migration_dump() {
+            if [[ -n "\${PRE_MIGRATION_DUMP:-}" && -f "\${PRE_MIGRATION_DUMP}" ]]; then
+              rm -f "\${PRE_MIGRATION_DUMP}"
+            fi
+          }
+          trap cleanup_pre_migration_dump EXIT
+          pre_migration_backup() {
+            local stamp key local_size remote_size ready
+
+            stamp="\$(date -u +%Y%m%dT%H%M%SZ)"
+            PRE_MIGRATION_DUMP="/tmp/twodots-pre-migration-\${stamp}.dump"
+            rm -f "\$PRE_MIGRATION_DUMP"
+
+            echo "Pre-migration backup: ensuring \${DB_SERVICE} is running and accepting connections."
+            if ! docker compose -f docker-compose.prod.yml up -d "\${DB_SERVICE}"; then
+              echo "Pre-migration backup aborted: could not start \${DB_SERVICE}." >&2
+              return 1
+            fi
+
+            ready=0
+            for _ in \$(seq 1 60); do
+              if docker compose -f docker-compose.prod.yml exec -T "\${DB_SERVICE}" \
+                  sh -lc 'pg_isready -U "\${POSTGRES_USER:?}" -d "\${POSTGRES_DB:?}"' >/dev/null 2>&1; then
+                ready=1
+                break
+              fi
+              sleep 2
+            done
+            if [[ "\$ready" -ne 1 ]]; then
+              echo "Pre-migration backup aborted: \${DB_SERVICE} did not become ready." >&2
+              return 1
+            fi
+
+            echo "Pre-migration backup: dumping database to \$PRE_MIGRATION_DUMP."
+            if ! docker compose -f docker-compose.prod.yml exec -T "\${DB_SERVICE}" \
+                sh -lc 'exec pg_dump -Fc -U "\${POSTGRES_USER:?}" -d "\${POSTGRES_DB:?}"' \
+                > "\$PRE_MIGRATION_DUMP"; then
+              echo "Pre-migration backup aborted: pg_dump failed." >&2
+              return 1
+            fi
+            if [[ ! -s "\$PRE_MIGRATION_DUMP" ]]; then
+              echo "Pre-migration backup aborted: dump is empty." >&2
+              return 1
+            fi
+
+            echo "Pre-migration backup: verifying archive with pg_restore -l."
+            if ! docker compose -f docker-compose.prod.yml run --rm \
+                -v "\${PRE_MIGRATION_DUMP}:/tmp/pre-migration.dump:ro" \
+                "\${DB_SERVICE}" pg_restore -l /tmp/pre-migration.dump >/dev/null; then
+              echo "Pre-migration backup aborted: dump failed pg_restore -l validation." >&2
+              return 1
+            fi
+
+            key="postgres/pre-migration/\${stamp}.dump"
+            echo "Pre-migration backup: uploading s3://\${BACKUP_BUCKET}/\${key}."
+            if ! aws s3 cp "\$PRE_MIGRATION_DUMP" "s3://\${BACKUP_BUCKET}/\${key}" \
+                --region "\${REGION}" --sse AES256; then
+              echo "Pre-migration backup aborted: S3 upload failed." >&2
+              return 1
+            fi
+
+            remote_size="\$(aws s3api head-object --bucket "\${BACKUP_BUCKET}" --key "\${key}" \
+              --query ContentLength --output text 2>/dev/null || true)"
+            local_size="\$(wc -c < "\$PRE_MIGRATION_DUMP" | tr -d '[:space:]')"
+            if [[ -z "\${remote_size}" || "\${remote_size}" != "\$local_size" ]]; then
+              echo "Pre-migration backup aborted: uploaded size (\${remote_size:-unknown}) != local size (\${local_size})." >&2
+              return 1
+            fi
+
+            echo "Pre-migration backup complete: s3://\${BACKUP_BUCKET}/\${key} (\${local_size} bytes)."
+            return 0
+          }
+          pre_migration_backup || {
+            echo "Aborting deployment: pre-migration backup failed; migrations were not run." >&2
+            exit 1
+          }
+
           docker compose -f docker-compose.prod.yml run \
             --rm api \
             python manage.py migrate --noinput
@@ -236,10 +401,37 @@ jobs:
             chown -R appuser:appuser /app/.cache/huggingface
           docker compose -f docker-compose.prod.yml up \
             -d --remove-orphans
+          API_SERVICE="api"
+          # Wait for the API container and verify its Docker health status.
+          # Resolve the container ID through Compose: the project name
+          # (twodots-prod) makes Compose create a name like
+          # twodots-prod-api-1, so a hard-coded short service name never
+          # matches. If Compose never creates the container, fail closed
+          # instead of sleeping and then curling an unknown endpoint.
+          HEALTH_CID=""
+          API_HEALTH="none"
+          EMPTY_CHECKS=0
           for i in \$(seq 1 30); do
-            if docker compose -f docker-compose.prod.yml ps \
-                --status running | grep -q twodots_api; then
-              break
+            HEALTH_CID="\$(docker compose -f docker-compose.prod.yml ps -q "\$API_SERVICE" 2>/dev/null | head -n1 || true)"
+            if [[ -n "\$HEALTH_CID" ]]; then
+              API_HEALTH="\$(docker inspect --format '{{if .State.Health}}{{.State.Health.Status}}{{else}}none{{end}}' "\$HEALTH_CID" 2>/dev/null || true)"
+              EMPTY_CHECKS=0
+              if [[ "\$API_HEALTH" == "healthy" ]]; then
+                echo "API container is healthy: \$HEALTH_CID"
+                break
+              fi
+            else
+              EMPTY_CHECKS=\$((EMPTY_CHECKS + 1))
+              if [[ "\$EMPTY_CHECKS" -ge 3 ]]; then
+                echo "ERROR: no \${API_SERVICE} container was created by Compose after 3 checks; refusing to continue." >&2
+                docker compose -f docker-compose.prod.yml ps
+                exit 1
+              fi
+            fi
+            if [[ "\$i" -eq 30 ]]; then
+              echo "ERROR: API container did not become healthy within 300s (last status: \${API_HEALTH:-none}, container: \${HEALTH_CID:-none})." >&2
+              docker compose -f docker-compose.prod.yml ps
+              exit 1
             fi
             sleep 10
           done

@@ -33,7 +33,7 @@ x-backend-environment: &backend-environment
   DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?DJANGO_SECRET_KEY is required}
   DEBUG: "false"
   SECURE_SSL_REDIRECT: "true"
-  ALLOWED_HOSTS: ${ALLOWED_HOSTS:-api.twodots.com}
+  ALLOWED_HOSTS: ${ALLOWED_HOSTS:-api.twodots.careers}
   ALLOW_CONSOLE_EMAIL: "false"
 
   # Razorpay

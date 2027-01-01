@@ -3,7 +3,7 @@
 # Frontend is hosted on Vercel; this Caddyfile only routes the API
 # subdomain. Automatic HTTPS is provisioned via Let's Encrypt.
 
-api.twodots.com {
+api.twodots.careers {
     reverse_proxy api:8000 {
         header_up X-Forwarded-For {remote}
         header_up X-Forwarded-Proto {scheme}
