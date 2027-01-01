@@ -2,15 +2,19 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "rewrites": [
     {
+      "source": "/api/healthz",
+      "destination": "https://api.twodots.careers/healthz"
+    },
+    {
       "source": "/api/:path*",
-      "destination": "https://api.twodots.com/api/:path*"
+      "destination": "https://api.twodots.careers/api/:path*"
     },
     {
       "source": "/healthz",
-      "destination": "https://api.twodots.com/healthz"
+      "destination": "https://api.twodots.careers/healthz"
     },
     {
-      "source": "/(.*)",
+      "source": "/((?!assets/|.*\\..*).*)",
       "destination": "/index.html"
     }
   ],
