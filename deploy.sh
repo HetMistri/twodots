@@ -791,29 +791,161 @@ done
 
 docker compose --env-file .env -f "$COMPOSE_FILE" ps
 
-# Daily PostgreSQL logical backup. The database service name is configurable;
-# POSTGRES_USER and POSTGRES_DB are read inside the container, not hardcoded.
+# Daily PostgreSQL logical backup. Ported from prod.sh step 14 (CRON_INSTALL):
+# flock, non-empty pg_dump -Fc, pg_restore -l archive validation BEFORE upload,
+# S3 SHA-256 checksum upload + size/checksum verification (composite multipart
+# falls back to download + full SHA-256), conservative best-effort retention,
+# and explicit timestamped failure logging.
+# Adaptation vs prod.sh: deploy.sh writes the environment file to
+# "$APP_DIR/.env" (not an operator-supplied path), so __ENV_FILE__ is baked from
+# APP_DIR, and __RETAIN_DAYS__/__RETAIN_COUNT__ are baked to prod.sh defaults
+# (30 days / newest 14). Privilege/cwd model is unchanged.
 cat > /usr/local/bin/twodots-db-backup <<'BACKUP'
 #!/usr/bin/env bash
 set -Eeuo pipefail
+umask 077
 APP_DIR="__APP_DIR__"
 COMPOSE_FILE="__COMPOSE_FILE__"
+ENV_FILE="__ENV_FILE__"
 BACKUP_BUCKET="__BACKUP_BUCKET__"
 REGION="__REGION__"
 DB_SERVICE="__DB_SERVICE__"
-STAMP="$(date -u +%Y%m%dT%H%M%SZ)"
-TMP="$(mktemp)"
+RETAIN_DAYS="__RETAIN_DAYS__"
+RETAIN_COUNT="__RETAIN_COUNT__"
+
+log()  { printf '[%s] %s\n' "$(date -Is)" "$*"; }
+warn() { printf '[%s] WARN: %s\n' "$(date -Is)" "$*" >&2; }
+die()  { printf '[%s] ERROR: %s\n' "$(date -Is)" "$*" >&2; exit 1; }
+trap 'rc=$?; if (( rc != 0 )); then log "ERROR: backup failed at line $LINENO (exit $rc)"; fi' ERR
+
+# Hex SHA-256 -> base64 of the raw digest bytes (the form S3 returns as
+# ChecksumSHA256; base64 of the hex string would never match).
+sha256_hex_to_b64() {
+  local hex="$1" fmt="" i
+  for (( i = 0; i < ${#hex}; i += 2 )); do
+    fmt+="\\x${hex:i:2}"
+  done
+  printf "$fmt" | base64 -w0
+}
+
+# Prevent overlapping runs: a concurrent backup is not a second copy, it is two
+# writers. The kernel releases the lock when this process exits.
+LOCK_FILE="${BACKUP_LOCK_FILE:-/var/lock/twodots-db-backup.lock}"
+if ! exec 9>"$LOCK_FILE" 2>/dev/null; then
+  LOCK_FILE="/tmp/twodots-db-backup.lock"
+  exec 9>"$LOCK_FILE" || die "Cannot open backup lock file (tried /var/lock and /tmp)"
+  log "Warning: using $LOCK_FILE (could not open /var/lock/twodots-db-backup.lock)"
+fi
+if ! flock -n 9; then
+  log "Another backup holds $LOCK_FILE; skipping this run."
+  exit 0
+fi
+
+[[ -n "$BACKUP_BUCKET" ]] || die "BACKUP_BUCKET is empty; refusing to upload to an empty target."
+command -v flock >/dev/null 2>&1 || die "flock not found (cannot take the backup lock; refusing to run unlocked)"
+command -v aws >/dev/null 2>&1 || die "aws CLI not found"
+command -v sha256sum >/dev/null 2>&1 || die "sha256sum not found"
+
+STAMP="$(date -u +%Y%m%dT%H%M%SZ)-$$"
+TMP="$(mktemp /tmp/twodots-db-backup.XXXXXX.dump)"
 trap 'rm -f "$TMP"' EXIT
-cd "$APP_DIR"
-docker compose --env-file .env -f "$COMPOSE_FILE" exec -T "$DB_SERVICE" sh -lc '
+log "Starting backup (key postgres/${STAMP}.dump)"
+
+cd "$APP_DIR" || die "APP_DIR not found: $APP_DIR"
+docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE" exec -T "$DB_SERVICE" sh -lc '
   : "${POSTGRES_USER:?POSTGRES_USER is not set}"
   : "${POSTGRES_DB:?POSTGRES_DB is not set}"
   exec pg_dump -Fc -U "$POSTGRES_USER" -d "$POSTGRES_DB"
-' > "$TMP"
-test -s "$TMP"
-aws s3 cp "$TMP" "s3://${BACKUP_BUCKET}/postgres/${STAMP}.dump"   --region "$REGION" --sse AES256
+' > "$TMP" || die "pg_dump failed"
+[[ -s "$TMP" ]] || die "pg_dump produced an empty dump"
+LOCAL_SIZE="$(wc -c <"$TMP" | tr -d '[:space:]')"
+LOCAL_SHA256="$(sha256sum "$TMP" | awk '{print $1}')"
+log "Dump: $LOCAL_SIZE bytes sha256=$LOCAL_SHA256"
+
+# Archive listing only: NOT proof of restorability. The scheduled restore test
+# is a separate operation (scratch DB -> restore -> smoke checks -> drop).
+docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE" run --rm \
+  -v "$TMP:/tmp/backup.dump:ro" "$DB_SERVICE" pg_restore -l /tmp/backup.dump >/dev/null \
+  || die "pg_restore -l rejected the dump archive (listing only, not a restore test)"
+
+KEY="postgres/${STAMP}.dump"
+# AWS CLI v2 SHA-256 object checksum. No ETag/MD5 fallback.
+aws --region "$REGION" s3 cp "$TMP" "s3://${BACKUP_BUCKET}/${KEY}" \
+  --sse AES256 --checksum-algorithm SHA256 || die "S3 upload failed"
+
+REMOTE_SIZE="$(aws --region "$REGION" s3api head-object --bucket "$BACKUP_BUCKET" --key "$KEY" --query ContentLength --output text 2>/dev/null || true)"
+REMOTE_SHA256_B64="$(aws --region "$REGION" s3api head-object --bucket "$BACKUP_BUCKET" --key "$KEY" --query ChecksumSHA256 --output text 2>/dev/null || true)"
+LOCAL_SHA256_B64="$(sha256_hex_to_b64 "$LOCAL_SHA256")"
+
+if [[ -z "$REMOTE_SIZE" || "$REMOTE_SIZE" != "$LOCAL_SIZE" ]]; then
+  die "S3 size verification failed (remote=${REMOTE_SIZE:-unknown} local=$LOCAL_SIZE)"
+fi
+if [[ -z "$REMOTE_SHA256_B64" ]]; then
+  die "S3 ChecksumSHA256 missing; refusing to treat size/ETag as proof of content"
+fi
+if [[ "$REMOTE_SHA256_B64" != "$LOCAL_SHA256_B64" ]]; then
+  if [[ "$REMOTE_SHA256_B64" =~ ^[A-Za-z0-9+/=]+-[0-9]+$ ]]; then
+    log "Composite multipart checksum; downloading object once for full SHA-256 verification"
+    VERIFY_TMP="$(mktemp /tmp/twodots-verify.XXXXXX)"
+    if aws --region "$REGION" s3 cp "s3://${BACKUP_BUCKET}/${KEY}" "$VERIFY_TMP" >/dev/null 2>&1 \
+       && [[ "$(sha256sum "$VERIFY_TMP" | awk '{print $1}')" == "$LOCAL_SHA256" ]]; then
+      rm -f "$VERIFY_TMP"
+    else
+      rm -f "$VERIFY_TMP" 2>/dev/null || true
+      die "S3 content verification failed (full-download SHA-256 mismatch)"
+    fi
+  else
+    die "S3 checksum mismatch (remote=${REMOTE_SHA256_B64} local=${LOCAL_SHA256_B64})"
+  fi
+fi
+log "Uploaded and verified s3://${BACKUP_BUCKET}/${KEY} (${LOCAL_SIZE} bytes sha256=${LOCAL_SHA256})"
+
+# Conservative retention, best-effort and after a verified upload. Keep the
+# newest RETAIN_COUNT dumps and every dump newer than RETAIN_DAYS. Only keys
+# under postgres/ ending in .dump are considered; noncurrent versions and other
+# prefixes are untouched. If list/delete is not permitted (IAM), log and continue:
+# the verified upload is the primary result.
+if [[ "$RETAIN_DAYS" =~ ^[0-9]+$ && "$RETAIN_DAYS" -gt 0 && "$RETAIN_COUNT" =~ ^[0-9]+$ ]]; then
+  CUTOFF="$(date -u -d "-${RETAIN_DAYS} days" +%Y%m%dT%H%M%SZ)"
+  KEYS=()
+  if RETENTION_LIST="$(aws --region "$REGION" s3api list-objects-v2 --bucket "$BACKUP_BUCKET" \
+      --prefix "postgres/" --query "Contents[?ends_with(Key, '.dump')].Key" --output text 2>/dev/null)"; then
+    if [[ -n "$RETENTION_LIST" ]]; then
+      mapfile -t KEYS < <(printf '%s\n' "$RETENTION_LIST" | tr '\t' '\n' | sort)
+    fi
+  else
+    warn "Retention listing failed (IAM may lack s3:ListBucket); the verified upload is intact and no old dumps were deleted."
+  fi
+  TOTAL="${#KEYS[@]}"
+  IDX=0
+  for key in "${KEYS[@]}"; do
+    [[ -n "$key" ]] || continue
+    IDX=$((IDX + 1))
+    if [[ "$key" < "postgres/${CUTOFF}" ]]; then
+      REMAINING=$((TOTAL - IDX + 1))
+      if (( REMAINING > RETAIN_COUNT )); then
+        log "Retention: deleting old backup $key (keep newest ${RETAIN_COUNT}, retain ${RETAIN_DAYS} days)"
+        aws --region "$REGION" s3api delete-object --bucket "$BACKUP_BUCKET" --key "$key" >/dev/null 2>&1 \
+          || warn "Retention delete failed for $key (IAM may lack s3:DeleteObject); the verified upload is intact."
+      fi
+    fi
+  done
+else
+  warn "Retention not enabled (RETAIN_DAYS/RETAIN_COUNT must be positive integers); old dumps are not deleted automatically."
+fi
+log "Backup complete: s3://${BACKUP_BUCKET}/${KEY}"
 BACKUP
-sed -i   -e "s|__APP_DIR__|$APP_DIR|g"   -e "s|__COMPOSE_FILE__|$COMPOSE_FILE|g"   -e "s|__BACKUP_BUCKET__|$BACKUP_BUCKET|g"   -e "s|__REGION__|$REGION|g"   -e "s|__DB_SERVICE__|$DB_SERVICE|g"   /usr/local/bin/twodots-db-backup
+sed -i \
+  -e "s|__APP_DIR__|$APP_DIR|g" \
+  -e "s|__COMPOSE_FILE__|$COMPOSE_FILE|g" \
+  -e "s|__ENV_FILE__|$APP_DIR/.env|g" \
+  -e "s|__BACKUP_BUCKET__|$BACKUP_BUCKET|g" \
+  -e "s|__REGION__|$REGION|g" \
+  -e "s|__DB_SERVICE__|$DB_SERVICE|g" \
+  -e "s|__RETAIN_DAYS__|30|g" \
+  -e "s|__RETAIN_COUNT__|14|g" \
+  /usr/local/bin/twodots-db-backup
+bash -n /usr/local/bin/twodots-db-backup
 chmod 0700 /usr/local/bin/twodots-db-backup
 install -d -m 0750 -o root -g root /var/log/twodots
 touch /var/log/twodots/db-backup.log
