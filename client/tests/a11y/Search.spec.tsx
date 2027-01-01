@@ -30,7 +30,7 @@ describe('Search — a11y (axe WCAG 2.1 AA)', () => {
     const { container } = renderA11y(<Search />)
     // Wait for the react-query candidates request to resolve so the page
     // leaves its loading state before axe audits the DOM.
-    await waitFor(() => screen.getByText(/No candidates/))
+    await waitFor(() => screen.getByText(/Find your first candidate/))
 
     const results = await runAxe(container)
 
@@ -46,6 +46,7 @@ describe('Search — a11y (axe WCAG 2.1 AA)', () => {
     renderA11y(<Search />)
     expect(screen.getByPlaceholderText('Search candidates')).toBeTruthy()
     expect(screen.getByLabelText('City')).toBeTruthy()
-    expect(screen.getByRole('button', { name: /toggle view/i })).toBeTruthy()
+    expect(screen.getByRole('button', { name: /grid/i })).toBeTruthy()
+    expect(screen.getByRole('button', { name: /list/i })).toBeTruthy()
   })
 })
