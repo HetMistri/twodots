@@ -52,7 +52,7 @@ RUN groupadd -r appuser && useradd -r -g appuser -d /app -s /usr/sbin/nologin ap
 COPY --chown=appuser:appuser . .
 
 # Create directories for static/media files
-RUN mkdir -p /app/staticfiles /app/media /app/logs && chown -R appuser:appuser /app
+RUN mkdir -p /app/staticfiles /app/media /app/logs /app/.cache/huggingface && chown -R appuser:appuser /app
 
 USER appuser
 

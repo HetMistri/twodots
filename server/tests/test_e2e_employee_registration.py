@@ -13,8 +13,11 @@ import os
 import random
 import time
 import uuid
+from pathlib import Path
 
+import numpy as np
 import pytest
+from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.core.cache import cache
 from rest_framework.test import APIClient
@@ -27,7 +30,43 @@ from apps.employees.models import EmployeeCV, EmployeeProfile
 User = get_user_model()
 
 PASSWORD = "E2ERegTestPass123!"
-DATA_ROOT = "/home/hetm/Projects/Internship/twodots/docs/test/data/data"
+DATA_ROOT = Path(__file__).resolve().parents[2] / "docs/test/data/data"
+
+
+def _fixture_corpus_available() -> bool:
+    """Return True only when the repo-local CV corpus (and at least one PDF) exists."""
+    if not DATA_ROOT.is_dir():
+        return False
+    return any(
+        path.is_file() and path.suffix.lower() == ".pdf"
+        for path in DATA_ROOT.rglob("*")
+    )
+
+
+def _is_writable_dir(path: str) -> bool:
+    try:
+        os.makedirs(path, exist_ok=True)
+        return os.access(path, os.W_OK)
+    except OSError:
+        return False
+
+
+@pytest.fixture(autouse=True)
+def _writable_model_cache(tmp_path, monkeypatch):
+    """Use the configured model cache when writable; otherwise a temp dir.
+
+    Some local .env files point at the Docker-only path
+    (/app/.cache/huggingface), which is not writable on a host where /app does
+    not exist. Keep tests independent of that path; the manual cache-dir check
+    still verifies the configured path is honored.
+    """
+    configured = getattr(settings, "ML_MODEL_CACHE_DIR", "") or ""
+    if configured and _is_writable_dir(configured):
+        return
+    target = tmp_path / "hf-cache"
+    target.mkdir(parents=True, exist_ok=True)
+    monkeypatch.setattr(settings, "ML_MODEL_CACHE_DIR", str(target))
+
 
 UPLOAD_INTENT = "/api/v1/employees/me/cv/upload-intent"
 CONFIRM_UPLOAD = "/api/v1/employees/me/cv/confirm-upload"
@@ -86,8 +125,19 @@ def fake_s3(monkeypatch):
     return client
 
 
+def test_ml_model_loads():
+    """Smoke-test real model loading and inference without fixture CVs."""
+    model = load_ml_model()
+    embedding = model.encode(["hello world"], normalize_embeddings=True)
+    assert embedding.shape == (1, 384)
+    assert np.isfinite(embedding).all()
+
+
 @pytest.mark.django_db(transaction=True)
 def test_e2e_employee_registration_full_flow(fake_s3, monkeypatch):
+    if not _fixture_corpus_available():
+        pytest.skip("CV fixture corpus absent/untracked; CI uses the model smoke test")
+
     timings = {}
     steps = []
 

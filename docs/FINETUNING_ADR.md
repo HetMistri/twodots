@@ -52,7 +52,8 @@ Not justified if:
 - No invented confidence threshold or automatic rejection behavior; OQ-028 remains open. This ADR may propose measurement and decision criteria, not product thresholds.
 - Self-hosted, no paid API; no external model/provider without approval.
 - Current approved deployment is a single AWS EC2 instance running Docker Compose (D14; ARCHITECTURE:28,131; ENGINEERING_CONTEXT:65–73). ECS/Fargate is historical/superseded. Any GPU/managed-service change is an infrastructure decision requiring approval.
-- Pinned ML runtime: CPU torch 2.6.0, transformers 4.49.0, sentence-transformers 4.1.0, accelerate 1.3.0 (`requirements.txt:24-29`). Fine-tuning may require additional dependencies/compute; that is a change requiring approval.
+- Pinned ML runtime (superseded for runtime; see note below): CPU torch 2.6.0, transformers 4.49.0, sentence-transformers 4.1.0, accelerate 1.3.0 (`requirements.txt:24-29`). Fine-tuning may require additional dependencies/compute; that is a change requiring approval.
+- Runtime pins note (2027-01-01): as of this date `requirements.txt` pins CPU torch 2.6.0+cpu, transformers 5.27.1, sentence-transformers 5.6.0, and accelerate 1.16.0. The 2026-12-29 pins above are historical and superseded for runtime only; ADR decision content, approval status, and history are unchanged.
 - Preserve `match_categories(extracted_text, active_categories) -> (best_subcategory, confidence)` semantics unless a separate contract approves a change. It is called from `tasks.py:91` and must remain compatible with `EmployeeCV` metadata.
 - Database migrations, settings, production code, and existing docs are out of scope for this ADR; any such change needs a separate contract/approval.
 

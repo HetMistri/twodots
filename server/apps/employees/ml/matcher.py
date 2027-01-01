@@ -24,7 +24,12 @@ def load_model():
     from sentence_transformers import SentenceTransformer
 
     name = getattr(settings, "ML_MODEL_NAME", "sentence-transformers/all-MiniLM-L6-v2")
-    _model = SentenceTransformer(name)
+    cache_dir = getattr(settings, "ML_MODEL_CACHE_DIR", "") or ""
+    if cache_dir:
+        # sentence-transformers 5.x names this argument cache_folder.
+        _model = SentenceTransformer(name, cache_folder=cache_dir)
+    else:
+        _model = SentenceTransformer(name)
     return _model
 
 

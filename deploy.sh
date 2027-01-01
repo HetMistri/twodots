@@ -540,6 +540,23 @@ grep -Eq '^DEBUG=(False|false|0)$' "$APP_DIR/.env" || {
   echo "DEBUG must be False in production environment" >&2; exit 1;
 }
 
+# Refuse to deploy when critical production values are still placeholders.
+# Only variable names are reported; values are never printed.
+assert_no_placeholders() {
+  local env_file="$1"
+  [[ -f "$env_file" ]] || {
+    echo "Environment file missing: $env_file" >&2
+    exit 1
+  }
+  if grep -Eq '^(RAZORPAY_KEY_ID|RAZORPAY_KEY_SECRET|RAZORPAY_WEBHOOK_SECRET)=.*REPLACE' "$env_file" ||
+     grep -Eq '^EMAIL_URL=.*(example\.com|REPLACE)' "$env_file"; then
+    echo "Refusing to deploy: critical production settings contain placeholders." >&2
+    echo "Set real RAZORPAY_KEY_ID/KEY_SECRET/WEBHOOK_SECRET and EMAIL_URL in the $APP_ENV_PARAMETER parameter, then rerun." >&2
+    exit 1
+  fi
+}
+assert_no_placeholders "$APP_DIR/.env"
+
 # Clone/update private repository without storing token in the remote URL.
 export GIT_TERMINAL_PROMPT=0
 # Avoid "dubious ownership" errors when running git as root on an
@@ -578,9 +595,12 @@ chown -R ubuntu:ubuntu "$APP_DIR"
 }
 
 # Supply storage bucket names as environment variables for Compose interpolation.
-# The Compose file/application settings must consume these names.
+# The Compose file requires S3_BUCKET_NAME (AWS_STORAGE_BUCKET_NAME); Django
+# settings read MINIO_BUCKET. Both map to the same MEDIA_BUCKET so storage
+# configuration stays consistent.
 cat >> "$APP_DIR/.env" <<ENVVARS
 AWS_REGION=$REGION
+S3_BUCKET_NAME=$MEDIA_BUCKET
 MINIO_BUCKET=$MEDIA_BUCKET
 ENVVARS
 chown ubuntu:ubuntu "$APP_DIR/.env"
@@ -593,8 +613,8 @@ docker compose --env-file .env -f "$COMPOSE_FILE" pull || true
 docker compose --env-file .env -f "$COMPOSE_FILE" run --rm "$API_SERVICE" python manage.py migrate --noinput
 docker compose --env-file .env -f "$COMPOSE_FILE" up -d --build --remove-orphans
 
-# The API container runs migrations on startup, so no separate migration step
-# is required here.
+# The API container does not run migrations on startup; they were applied by
+# the controlled migrate step above.
 
 # Wait for the API container's Docker health status. The API is not published on
 # a host port, so the host cannot curl it directly.
