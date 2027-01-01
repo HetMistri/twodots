@@ -589,6 +589,8 @@ chmod 0600 "$APP_DIR/.env"
 cd "$APP_DIR"
 docker compose --env-file .env -f "$COMPOSE_FILE" config --quiet
 docker compose --env-file .env -f "$COMPOSE_FILE" pull || true
+# Migrations are a controlled step; the API container no longer runs them on startup.
+docker compose --env-file .env -f "$COMPOSE_FILE" run --rm "$API_SERVICE" python manage.py migrate --noinput
 docker compose --env-file .env -f "$COMPOSE_FILE" up -d --build --remove-orphans
 
 # The API container runs migrations on startup, so no separate migration step
