@@ -142,7 +142,10 @@ jobs:
       - name: Python dependency audit
         working-directory: server
         run: |
-          pip-audit -r requirements.txt
+          # CVE-2026-137940 has no fix on PyPI as of 2027-01-01 (latest is 13.0.0).
+          # Upgraded to the patched release for all other Pillow advisories; this
+          # exception is documented and should be revisited when a fix ships.
+          pip-audit -r requirements.txt --ignore-vuln CVE-2026-137940
           pip-audit -r requirements-dev.txt
       - uses: actions/setup-node@v4
         with:
