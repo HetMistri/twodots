@@ -49,7 +49,9 @@ class Payment(TimeStampedModel):
         on_delete=models.PROTECT,
         related_name="payment",
     )
-    razorpay_payment_id = models.CharField(max_length=100, unique=True, null=True, blank=True)
+    razorpay_payment_id = models.CharField(
+        max_length=100, unique=True, null=True, blank=True
+    )
     razorpay_signature = models.CharField(max_length=255, blank=True)
     amount_paise = models.PositiveBigIntegerField()
     currency = models.CharField(max_length=3, default="INR")

@@ -25,7 +25,9 @@ class AdminSummarySerializer(serializers.Serializer):
         child=serializers.IntegerField(), read_only=True
     )
     refunded_amount_paise = serializers.IntegerField(read_only=True)
-    recent_activity = serializers.ListField(child=serializers.DictField(), read_only=True)
+    recent_activity = serializers.ListField(
+        child=serializers.DictField(), read_only=True
+    )
 
 
 class AdminOrderItemSerializer(serializers.ModelSerializer):
@@ -85,7 +87,9 @@ class AdminOrderSerializer(serializers.ModelSerializer):
 
 class AdminPaymentSerializer(serializers.ModelSerializer):
     order_id = serializers.IntegerField(read_only=True)
-    employer_name = serializers.CharField(source="order.employer.full_name", read_only=True)
+    employer_name = serializers.CharField(
+        source="order.employer.full_name", read_only=True
+    )
     employer_company = serializers.SerializerMethodField()
 
     class Meta:
@@ -114,8 +118,12 @@ class AdminPurchaseSerializer(serializers.ModelSerializer):
     employer_name = serializers.CharField(source="employer.full_name", read_only=True)
     employer_company = serializers.SerializerMethodField()
     order_id = serializers.IntegerField(read_only=True)
-    category_label = serializers.CharField(source="order_item.category_label", read_only=True)
-    subcategory_label = serializers.CharField(source="order_item.subcategory_label", read_only=True)
+    category_label = serializers.CharField(
+        source="order_item.category_label", read_only=True
+    )
+    subcategory_label = serializers.CharField(
+        source="order_item.subcategory_label", read_only=True
+    )
     download_count = serializers.SerializerMethodField()
     latest_downloaded_cv_version = serializers.SerializerMethodField()
 

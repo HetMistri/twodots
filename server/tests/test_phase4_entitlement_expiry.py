@@ -66,7 +66,9 @@ def _make_employer_client(user):
 def _make_employee(*, category=None, subcategory=None):
     u = _make_user("employee")
     EmployeeProfile.objects.create(
-        user=u, category=category, subcategory=subcategory,
+        user=u,
+        category=category,
+        subcategory=subcategory,
         visibility=EmployeeProfile.Visibility.PUBLIC,
     )
     return u
@@ -90,8 +92,13 @@ def _make_subcategory(category, name="Software Developer", slug=None):
     )
 
 
-def _make_price(category=None, subcategory=None, price_paise=50000, scope_type="subcategory",
-                is_active=True):
+def _make_price(
+    category=None,
+    subcategory=None,
+    price_paise=50000,
+    scope_type="subcategory",
+    is_active=True,
+):
     return ProfilePrice.objects.create(
         scope_type=scope_type,
         category=category,
@@ -234,7 +241,9 @@ def test_cross_employer_with_active_entitlement_still_404(api, mock_presigned_do
     emp = _discoverable_employee()
     profile = emp.employee_profile
     _make_current_cv(profile, version=1)
-    _make_entitlement(owner, profile, status="active")  # owner's entitlement, not other's
+    _make_entitlement(
+        owner, profile, status="active"
+    )  # owner's entitlement, not other's
 
     url = DOWNLOAD_URL.format(profile.id)
     resp = client.post(url, format="json")

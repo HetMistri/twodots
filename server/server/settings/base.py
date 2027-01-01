@@ -118,7 +118,9 @@ if _default_db["ENGINE"] == "django.db.backends.postgresql":
 AUTH_USER_MODEL = "accounts.User"
 
 AUTH_PASSWORD_VALIDATORS = [
-    {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},
+    {
+        "NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"
+    },
     {"NAME": "django.contrib.auth.password_validation.MinimumLengthValidator"},
     {"NAME": "django.contrib.auth.password_validation.CommonPasswordValidator"},
     {"NAME": "django.contrib.auth.password_validation.NumericPasswordValidator"},
@@ -219,7 +221,9 @@ MINIO_SECRET_KEY = env("MINIO_SECRET_KEY")
 MINIO_BUCKET = env("MINIO_BUCKET")
 MINIO_USE_SSL = env("MINIO_USE_SSL")
 AWS_S3_REGION_NAME = (
-    env("AWS_S3_REGION_NAME", default="") or env("AWS_REGION", default="") or "us-east-1"
+    env("AWS_S3_REGION_NAME", default="")
+    or env("AWS_REGION", default="")
+    or "us-east-1"
 )
 
 STORAGES = {
@@ -264,7 +268,9 @@ _email_url = env("EMAIL_URL", default="")
 if _email_url and not _email_url.startswith("console://"):
     _cfg = env.email_url_config(_email_url)
     MAILERS["default"] = {
-        "BACKEND": _cfg.get("EMAIL_BACKEND", "django.core.mail.backends.smtp.EmailBackend"),
+        "BACKEND": _cfg.get(
+            "EMAIL_BACKEND", "django.core.mail.backends.smtp.EmailBackend"
+        ),
         "HOST": _cfg.get("EMAIL_HOST"),
         "PORT": _cfg.get("EMAIL_PORT"),
         "USER": _cfg.get("EMAIL_HOST_USER"),

@@ -32,7 +32,9 @@ def _make_order_and_item(employer, razorpay_order_id, total_paise=50000):
     employee = _discoverable_employee(price_paise=total_paise)
     profile = employee.employee_profile
     order = _make_order(
-        employer, total_paise=total_paise, razorpay_order_id=razorpay_order_id,
+        employer,
+        total_paise=total_paise,
+        razorpay_order_id=razorpay_order_id,
     )
     _add_order_item(order, profile, unit_price_paise=total_paise)
     return employer, employee, profile, order
@@ -55,9 +57,14 @@ def test_webhook_captured_then_failed_late_does_not_regress_paid_order():
     order.refresh_from_db()
     assert order.status == Order.Status.PAID
     assert Payment.objects.filter(order=order).count() == 1
-    assert PurchaseEntitlement.objects.filter(
-        employer=employer, employee=profile, status="active",
-    ).count() == 1
+    assert (
+        PurchaseEntitlement.objects.filter(
+            employer=employer,
+            employee=profile,
+            status="active",
+        ).count()
+        == 1
+    )
 
     # 2. Late payment.failed for the same order/payment, different event_id.
     _, body_fail, sig_fail = _webhook_body_signature(
@@ -70,9 +77,14 @@ def test_webhook_captured_then_failed_late_does_not_regress_paid_order():
     order.refresh_from_db()
     assert order.status == Order.Status.PAID, f"Expected PAID, got {order.status}"
     assert Payment.objects.filter(order=order).count() == 1
-    assert PurchaseEntitlement.objects.filter(
-        employer=employer, employee=profile, status="active",
-    ).count() == 1
+    assert (
+        PurchaseEntitlement.objects.filter(
+            employer=employer,
+            employee=profile,
+            status="active",
+        ).count()
+        == 1
+    )
 
 
 @pytest.mark.django_db
@@ -101,8 +113,13 @@ def test_webhook_replay_different_event_id_same_payment_is_idempotent():
     assert order.status == Order.Status.PAID
     # No duplicate payment or entitlement despite the second (new event_id) event.
     assert Payment.objects.filter(order=order).count() == 1
-    assert PurchaseEntitlement.objects.filter(
-        employer=employer, employee=profile, status="active",
-    ).count() == 1
+    assert (
+        PurchaseEntitlement.objects.filter(
+            employer=employer,
+            employee=profile,
+            status="active",
+        ).count()
+        == 1
+    )
     # Both webhook events recorded (different event_ids) but each processed once.
     assert WebhookEvent.objects.count() == 2

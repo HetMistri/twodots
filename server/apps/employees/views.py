@@ -86,7 +86,9 @@ def _create_razorpay_order(amount_paise, idempotency_key):
     ``apps.employees.views._create_razorpay_order`` instead of calling the
     real Razorpay API.
     """
-    client = razorpay.Client(auth=(settings.RAZORPAY_KEY_ID, settings.RAZORPAY_KEY_SECRET))
+    client = razorpay.Client(
+        auth=(settings.RAZORPAY_KEY_ID, settings.RAZORPAY_KEY_SECRET)
+    )
     return client.order.create(
         {
             "amount": int(amount_paise),
@@ -120,11 +122,15 @@ def _perform_checkout(*, employer, idempotency_key):
         # check-then-create cannot interleave (PostgreSQL). The unique
         # (employer, idempotency_key) constraint backstops any remaining race
         # (SQLite, where select_for_update() is a no-op).
-        employer_profile = EmployerProfile.objects.select_for_update().filter(user=employer).first()
+        employer_profile = (
+            EmployerProfile.objects.select_for_update().filter(user=employer).first()
+        )
         if employer_profile is None:
             raise NotFoundError("Employer profile not found.")
 
-        existing = Order.objects.filter(idempotency_key=idempotency_key, employer=employer).first()
+        existing = Order.objects.filter(
+            idempotency_key=idempotency_key, employer=employer
+        ).first()
         if existing is not None:
             # Idempotent replay: return the existing order (200) without
             # re-validating prices -- the stored order is authoritative and
@@ -270,7 +276,9 @@ def _perform_checkout(*, employer, idempotency_key):
         if use_confirmed_price:
             invalidate_price_confirmation(cart=cart, employer=employer)
 
-        return Response(OrderDetailSerializer(order).data, status=status.HTTP_201_CREATED)
+        return Response(
+            OrderDetailSerializer(order).data, status=status.HTTP_201_CREATED
+        )
 
 
 _EXTENSION_MIME_TYPES = {
@@ -302,7 +310,9 @@ def _sanitize_filename(raw_filename):
     """Return the sanitized basename for an uploaded CV, or raise 400."""
     basename = (raw_filename or "").replace("\\", "/").rsplit("/", 1)[-1].strip()
     if not basename:
-        raise ValidationError("Filename is required.", fields={"filename": "Filename is required."})
+        raise ValidationError(
+            "Filename is required.", fields={"filename": "Filename is required."}
+        )
     if (
         "/" in basename
         or "\\" in basename
@@ -310,9 +320,13 @@ def _sanitize_filename(raw_filename):
         or ";" in basename
         or any(ord(char) < 32 or ord(char) == 127 for char in basename)
     ):
-        raise ValidationError("Filename is invalid.", fields={"filename": "Filename is invalid."})
+        raise ValidationError(
+            "Filename is invalid.", fields={"filename": "Filename is invalid."}
+        )
     if len(basename) > 255:
-        raise ValidationError("Filename is too long.", fields={"filename": "Filename is too long."})
+        raise ValidationError(
+            "Filename is too long.", fields={"filename": "Filename is too long."}
+        )
     return basename
 
 
@@ -400,9 +414,13 @@ def _extraction_payload(cv):
     if subcategory is not None:
         parent_category = subcategory.category
         primary_category = (
-            parent_category.pk if parent_category is not None else subcategory.category_id
+            parent_category.pk
+            if parent_category is not None
+            else subcategory.category_id
         )
-        primary_category_name = parent_category.name if parent_category is not None else None
+        primary_category_name = (
+            parent_category.name if parent_category is not None else None
+        )
         sub_category_name = subcategory.name
     else:
         primary_category = None
@@ -465,7 +483,9 @@ class ProfilePictureView(TwodotsAPIView):
         profile = _profile(request)
         upload = request.FILES.get("file")
         if upload is None:
-            raise ValidationError("file is required.", fields={"file": "This field is required."})
+            raise ValidationError(
+                "file is required.", fields={"file": "This field is required."}
+            )
         store_profile_picture(profile, upload)
         _trigger_profile_cv_regeneration(profile.id, "profile_picture_updated")
         record_audit(
@@ -474,7 +494,9 @@ class ProfilePictureView(TwodotsAPIView):
             target_type="employee_profile",
             target_id=profile.id,
         )
-        url = generate_presigned_download_url(key=profile.profile_picture_key, expires_in=300)
+        url = generate_presigned_download_url(
+            key=profile.profile_picture_key, expires_in=300
+        )
         return Response(
             {
                 "profile_picture_url": url,
@@ -527,8 +549,12 @@ class EmployerFullProfileView(TwodotsAPIView):
         authorize_download(employer=request.user, employee=employee)
 
         payload = EmployeeProfileSerializer(employee).data
-        payload["experiences"] = ExperienceSerializer(employee.experiences.all(), many=True).data
-        payload["educations"] = EducationSerializer(employee.educations.all(), many=True).data
+        payload["experiences"] = ExperienceSerializer(
+            employee.experiences.all(), many=True
+        ).data
+        payload["educations"] = EducationSerializer(
+            employee.educations.all(), many=True
+        ).data
 
         record_audit(
             actor=request.user,
@@ -690,7 +716,9 @@ class CVUploadIntentView(TwodotsAPIView):
         if setting is None:
             raise ValidationError("Platform settings not initialized.")
         if data["size_bytes"] > setting.cv_max_size_bytes:
-            raise ValidationError("File too large.", fields={"size_bytes": "Exceeds max size."})
+            raise ValidationError(
+                "File too large.", fields={"size_bytes": "Exceeds max size."}
+            )
         ext = filename.rsplit(".", 1)[-1].lower() if "." in filename else ""
         if ext not in _normalized_allowed_extensions(setting.allowed_cv_types):
             raise ValidationError(
@@ -699,7 +727,9 @@ class CVUploadIntentView(TwodotsAPIView):
         if _EXTENSION_MIME_TYPES.get(ext) != content_type:
             raise ValidationError(
                 "Declared content type does not match file extension.",
-                fields={"content_type": "Declared content type does not match file extension."},
+                fields={
+                    "content_type": "Declared content type does not match file extension."
+                },
             )
         profile = _profile(request)
         intent_id = str(uuid.uuid4())
@@ -745,12 +775,14 @@ class CVConfirmUploadView(TwodotsAPIView):
         # failure no CV row is created and the current CV is untouched.
         validated = validate_uploaded_object(cached, intent_id=intent_id)
         with transaction.atomic():
-            locked_profile = EmployeeProfile.objects.select_for_update().get(pk=profile.id)
+            locked_profile = EmployeeProfile.objects.select_for_update().get(
+                pk=profile.id
+            )
             last = locked_profile.cvs.order_by("-version").first()
             next_version = (last.version + 1) if last else 1
-            locked_profile.cvs.filter(kind=EmployeeCV.Kind.UPLOADED, is_current=True).update(
-                is_current=False
-            )
+            locked_profile.cvs.filter(
+                kind=EmployeeCV.Kind.UPLOADED, is_current=True
+            ).update(is_current=False)
             cv = EmployeeCV.objects.create(
                 employee=locked_profile,
                 version=next_version,
@@ -795,14 +827,22 @@ class CVExtractionView(TwodotsAPIView):
 
     def get(self, request):
         profile = _profile(request)
-        cv = profile.cvs.filter(kind=EmployeeCV.Kind.UPLOADED).order_by("-version").first()
+        cv = (
+            profile.cvs.filter(kind=EmployeeCV.Kind.UPLOADED)
+            .order_by("-version")
+            .first()
+        )
         if not cv:
             raise NotFoundError("No current CV.")
         return Response(_extraction_payload(cv))
 
     def patch(self, request):
         profile = _profile(request)
-        cv = profile.cvs.filter(kind=EmployeeCV.Kind.UPLOADED).order_by("-version").first()
+        cv = (
+            profile.cvs.filter(kind=EmployeeCV.Kind.UPLOADED)
+            .order_by("-version")
+            .first()
+        )
         if not cv:
             raise NotFoundError("No current CV.")
         ser = CVExtractionSerializer(data=request.data, partial=True)
@@ -827,7 +867,11 @@ class ProfileConfirmView(TwodotsAPIView):
 
     def post(self, request):
         profile = _profile(request)
-        cv = profile.cvs.filter(kind=EmployeeCV.Kind.UPLOADED).order_by("-version").first()
+        cv = (
+            profile.cvs.filter(kind=EmployeeCV.Kind.UPLOADED)
+            .order_by("-version")
+            .first()
+        )
         if not cv:
             raise ValidationError("No current CV to confirm.")
         if cv.extraction_status == EmployeeCV.ExtractionStatus.CONFIRMED:
@@ -838,7 +882,9 @@ class ProfileConfirmView(TwodotsAPIView):
         if cv.extraction_status != EmployeeCV.ExtractionStatus.EXTRACTED:
             raise ValidationError(
                 "CV extraction has not completed.",
-                fields={"extraction_status": "Extraction must complete before confirmation."},
+                fields={
+                    "extraction_status": "Extraction must complete before confirmation."
+                },
             )
         ser = ProfileConfirmSerializer(data=request.data)
         ser.is_valid(raise_exception=True)
@@ -847,7 +893,9 @@ class ProfileConfirmView(TwodotsAPIView):
         category_present = "category_id" in ser.validated_data
         explicit_subcategory = ser.validated_data.get("category_id")
         with transaction.atomic():
-            locked_profile = EmployeeProfile.objects.select_for_update().get(pk=profile.id)
+            locked_profile = EmployeeProfile.objects.select_for_update().get(
+                pk=profile.id
+            )
             locked_cv = EmployeeCV.objects.select_for_update().get(pk=cv.id)
             if locked_cv.extraction_status == EmployeeCV.ExtractionStatus.CONFIRMED:
                 raise ValidationError(
@@ -857,7 +905,9 @@ class ProfileConfirmView(TwodotsAPIView):
             if locked_cv.extraction_status != EmployeeCV.ExtractionStatus.EXTRACTED:
                 raise ValidationError(
                     "CV extraction has not completed.",
-                    fields={"extraction_status": "Extraction must complete before confirmation."},
+                    fields={
+                        "extraction_status": "Extraction must complete before confirmation."
+                    },
                 )
 
             # Category resolution: an explicit active subcategory wins;
@@ -876,7 +926,9 @@ class ProfileConfirmView(TwodotsAPIView):
                     if final_subcategory is None:
                         raise ValidationError(
                             "Selected category is no longer active.",
-                            fields={"category_id": "Selected category is no longer active."},
+                            fields={
+                                "category_id": "Selected category is no longer active."
+                            },
                         )
             elif locked_cv.suggested_category_id:
                 final_subcategory = Subcategory.objects.filter(
@@ -906,7 +958,9 @@ class ProfileConfirmView(TwodotsAPIView):
                 for key in _SCALAR_DRAFT_FIELDS
                 if key in fields and fields[key] is not None and fields[key] != ""
             }
-            draft_ser = EmployeeProfileSerializer(locked_profile, data=candidates, partial=True)
+            draft_ser = EmployeeProfileSerializer(
+                locked_profile, data=candidates, partial=True
+            )
             if not draft_ser.is_valid():
                 raise ValidationError(
                     "Extracted profile fields are invalid.",
@@ -1000,7 +1054,9 @@ class ProfileConfirmView(TwodotsAPIView):
                             "Extracted profile fields are invalid.",
                             fields=_serializer_error_fields(entry_ser.errors),
                         )
-                    model.objects.create(employee=locked_profile, **entry_ser.validated_data)
+                    model.objects.create(
+                        employee=locked_profile, **entry_ser.validated_data
+                    )
 
             locked_cv.extraction_status = EmployeeCV.ExtractionStatus.CONFIRMED
             locked_cv.save(update_fields=["extraction_status"])
@@ -1025,7 +1081,9 @@ class ProfileConfirmView(TwodotsAPIView):
         try:
             profile.refresh_from_db()
         except Exception:
-            logger.warning("ProfileConfirmView: refresh failed for profile %s", profile.id)
+            logger.warning(
+                "ProfileConfirmView: refresh failed for profile %s", profile.id
+            )
         try:
             record_audit(
                 actor=request.user,
@@ -1034,7 +1092,9 @@ class ProfileConfirmView(TwodotsAPIView):
                 target_id=profile.id,
             )
         except Exception:
-            logger.warning("ProfileConfirmView: audit failed for profile %s", profile.id)
+            logger.warning(
+                "ProfileConfirmView: audit failed for profile %s", profile.id
+            )
         return Response(EmployeeProfileSerializer(profile).data)
 
 
@@ -1043,7 +1103,11 @@ class EmployeeDashboardView(TwodotsAPIView):
 
     def get(self, request):
         profile = _profile(request)
-        uploaded_cv = profile.cvs.filter(kind=EmployeeCV.Kind.UPLOADED).order_by("-version").first()
+        uploaded_cv = (
+            profile.cvs.filter(kind=EmployeeCV.Kind.UPLOADED)
+            .order_by("-version")
+            .first()
+        )
         current_ready_generated = profile.cvs.filter(
             kind=EmployeeCV.Kind.GENERATED,
             is_current=True,
@@ -1074,7 +1138,8 @@ class EmployeeDashboardView(TwodotsAPIView):
                 if (
                     not ready_for_current
                     and latest_for_current is not None
-                    and latest_for_current.generation_status == EmployeeCV.GenerationStatus.FAILED
+                    and latest_for_current.generation_status
+                    == EmployeeCV.GenerationStatus.FAILED
                 ):
                     next_step = "cv_failed"
                 else:
@@ -1094,10 +1159,14 @@ class EmployeeDashboardView(TwodotsAPIView):
             generated_cv_status = EmployeeCV.GenerationStatus.READY
         else:
             latest_generated = (
-                profile.cvs.filter(kind=EmployeeCV.Kind.GENERATED).order_by("-version").first()
+                profile.cvs.filter(kind=EmployeeCV.Kind.GENERATED)
+                .order_by("-version")
+                .first()
             )
             generated_cv_status = (
-                latest_generated.generation_status if latest_generated is not None else "none"
+                latest_generated.generation_status
+                if latest_generated is not None
+                else "none"
             )
 
         payload = {
@@ -1106,10 +1175,14 @@ class EmployeeDashboardView(TwodotsAPIView):
             "next_step": next_step,
             "cv_status": cv_status,
             "cv_version": uploaded_cv.version if uploaded_cv else None,
-            "cv_extraction_status": (uploaded_cv.extraction_status if uploaded_cv else None),
+            "cv_extraction_status": (
+                uploaded_cv.extraction_status if uploaded_cv else None
+            ),
             "generated_cv_status": generated_cv_status,
             "generated_cv_version": (
-                current_ready_generated.version if current_ready_generated is not None else None
+                current_ready_generated.version
+                if current_ready_generated is not None
+                else None
             ),
             "profile_version": profile.profile_version,
         }
@@ -1236,7 +1309,9 @@ class OrderCheckoutView(TwodotsAPIView):
         last_error = None
         for _attempt in range(5):
             try:
-                return _perform_checkout(employer=employer, idempotency_key=idempotency_key)
+                return _perform_checkout(
+                    employer=employer, idempotency_key=idempotency_key
+                )
             except OperationalError as exc:
                 # SQLite serializes writers at the database level and
                 # select_for_update() is a no-op there, so concurrent attempts
@@ -1277,7 +1352,9 @@ class CartConfirmationView(TwodotsAPIView):
         if cart.employer_id != request.user.id:
             raise PermissionDeniedError("cart_owner_only", code="cart_owner_only")
 
-        confirmed_price = confirm_price_change(cart=cart, employer=request.user, token=token)
+        confirmed_price = confirm_price_change(
+            cart=cart, employer=request.user, token=token
+        )
 
         return Response(
             {

@@ -36,9 +36,7 @@ urlpatterns = [
     ),
     path(
         "<int:ticket_pk>/messages/<int:pk>",
-        TicketMessageViewSet.as_view(
-            {"get": "retrieve"}
-        ),
+        TicketMessageViewSet.as_view({"get": "retrieve"}),
         name="ticketmessage-detail",
     ),
     path(

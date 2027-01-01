@@ -49,7 +49,9 @@ def test_ticket_attachment_accepts_default_ten_mb_limit(
 
     assert resp.status_code == 201, resp.content
     assert resp.data["file_size"] == TEN_MB
-    assert TicketAttachment.objects.filter(ticket_id=ticket_id, file_size=TEN_MB).exists()
+    assert TicketAttachment.objects.filter(
+        ticket_id=ticket_id, file_size=TEN_MB
+    ).exists()
 
 
 @pytest.mark.django_db
@@ -58,9 +60,7 @@ def test_ticket_attachment_accepts_default_ten_mb_limit(
     [TEN_MB + 1, 20 * 1024 * 1024 + 1],
     ids=["10mb-plus-1", "20mb-plus-1"],
 )
-def test_ticket_attachment_rejects_oversized(
-    employee_client, platform_setting, size
-):
+def test_ticket_attachment_rejects_oversized(employee_client, platform_setting, size):
     assert platform_setting.ticket_attachment_max_size_bytes == TEN_MB
     ticket_id = _create_ticket(employee_client)
 

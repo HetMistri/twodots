@@ -7,20 +7,20 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('employees', '0008_employeeprofile_ep_visibility_job_status_and_more'),
-        ('payments', '0004_alter_payment_status'),
+        ("employees", "0008_employeeprofile_ep_visibility_job_status_and_more"),
+        ("payments", "0004_alter_payment_status"),
     ]
 
     operations = [
         migrations.AlterField(
-            model_name='refundrecord',
-            name='order',
+            model_name="refundrecord",
+            name="order",
             field=models.ForeignKey(
                 blank=True,
                 null=True,
                 on_delete=django.db.models.deletion.PROTECT,
-                related_name='refund_records_order',
-                to='employees.order',
+                related_name="refund_records_order",
+                to="employees.order",
             ),
         ),
     ]

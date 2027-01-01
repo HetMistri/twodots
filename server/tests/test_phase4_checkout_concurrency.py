@@ -69,9 +69,13 @@ def test_concurrent_checkout_same_idempotency_key_returns_one_order(monkeypatch)
 
     # Both calls must succeed and return the same order.
     statuses = [s for s, _ in results.values()]
-    assert all(s in (status.HTTP_200_OK, status.HTTP_201_CREATED) for s in statuses), results
+    assert all(
+        s in (status.HTTP_200_OK, status.HTTP_201_CREATED) for s in statuses
+    ), results
     ids = [d.get("id") for _, d in results.values()]
-    assert ids[0] is not None and ids[0] == ids[1], f"Expected same order id, got {results}"
+    assert (
+        ids[0] is not None and ids[0] == ids[1]
+    ), f"Expected same order id, got {results}"
     assert Order.objects.filter(idempotency_key="key-concur").count() == 1
 
 

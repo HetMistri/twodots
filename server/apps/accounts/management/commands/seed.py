@@ -76,11 +76,15 @@ class Command(BaseCommand):
         ]
         categories = {}
         for slug, name, price in category_specs:
-            category, created = Category.objects.get_or_create(slug=slug, defaults={"name": name})
+            category, created = Category.objects.get_or_create(
+                slug=slug, defaults={"name": name}
+            )
             categories[slug] = category
             if created:
                 self.stdout.write(self.style.SUCCESS(f"Created category {slug}"))
-            self._ensure_price(scope="category", ref=category, price_paise=rupees_to_paise(price))
+            self._ensure_price(
+                scope="category", ref=category, price_paise=rupees_to_paise(price)
+            )
 
         # Subcategories and sample subcategory-scope prices.
         subcat_specs = [
@@ -97,7 +101,9 @@ class Command(BaseCommand):
             )
             if created:
                 self.stdout.write(self.style.SUCCESS(f"Created subcategory {slug}"))
-            self._ensure_price(scope="subcategory", ref=sub, price_paise=rupees_to_paise(price))
+            self._ensure_price(
+                scope="subcategory", ref=sub, price_paise=rupees_to_paise(price)
+            )
 
         # Skills.
         skill_specs = [
@@ -109,7 +115,9 @@ class Command(BaseCommand):
             ("machine-learning", "Machine Learning"),
         ]
         for slug, name in skill_specs:
-            skill, created = Skill.objects.get_or_create(slug=slug, defaults={"name": name})
+            skill, created = Skill.objects.get_or_create(
+                slug=slug, defaults={"name": name}
+            )
             if created:
                 self.stdout.write(self.style.SUCCESS(f"Created skill {slug}"))
 
@@ -127,8 +135,16 @@ class Command(BaseCommand):
                 "category": "engineering",
                 "subcategory": "frontend",
                 "skills": ["react", "figma", "sql"],
-                "experience": ("Senior Frontend Engineer", "Northstar Labs", "2022-04-01"),
-                "education": ("B.Tech", "Computer Science", "National Institute of Technology"),
+                "experience": (
+                    "Senior Frontend Engineer",
+                    "Northstar Labs",
+                    "2022-04-01",
+                ),
+                "education": (
+                    "B.Tech",
+                    "Computer Science",
+                    "National Institute of Technology",
+                ),
             },
             {
                 "email": "demo.employee.design@twodots.local",
@@ -142,7 +158,11 @@ class Command(BaseCommand):
                 "subcategory": "ui-ux",
                 "skills": ["figma", "react"],
                 "experience": ("Product Designer", "Orbit Studio", "2021-08-01"),
-                "education": ("B.Des", "Communication Design", "Srishti Institute of Art"),
+                "education": (
+                    "B.Des",
+                    "Communication Design",
+                    "Srishti Institute of Art",
+                ),
             },
             {
                 "email": "demo.employee.data@twodots.local",
@@ -170,7 +190,11 @@ class Command(BaseCommand):
                 "subcategory": "backend",
                 "skills": ["python", "django", "sql"],
                 "experience": ("Backend Engineer", "CivicStack", "2022-01-10"),
-                "education": ("B.E.", "Information Technology", "Gujarat Technological University"),
+                "education": (
+                    "B.E.",
+                    "Information Technology",
+                    "Gujarat Technological University",
+                ),
             },
         ]
         for spec in demo_profiles:
@@ -212,7 +236,14 @@ class Command(BaseCommand):
                 profile.visibility = EmployeeProfile.Visibility.PUBLIC
                 profile.confirmed_at = profile.confirmed_at or timezone.now()
                 profile.completion_percent = max(profile.completion_percent, 100)
-                profile.save(update_fields=["visibility", "confirmed_at", "completion_percent", "updated_at"])
+                profile.save(
+                    update_fields=[
+                        "visibility",
+                        "confirmed_at",
+                        "completion_percent",
+                        "updated_at",
+                    ]
+                )
             for skill_slug in spec["skills"]:
                 EmployeeSkill.objects.get_or_create(
                     employee=profile,

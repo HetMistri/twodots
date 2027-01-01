@@ -387,7 +387,9 @@ def _looks_like_header(line):
         return False
     if " | " in line:
         before, after = line.split(" | ", 1)
-        return len(before) <= 120 and len(after) <= 200 and not line.rstrip().endswith(".")
+        return (
+            len(before) <= 120 and len(after) <= 200 and not line.rstrip().endswith(".")
+        )
     return False
 
 

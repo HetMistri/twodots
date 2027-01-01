@@ -188,9 +188,7 @@ def _make_entitlement(employer, profile, price, price_paise=None):
 def _assert_no_pii(response, *subjects):
     body = response.content.decode()
     for subject in subjects:
-        assert subject not in body, (
-            f"response leaked PII {subject!r}: {body}"
-        )
+        assert subject not in body, f"response leaked PII {subject!r}: {body}"
 
 
 # ---------------------------------------------------------------------------
@@ -329,9 +327,7 @@ def test_stale_session_rejected_after_ban():
     _make_entitlement(employer, profile, price)
 
     client = APIClient()
-    client.force_login(
-        employer, backend="django.contrib.auth.backends.ModelBackend"
-    )
+    client.force_login(employer, backend="django.contrib.auth.backends.ModelBackend")
 
     # Sanity: the pre-ban session is valid and entitled.
     sanity = client.get(FULL_PROFILE_URL.format(employee_id=profile.id))
@@ -374,9 +370,7 @@ def test_password_reset_audit_metadata_excludes_raw_email():
 
     assert response.status_code == status.HTTP_200_OK, response.data
     audit = (
-        AuditLog.objects.filter(
-            action_code="password_reset.otp_sent", actor=user
-        )
+        AuditLog.objects.filter(action_code="password_reset.otp_sent", actor=user)
         .order_by("-created_at")
         .first()
     )
@@ -421,9 +415,9 @@ def test_password_reset_failed_otp_audit_excludes_raw_email():
     assert failures, "email_otp.failed audit record missing (path not exercised)"
     for audit in failures:
         metadata = audit.metadata or {}
-        assert email not in json.dumps(metadata), (
-            f"raw password-reset email leaked into audit metadata: {metadata}"
-        )
+        assert email not in json.dumps(
+            metadata
+        ), f"raw password-reset email leaked into audit metadata: {metadata}"
         # If an email-ish key is retained, it must not be the raw address.
         assert metadata.get("email") != email, metadata
 

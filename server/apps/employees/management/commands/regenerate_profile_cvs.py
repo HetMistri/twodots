@@ -29,7 +29,9 @@ class Command(BaseCommand):
 
         count = 0
         for profile_id in confirmed.values_list("id", flat=True).iterator():
-            version = request_profile_cv_regeneration(profile_id, reason="bulk_regenerate")
+            version = request_profile_cv_regeneration(
+                profile_id, reason="bulk_regenerate"
+            )
             if version is not None:
                 count += 1
         self.stdout.write(str(count))

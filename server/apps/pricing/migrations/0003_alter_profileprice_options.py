@@ -12,7 +12,9 @@ class Migration(migrations.Migration):
         migrations.AlterModelOptions(
             name="profileprice",
             options={
-                "permissions": [("manage_profile_prices", "Can create/update profile prices")]
+                "permissions": [
+                    ("manage_profile_prices", "Can create/update profile prices")
+                ]
             },
         ),
     ]

@@ -22,7 +22,9 @@ from apps.employees.models import EmployeeProfile
 
 logger = logging.getLogger("twodots.employees.services")
 
-_DOCX_MIME_TYPE = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+_DOCX_MIME_TYPE = (
+    "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+)
 _DOCX_MAIN_PART_CONTENT_TYPE = _DOCX_MIME_TYPE + ".main+xml"
 
 
@@ -40,7 +42,9 @@ def _is_docx_zip(spooled):
                 return False
             if "[Content_Types].xml" not in names:
                 return False
-            content_types = archive.read("[Content_Types].xml").decode("utf-8", errors="ignore")
+            content_types = archive.read("[Content_Types].xml").decode(
+                "utf-8", errors="ignore"
+            )
     except Exception:
         return False
     return _DOCX_MAIN_PART_CONTENT_TYPE in content_types
@@ -89,7 +93,9 @@ def _iter_body_chunks(body):
         yield chunk
 
 
-def validate_uploaded_object(cached=None, *, intent_id=None, key=None, declared_content_type=None):
+def validate_uploaded_object(
+    cached=None, *, intent_id=None, key=None, declared_content_type=None
+):
     """Validate an uploaded CV object in storage against its upload intent.
 
     Order is fixed: HEAD the object (it must exist), check the real
@@ -116,7 +122,9 @@ def validate_uploaded_object(cached=None, *, intent_id=None, key=None, declared_
     if not cached and intent_id:
         cached = cache.get(f"cv_intent:{intent_id}") or {}
     resolved_key = key or cached.get("key")
-    declared = (declared_content_type or cached.get("content_type") or "").strip().lower()
+    declared = (
+        (declared_content_type or cached.get("content_type") or "").strip().lower()
+    )
     if not resolved_key or not declared:
         raise _validation_failure(
             intent_id,
@@ -186,7 +194,9 @@ def validate_uploaded_object(cached=None, *, intent_id=None, key=None, declared_
             if len(prefix) < 4096:
                 prefix += chunk[: 4096 - len(prefix)]
     except Exception:
-        logger.warning("validate_uploaded_object: download failed for intent %s", intent_id)
+        logger.warning(
+            "validate_uploaded_object: download failed for intent %s", intent_id
+        )
         raise _validation_failure(
             intent_id,
             "Uploaded file could not be verified.",
@@ -196,7 +206,9 @@ def validate_uploaded_object(cached=None, *, intent_id=None, key=None, declared_
     # O1: Bounded spool. The spooled DOCX bytes must not exceed the HEAD-
     # validated size or the platform max size. A stream that reports more
     # bytes than HEAD advertised is treated as a validation failure.
-    if spooled is not None and (len(spooled) > size or len(spooled) > setting.cv_max_size_bytes):
+    if spooled is not None and (
+        len(spooled) > size or len(spooled) > setting.cv_max_size_bytes
+    ):
         raise _validation_failure(
             intent_id,
             "Uploaded file could not be verified.",
@@ -226,7 +238,11 @@ def validate_uploaded_object(cached=None, *, intent_id=None, key=None, declared_
             raise _validation_failure(
                 intent_id,
                 "Uploaded file content does not match its declared type.",
-                {"content_type": ("Declared content type does not match file contents.")},
+                {
+                    "content_type": (
+                        "Declared content type does not match file contents."
+                    )
+                },
             )
     elif sniffed != declared:
         raise _validation_failure(
@@ -352,16 +368,26 @@ def confirm_price_change(*, cart, employer, token):
     with transaction.atomic():
         cart = Cart.objects.select_for_update().get(pk=cart.pk)
         if not cart.confirmation_token or cart.confirmation_token != token:
-            raise ConflictError("confirmation_token_invalid", code="confirmation_token_invalid")
+            raise ConflictError(
+                "confirmation_token_invalid", code="confirmation_token_invalid"
+            )
         if not cart.price_confirmed_at:
-            raise ConflictError("confirmation_not_confirmed", code="confirmation_not_confirmed")
+            raise ConflictError(
+                "confirmation_not_confirmed", code="confirmation_not_confirmed"
+            )
         elapsed = (timezone.now() - cart.price_confirmed_at).total_seconds()
         if elapsed > CONFIRMATION_TTL_SECONDS:
             raise ConflictError("confirmation_expired", code="confirmation_expired")
         # Idempotent replay: already confirmed, just refresh and return.
         cart.price_confirmed_at = timezone.now()
         cart.price_confirmation_required = False
-        cart.save(update_fields=["price_confirmed_at", "price_confirmation_required", "updated_at"])
+        cart.save(
+            update_fields=[
+                "price_confirmed_at",
+                "price_confirmation_required",
+                "updated_at",
+            ]
+        )
         return cart.confirmed_price_paise
 
 
@@ -378,7 +404,9 @@ def consume_price_confirmation(*, cart, employer, token):
         if not cart.price_confirmed_at or not cart.confirmation_token:
             raise ConflictError("confirmation_not_found", code="confirmation_not_found")
         if cart.confirmation_token != token:
-            raise ConflictError("confirmation_token_invalid", code="confirmation_token_invalid")
+            raise ConflictError(
+                "confirmation_token_invalid", code="confirmation_token_invalid"
+            )
         elapsed = (timezone.now() - cart.price_confirmed_at).total_seconds()
         if elapsed > CONFIRMATION_TTL_SECONDS:
             raise ConflictError("confirmation_expired", code="confirmation_expired")
@@ -475,7 +503,9 @@ def _read_profile_picture_bytes(uploaded_file):
     declared_size = getattr(uploaded_file, "size", None)
     if isinstance(declared_size, int):
         if declared_size <= 0:
-            raise ValidationError("Image file is empty.", fields={"file": "Image file is empty."})
+            raise ValidationError(
+                "Image file is empty.", fields={"file": "Image file is empty."}
+            )
         if declared_size > max_bytes:
             raise ValidationError(
                 "Image file too large.",
@@ -495,7 +525,9 @@ def _read_profile_picture_bytes(uploaded_file):
     if isinstance(data, str):
         data = data.encode()
     if not data:
-        raise ValidationError("Image file is empty.", fields={"file": "Image file is empty."})
+        raise ValidationError(
+            "Image file is empty.", fields={"file": "Image file is empty."}
+        )
     if len(data) > max_bytes:
         raise ValidationError(
             "Image file too large.", fields={"file": "Exceeds maximum allowed size."}
@@ -539,7 +571,9 @@ def sanitize_profile_picture(uploaded_file):
         sniffed = "image/jpeg"
     allowed = _profile_picture_allowed_mime_types()
     if not sniffed or sniffed not in allowed:
-        raise ValidationError("Unsupported image type.", fields={"file": "Unsupported image type."})
+        raise ValidationError(
+            "Unsupported image type.", fields={"file": "Unsupported image type."}
+        )
 
     try:
         with Image.open(io.BytesIO(data)) as probe:
@@ -617,13 +651,17 @@ def _delete_s3_keys_best_effort(keys, profile_id):
     try:
         client = get_s3_client()
     except Exception:
-        logger.warning("profile picture: S3 client unavailable for profile %s", profile_id)
+        logger.warning(
+            "profile picture: S3 client unavailable for profile %s", profile_id
+        )
         return
     for key in keys:
         try:
             client.delete_object(Bucket=bucket, Key=key)
         except Exception:
-            logger.warning("profile picture: S3 delete failed for profile %s", profile_id)
+            logger.warning(
+                "profile picture: S3 delete failed for profile %s", profile_id
+            )
 
 
 def store_profile_picture(profile, uploaded_file):
@@ -632,7 +670,9 @@ def store_profile_picture(profile, uploaded_file):
     Old objects are deleted best-effort only after the DB update succeeds.
     """
     sanitized = sanitize_profile_picture(uploaded_file)
-    original_key = f"profile-pictures/{profile.id}/{uuid.uuid4()}.{sanitized['extension']}"
+    original_key = (
+        f"profile-pictures/{profile.id}/{uuid.uuid4()}.{sanitized['extension']}"
+    )
     thumbnail_key = f"profile-pictures/{profile.id}/thumbnails/{uuid.uuid4()}.jpg"
     bucket = getattr(settings, "MINIO_BUCKET", "twodots") or "twodots"
     client = get_s3_client()

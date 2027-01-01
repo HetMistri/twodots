@@ -20,9 +20,9 @@ TWENTY_MB = 20 * 1024 * 1024
 
 def update_ticket_5_to_10(apps, schema_editor):
     PlatformSetting = apps.get_model("core", "PlatformSetting")
-    PlatformSetting.objects.filter(pk=1, ticket_attachment_max_size_bytes=LEGACY_FIVE_MB).update(
-        ticket_attachment_max_size_bytes=TEN_MB
-    )
+    PlatformSetting.objects.filter(
+        pk=1, ticket_attachment_max_size_bytes=LEGACY_FIVE_MB
+    ).update(ticket_attachment_max_size_bytes=TEN_MB)
 
 
 class Migration(migrations.Migration):

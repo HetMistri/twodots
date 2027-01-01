@@ -61,7 +61,9 @@ def add_to_cart(*, employer, employee_id):
             raise NotFoundError("Employee not found or not discoverable.")
 
         if not employee.category_id or not employee.subcategory_id:
-            raise ConflictError("profile_not_purchasable", code="profile_not_purchasable")
+            raise ConflictError(
+                "profile_not_purchasable", code="profile_not_purchasable"
+            )
 
         try:
             price = resolve_price(
@@ -69,9 +71,13 @@ def add_to_cart(*, employer, employee_id):
                 subcategory_id=employee.subcategory_id,
             )
         except PriceUnavailable:
-            raise ConflictError("profile_not_purchasable", code="profile_not_purchasable")
+            raise ConflictError(
+                "profile_not_purchasable", code="profile_not_purchasable"
+            )
 
-        if PurchaseEntitlement.objects.filter(employer=employer, employee=employee).exists():
+        if PurchaseEntitlement.objects.filter(
+            employer=employer, employee=employee
+        ).exists():
             raise ConflictError("already_purchased", code="already_purchased")
 
         existing = CartItem.objects.filter(cart=cart, employee=employee).first()

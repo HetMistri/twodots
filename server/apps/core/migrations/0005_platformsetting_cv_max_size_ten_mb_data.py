@@ -16,9 +16,9 @@ LEGACY_FIVE_MB = 5 * 1024 * 1024
 
 def set_cv_max_size_to_ten_mb(apps, schema_editor):
     PlatformSetting = apps.get_model("core", "PlatformSetting")
-    PlatformSetting.objects.filter(
-        pk=1, cv_max_size_bytes=LEGACY_FIVE_MB
-    ).update(cv_max_size_bytes=TEN_MB)
+    PlatformSetting.objects.filter(pk=1, cv_max_size_bytes=LEGACY_FIVE_MB).update(
+        cv_max_size_bytes=TEN_MB
+    )
 
 
 class Migration(migrations.Migration):

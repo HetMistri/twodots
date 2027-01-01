@@ -19,7 +19,10 @@ class Migration(migrations.Migration):
                 (
                     "id",
                     models.BigAutoField(
-                        auto_created=True, primary_key=True, serialize=False, verbose_name="ID"
+                        auto_created=True,
+                        primary_key=True,
+                        serialize=False,
+                        verbose_name="ID",
                     ),
                 ),
                 ("action_code", models.CharField(max_length=100)),
@@ -46,10 +49,15 @@ class Migration(migrations.Migration):
                 "permissions": [("view_audit_logs", "Can view audit history")],
                 "indexes": [
                     models.Index(
-                        fields=["action_code", "-created_at"], name="audit_action_time_idx"
+                        fields=["action_code", "-created_at"],
+                        name="audit_action_time_idx",
                     ),
-                    models.Index(fields=["target_type", "target_id"], name="audit_target_idx"),
-                    models.Index(fields=["actor", "-created_at"], name="audit_actor_time_idx"),
+                    models.Index(
+                        fields=["target_type", "target_id"], name="audit_target_idx"
+                    ),
+                    models.Index(
+                        fields=["actor", "-created_at"], name="audit_actor_time_idx"
+                    ),
                 ],
             },
         ),

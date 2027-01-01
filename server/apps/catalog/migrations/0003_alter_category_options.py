@@ -14,7 +14,10 @@ class Migration(migrations.Migration):
             options={
                 "ordering": ["name"],
                 "permissions": [
-                    ("manage_categories", "Can manage categories, subcategories, skills")
+                    (
+                        "manage_categories",
+                        "Can manage categories, subcategories, skills",
+                    )
                 ],
             },
         ),

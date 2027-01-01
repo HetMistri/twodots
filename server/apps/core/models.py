@@ -47,7 +47,7 @@ class PlatformSetting(TimeStampedModel):
     )
     allowed_cv_types = models.JSONField(
         default=_default_allowed_cv_types,
-        help_text="Allowed CV file extensions, e.g. [\"pdf\", \"docx\"].",
+        help_text='Allowed CV file extensions, e.g. ["pdf", "docx"].',
     )
     support_email = models.EmailField(
         default="support@twodots.com",

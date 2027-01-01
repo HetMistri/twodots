@@ -6,7 +6,6 @@ owners may only touch their own tickets and non-internal messages.
 """
 
 from django.db import transaction
-
 from rest_framework import status
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
@@ -14,9 +13,8 @@ from rest_framework.viewsets import GenericViewSet
 
 from apps.accounts.models import User
 from apps.core.exceptions import NotFoundError, PermissionDeniedError, ValidationError
-from apps.core.permissions import HasNamedPermission
 from apps.core.pagination import TwodotsPagination
-
+from apps.core.permissions import HasNamedPermission
 from apps.tickets import services
 from apps.tickets.models import Ticket, TicketAttachment, TicketEvent, TicketMessage
 from apps.tickets.serializers import (
@@ -160,7 +158,9 @@ class TicketMessageViewSet(GenericViewSet):
         message = _get_object_or_404(TicketMessage, pk=pk, ticket=ticket)
         if message.is_internal and not services.can_view_internal_notes(request.user):
             raise PermissionDeniedError("Internal notes are not visible to you.")
-        return Response(TicketMessageSerializer(message, context={"request": request}).data)
+        return Response(
+            TicketMessageSerializer(message, context={"request": request}).data
+        )
 
     def create(self, request, ticket_pk=None):
         ticket = self._ticket()
@@ -205,7 +205,9 @@ class TicketAttachmentViewSet(GenericViewSet):
         )
         page = self.paginate_queryset(qs)
         if page is not None:
-            ser = TicketAttachmentSerializer(page, many=True, context={"request": request})
+            ser = TicketAttachmentSerializer(
+                page, many=True, context={"request": request}
+            )
             return self.get_paginated_response(ser.data)
         ser = TicketAttachmentSerializer(qs, many=True, context={"request": request})
         return Response(ser.data)

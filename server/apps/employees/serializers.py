@@ -17,7 +17,9 @@ class EmployeeProfileSerializer(serializers.ModelSerializer):
     skills = serializers.PrimaryKeyRelatedField(
         queryset=Skill.objects.filter(is_active=True), many=True, required=False
     )
-    expected_salary_paise = serializers.IntegerField(min_value=1, required=False, allow_null=True)
+    expected_salary_paise = serializers.IntegerField(
+        min_value=1, required=False, allow_null=True
+    )
     profile_picture_url = serializers.SerializerMethodField()
 
     class Meta:

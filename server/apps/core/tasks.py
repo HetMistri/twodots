@@ -82,7 +82,9 @@ def _protected_object_keys():
             if thumbnail_key:
                 protected.add(thumbnail_key)
     except Exception:  # employees app is always installed; be defensive anyway
-        logger.debug("cleanup_expired_uploads: could not load EmployeeProfile protected keys")
+        logger.debug(
+            "cleanup_expired_uploads: could not load EmployeeProfile protected keys"
+        )
     return protected
 
 
@@ -121,9 +123,7 @@ def _delete_object(client, bucket, key, summary):
         return True
     except Exception as exc:  # retry on the next run
         summary["s3_errors"] += 1
-        summary["errors"].append(
-            f"delete_object_failed:{key}:{type(exc).__name__}"
-        )
+        summary["errors"].append(f"delete_object_failed:{key}:{type(exc).__name__}")
         logger.warning(
             "cleanup_expired_uploads: failed to delete object %s: %s",
             key,

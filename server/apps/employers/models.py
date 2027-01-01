@@ -34,7 +34,9 @@ class EmployerProfile(TimeStampedModel):
 
     def clean(self):
         if self.user_id and self.user.role != self.user.Role.EMPLOYER:
-            raise ValidationError("EmployerProfile can only be attached to an employer user.")
+            raise ValidationError(
+                "EmployerProfile can only be attached to an employer user."
+            )
 
     def __str__(self):
         return f"Employer: {self.company_name} ({self.user.email})"

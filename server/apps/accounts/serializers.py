@@ -19,7 +19,9 @@ class RegisterEmployeeSerializer(serializers.Serializer):
         if attrs["password"] != attrs["password2"]:
             raise serializers.ValidationError({"password2": "Passwords do not match."})
         if not attrs.get("accept_terms"):
-            raise serializers.ValidationError({"accept_terms": "You must accept the terms."})
+            raise serializers.ValidationError(
+                {"accept_terms": "You must accept the terms."}
+            )
         validate_password(attrs["password"])
         return attrs
 
@@ -40,7 +42,9 @@ class RegisterEmployerSerializer(serializers.Serializer):
         if attrs["password"] != attrs["password2"]:
             raise serializers.ValidationError({"password2": "Passwords do not match."})
         if not attrs.get("accept_terms"):
-            raise serializers.ValidationError({"accept_terms": "You must accept the terms."})
+            raise serializers.ValidationError(
+                {"accept_terms": "You must accept the terms."}
+            )
         validate_password(attrs["password"])
         return attrs
 
@@ -55,7 +59,15 @@ class MeSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = User
-        fields = ("id", "email", "full_name", "phone", "role", "is_active", "permissions")
+        fields = (
+            "id",
+            "email",
+            "full_name",
+            "phone",
+            "role",
+            "is_active",
+            "permissions",
+        )
 
     def get_permissions(self, obj):
         if obj.is_superadmin:
@@ -115,7 +127,9 @@ class ChangePasswordSerializer(serializers.Serializer):
 class PermissionGroupSerializer(serializers.Serializer):
     id = serializers.IntegerField(read_only=True)
     name = serializers.CharField(max_length=150)
-    codenames = serializers.ListField(child=serializers.CharField(), required=False, default=list)
+    codenames = serializers.ListField(
+        child=serializers.CharField(), required=False, default=list
+    )
     # write-only
     permission_ids = None
 
@@ -151,7 +165,9 @@ class PermissionGroupSerializer(serializers.Serializer):
             existing = set(Permission.objects.none().values_list("codename", flat=True))
         missing = [c for c in value if c not in existing]
         if missing:
-            raise serializers.ValidationError(f"Not yet available (app not built): {missing}")
+            raise serializers.ValidationError(
+                f"Not yet available (app not built): {missing}"
+            )
         return value
 
 
@@ -250,7 +266,9 @@ class UserGroupsSerializer(serializers.Serializer):
         from django.contrib.auth.models import Group
 
         if value:
-            existing = set(Group.objects.filter(id__in=value).values_list("id", flat=True))
+            existing = set(
+                Group.objects.filter(id__in=value).values_list("id", flat=True)
+            )
             missing = [gid for gid in value if gid not in existing]
             if missing:
                 raise serializers.ValidationError(f"Groups not found: {missing}")
@@ -277,7 +295,9 @@ class UserPermissionsSerializer(serializers.Serializer):
             existing_ids = set(perms.values_list("id", flat=True))
             missing_ids = [pid for pid in value if pid not in existing_ids]
             if missing_ids:
-                raise serializers.ValidationError(f"Permissions not found: {missing_ids}")
+                raise serializers.ValidationError(
+                    f"Permissions not found: {missing_ids}"
+                )
             not_catalogue = sorted(
                 {p.codename for p in perms if p.codename not in PERMISSION_CATALOGUE}
             )
@@ -312,10 +332,16 @@ class MeProfileSerializer(serializers.Serializer):
     expected_salary_paise = serializers.IntegerField(required=False, allow_null=True)
     job_status = serializers.CharField(max_length=20, required=False, allow_blank=True)
     # Employer profile fields
-    company_name = serializers.CharField(max_length=255, required=False, allow_blank=True)
-    contact_person = serializers.CharField(max_length=150, required=False, allow_blank=True)
+    company_name = serializers.CharField(
+        max_length=255, required=False, allow_blank=True
+    )
+    contact_person = serializers.CharField(
+        max_length=150, required=False, allow_blank=True
+    )
     contact_email = serializers.EmailField(required=False, allow_blank=True)
-    phone_profile = serializers.CharField(max_length=20, required=False, allow_blank=True)
+    phone_profile = serializers.CharField(
+        max_length=20, required=False, allow_blank=True
+    )
     address = serializers.CharField(required=False, allow_blank=True)
     website = serializers.URLField(required=False, allow_blank=True)
     industry = serializers.CharField(max_length=100, required=False, allow_blank=True)

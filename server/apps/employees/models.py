@@ -82,7 +82,9 @@ class EmployeeProfile(TimeStampedModel):
         related_name="confirmed_employee_profiles",
     )
     profile_picture_key = models.CharField(max_length=500, blank=True, default="")
-    profile_picture_thumbnail_key = models.CharField(max_length=500, blank=True, default="")
+    profile_picture_thumbnail_key = models.CharField(
+        max_length=500, blank=True, default=""
+    )
     profile_picture_mime_type = models.CharField(max_length=100, blank=True, default="")
     profile_picture_size_bytes = models.PositiveBigIntegerField(null=True, blank=True)
     profile_picture_sha256 = models.CharField(max_length=64, blank=True, default="")
@@ -131,14 +133,19 @@ class EmployeeProfile(TimeStampedModel):
         ]
         constraints = [
             models.CheckConstraint(
-                condition=(Q(expected_salary_paise__isnull=True) | Q(expected_salary_paise__gt=0)),
+                condition=(
+                    Q(expected_salary_paise__isnull=True)
+                    | Q(expected_salary_paise__gt=0)
+                ),
                 name="employees_employeeprofile_salary_valid",
             ),
         ]
 
     def clean(self):
         if self.user_id and self.user.role != self.user.Role.EMPLOYEE:
-            raise ValidationError("EmployeeProfile can only be attached to an employee user.")
+            raise ValidationError(
+                "EmployeeProfile can only be attached to an employee user."
+            )
 
     def __str__(self):
         return f"Employee: {self.user.full_name} ({self.user.email})"

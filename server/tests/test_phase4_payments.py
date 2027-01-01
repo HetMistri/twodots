@@ -70,28 +70,41 @@ def _make_employer_client(user):
     return c
 
 
-def _make_employee(*, category=None, subcategory=None, headline="Software Engineer",
-                   city="Pune"):
+def _make_employee(
+    *, category=None, subcategory=None, headline="Software Engineer", city="Pune"
+):
     u = _make_user("employee")
     EmployeeProfile.objects.create(
-        user=u, category=category, subcategory=subcategory,
-        headline=headline, city=city,
+        user=u,
+        category=category,
+        subcategory=subcategory,
+        headline=headline,
+        city=city,
     )
     return u
 
 
 def _make_category(name="Engineering", slug=None):
-    return Category.objects.create(name=name, slug=slug or f"cat-{uuid.uuid4().hex[:6]}")
+    return Category.objects.create(
+        name=name, slug=slug or f"cat-{uuid.uuid4().hex[:6]}"
+    )
 
 
 def _make_subcategory(category, name="Software Developer", slug=None):
     return Subcategory.objects.create(
-        name=name, slug=slug or f"sub-{uuid.uuid4().hex[:6]}", category=category,
+        name=name,
+        slug=slug or f"sub-{uuid.uuid4().hex[:6]}",
+        category=category,
     )
 
 
-def _make_price(category=None, subcategory=None, price_paise=50000, scope_type="subcategory",
-                is_active=True):
+def _make_price(
+    category=None,
+    subcategory=None,
+    price_paise=50000,
+    scope_type="subcategory",
+    is_active=True,
+):
     return ProfilePrice.objects.create(
         scope_type=scope_type,
         category=category,
@@ -121,18 +134,28 @@ def _make_cart(employer, pairs):
     cart = Cart.objects.create(employer=employer)
     for employee, price_paise in pairs:
         profile = employee.employee_profile
-        price = ProfilePrice.objects.filter(
-            scope_type="subcategory", subcategory=profile.subcategory,
-            is_active=True,
-        ).order_by("-effective_from", "-version").first()
+        price = (
+            ProfilePrice.objects.filter(
+                scope_type="subcategory",
+                subcategory=profile.subcategory,
+                is_active=True,
+            )
+            .order_by("-effective_from", "-version")
+            .first()
+        )
         CartItem.objects.create(
-            cart=cart, employee=profile, profile_price=price,
-            unit_price_paise=price.price_paise, currency="INR",
+            cart=cart,
+            employee=profile,
+            profile_price=price,
+            unit_price_paise=price.price_paise,
+            currency="INR",
         )
     return cart
 
 
-def _make_order(employer, total_paise=50000, razorpay_order_id="order_x", status_="created"):
+def _make_order(
+    employer, total_paise=50000, razorpay_order_id="order_x", status_="created"
+):
     return Order.objects.create(
         employer=employer,
         idempotency_key=f"ord-{uuid.uuid4().hex[:8]}",
@@ -146,22 +169,34 @@ def _make_order(employer, total_paise=50000, razorpay_order_id="order_x", status
 
 def _add_order_item(order, employee, unit_price_paise=50000):
     return OrderItem.objects.create(
-        order=order, employee=employee,
-        category_label="Engineering", subcategory_label="Software Developer",
-        price_version=1, unit_price_paise=unit_price_paise, currency="INR",
+        order=order,
+        employee=employee,
+        category_label="Engineering",
+        subcategory_label="Software Developer",
+        price_version=1,
+        unit_price_paise=unit_price_paise,
+        currency="INR",
     )
 
 
 def _make_entitlement(employer, employee, price_paise=50000):
     order = _make_order(employer, total_paise=price_paise)
     payment = Payment.objects.create(
-        order=order, razorpay_payment_id=f"pay-{uuid.uuid4().hex[:8]}",
-        amount_paise=price_paise, currency="INR", status="confirmed",
+        order=order,
+        razorpay_payment_id=f"pay-{uuid.uuid4().hex[:8]}",
+        amount_paise=price_paise,
+        currency="INR",
+        status="confirmed",
     )
     order_item = _add_order_item(order, employee, unit_price_paise=price_paise)
     return PurchaseEntitlement.objects.create(
-        employer=employer, employee=employee, order_item=order_item, order=order,
-        payment=payment, price_paise=price_paise, status="active",
+        employer=employer,
+        employee=employee,
+        order_item=order_item,
+        order=order,
+        payment=payment,
+        price_paise=price_paise,
+        status="active",
     )
 
 
@@ -170,8 +205,9 @@ def _checkout_signature(order_id, payment_id, secret=settings.RAZORPAY_KEY_SECRE
     return hmac.new(str(secret).encode(), msg, hashlib.sha256).hexdigest()
 
 
-def _webhook_body_signature(event_type, order_id, payment_id,
-                            secret=settings.RAZORPAY_WEBHOOK_SECRET):
+def _webhook_body_signature(
+    event_type, order_id, payment_id, secret=settings.RAZORPAY_WEBHOOK_SECRET
+):
     payload = {
         "id": f"evt-{uuid.uuid4().hex[:8]}",
         "event": event_type,
@@ -365,7 +401,9 @@ def test_verify_valid_signature_confirms_payment_and_entitlement(api, razorpay_m
     employee = _discoverable_employee(price_paise=50000)
     profile = employee.employee_profile
     order = _make_order(
-        employer, total_paise=50000, razorpay_order_id="order_verify_ok",
+        employer,
+        total_paise=50000,
+        razorpay_order_id="order_verify_ok",
     )
     _add_order_item(order, profile, unit_price_paise=50000)
 
@@ -408,7 +446,9 @@ def test_verify_valid_signature_confirms_payment_and_entitlement(api, razorpay_m
     assert payment.status == "confirmed"
     assert payment.razorpay_payment_id == "pay_verify_ok"
     assert PurchaseEntitlement.objects.filter(
-        employer=employer, employee=profile, status="active",
+        employer=employer,
+        employee=profile,
+        status="active",
     ).exists()
 
 
@@ -418,7 +458,9 @@ def test_verify_invalid_signature_400(api):
     employee = _discoverable_employee(price_paise=50000)
     profile = employee.employee_profile
     order = _make_order(
-        employer, total_paise=50000, razorpay_order_id="order_verify_bad",
+        employer,
+        total_paise=50000,
+        razorpay_order_id="order_verify_bad",
     )
     _add_order_item(order, profile, unit_price_paise=50000)
 
@@ -442,7 +484,9 @@ def test_verify_already_confirmed_idempotent(api, razorpay_mock):
     employee = _discoverable_employee(price_paise=50000)
     profile = employee.employee_profile
     order = _make_order(
-        employer, total_paise=50000, razorpay_order_id="order_verify_idem",
+        employer,
+        total_paise=50000,
+        razorpay_order_id="order_verify_idem",
     )
     _add_order_item(order, profile, unit_price_paise=50000)
 
@@ -488,7 +532,9 @@ def test_verify_invalid_amount_rejected(api):
     profile = employee.employee_profile
     # Zero-amount order must be rejected by confirm_payment.
     order = _make_order(
-        employer, total_paise=0, razorpay_order_id="order_verify_zero",
+        employer,
+        total_paise=0,
+        razorpay_order_id="order_verify_zero",
     )
     _add_order_item(order, profile, unit_price_paise=0)
 
@@ -518,12 +564,18 @@ def test_verify_invalid_amount_rejected(api):
 def test_webhook_valid_signature_recorded_200(api):
     employer = _make_employer()
     order = _make_order(
-        employer, total_paise=50000, razorpay_order_id="order_wh_ok",
+        employer,
+        total_paise=50000,
+        razorpay_order_id="order_wh_ok",
     )
     _add_order_item(
-        order, _discoverable_employee().employee_profile, unit_price_paise=50000,
+        order,
+        _discoverable_employee().employee_profile,
+        unit_price_paise=50000,
     )
-    _, body, sig = _webhook_body_signature("payment.captured", "order_wh_ok", "pay_wh_ok")
+    _, body, sig = _webhook_body_signature(
+        "payment.captured", "order_wh_ok", "pay_wh_ok"
+    )
 
     resp = _post_webhook(APIClient(), body, sig)
     assert resp.status_code == status.HTTP_200_OK, resp.data
@@ -535,7 +587,9 @@ def test_webhook_valid_signature_recorded_200(api):
 
 @pytest.mark.django_db
 def test_webhook_invalid_signature_400(api):
-    _, body, _ = _webhook_body_signature("payment.captured", "order_wh_bad", "pay_wh_bad")
+    _, body, _ = _webhook_body_signature(
+        "payment.captured", "order_wh_bad", "pay_wh_bad"
+    )
     resp = _post_webhook(APIClient(), body, "invalid-signature")
     assert resp.status_code == status.HTTP_400_BAD_REQUEST, resp.data
     assert resp.data["code"] == "invalid_webhook_signature"
@@ -547,11 +601,15 @@ def test_webhook_duplicate_event_idempotent(api):
     employee = _discoverable_employee(price_paise=50000)
     profile = employee.employee_profile
     order = _make_order(
-        employer, total_paise=50000, razorpay_order_id="order_wh_dup",
+        employer,
+        total_paise=50000,
+        razorpay_order_id="order_wh_dup",
     )
     _add_order_item(order, profile, unit_price_paise=50000)
     _, body, sig = _webhook_body_signature(
-        "payment.captured", "order_wh_dup", "pay_wh_dup",
+        "payment.captured",
+        "order_wh_dup",
+        "pay_wh_dup",
     )
 
     resp1 = _post_webhook(APIClient(), body, sig)
@@ -564,21 +622,32 @@ def test_webhook_duplicate_event_idempotent(api):
     assert Payment.objects.filter(order=order).count() == 1
     event_id = json.loads(body)["id"]
     assert WebhookEvent.objects.filter(event_id=event_id).count() == 1
-    assert PurchaseEntitlement.objects.filter(
-        employer=employer, employee=profile, status="active",
-    ).count() == 1
+    assert (
+        PurchaseEntitlement.objects.filter(
+            employer=employer,
+            employee=profile,
+            status="active",
+        ).count()
+        == 1
+    )
 
 
 @pytest.mark.django_db
 def test_webhook_failed_payment_order_failed(api):
     employer = _make_employer()
     order = _make_order(
-        employer, total_paise=50000, razorpay_order_id="order_wh_fail",
+        employer,
+        total_paise=50000,
+        razorpay_order_id="order_wh_fail",
     )
     _add_order_item(
-        order, _discoverable_employee().employee_profile, unit_price_paise=50000,
+        order,
+        _discoverable_employee().employee_profile,
+        unit_price_paise=50000,
     )
-    _, body, sig = _webhook_body_signature("payment.failed", "order_wh_fail", "pay_wh_fail")
+    _, body, sig = _webhook_body_signature(
+        "payment.failed", "order_wh_fail", "pay_wh_fail"
+    )
 
     resp = _post_webhook(APIClient(), body, sig)
     assert resp.status_code == status.HTTP_200_OK, resp.data
@@ -609,7 +678,9 @@ def test_entitlement_status_active_after_confirmed_payment(api, razorpay_mock):
     employee = _discoverable_employee(price_paise=50000)
     profile = employee.employee_profile
     order = _make_order(
-        employer, total_paise=50000, razorpay_order_id="order_ent_ok",
+        employer,
+        total_paise=50000,
+        razorpay_order_id="order_ent_ok",
     )
     _add_order_item(order, profile, unit_price_paise=50000)
 
@@ -652,6 +723,7 @@ def test_cross_employer_cannot_access_entitlement(api):
 
     # Direct cross-employer download authorization must be denied.
     from apps.discovery.services import authorize_download
+
     with transaction.atomic():
         with pytest.raises(Exception):
             authorize_download(employer=other, employee=profile)
@@ -672,8 +744,11 @@ def test_history_lists_orders_payments_purchases_downloads(api):
     order = _make_order(employer, total_paise=50000, razorpay_order_id="order_hist")
     _add_order_item(order, profile, unit_price_paise=50000)
     payment = Payment.objects.create(
-        order=order, razorpay_payment_id="pay_hist", amount_paise=50000,
-        currency="INR", status="confirmed",
+        order=order,
+        razorpay_payment_id="pay_hist",
+        amount_paise=50000,
+        currency="INR",
+        status="confirmed",
     )
     order.status = Order.Status.PAID
     order.razorpay_payment_id = "pay_hist"
@@ -681,19 +756,35 @@ def test_history_lists_orders_payments_purchases_downloads(api):
 
     order_item = order.items.first()
     ent = PurchaseEntitlement.objects.create(
-        employer=employer, employee=profile, order_item=order_item, order=order,
-        payment=payment, price_paise=50000, status="active",
+        employer=employer,
+        employee=profile,
+        order_item=order_item,
+        order=order,
+        payment=payment,
+        price_paise=50000,
+        status="active",
     )
 
     from apps.employees.models import EmployeeCV
+
     cv = EmployeeCV.objects.create(
-        employee=profile, version=1, s3_key="k", original_filename="cv.pdf",
-        mime_type="application/pdf", size_bytes=100, sha256="a" * 64,
-        is_current=True, validated_at=timezone.now(),
+        employee=profile,
+        version=1,
+        s3_key="k",
+        original_filename="cv.pdf",
+        mime_type="application/pdf",
+        size_bytes=100,
+        sha256="a" * 64,
+        is_current=True,
+        validated_at=timezone.now(),
     )
     from apps.discovery.models import CVDownload
+
     CVDownload.objects.create(
-        employer=employer, employee=profile, cv=cv, entitlement=ent,
+        employer=employer,
+        employee=profile,
+        cv=cv,
+        entitlement=ent,
         cv_version=1,
     )
 

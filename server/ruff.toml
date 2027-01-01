@@ -1,7 +1,7 @@
-line-length = 100
+line-length = 130
 target-version = "py312"
 
 [lint]
 select = ["E", "F", "I", "W"]
 
-exclude = ["**/migrations/*", ".venv"]
+exclude = ["**/migrations/*", ".venv", "tmp"]

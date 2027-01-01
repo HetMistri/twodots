@@ -583,9 +583,10 @@ def test_failed_otp_is_audited_without_raw_otp(api):
     )
     assert resp.status_code == 400
     audit = AuditLog.objects.filter(action_code="email_otp.failed").latest("created_at")
-    assert audit.metadata["email_hash"] == hashlib.sha256(
-        b"audit-otp@test.com"
-    ).hexdigest()
+    assert (
+        audit.metadata["email_hash"]
+        == hashlib.sha256(b"audit-otp@test.com").hexdigest()
+    )
     assert audit.metadata.get("purpose") == "registration"
     # The raw email address and its plaintext "email" key must not be stored.
     assert "email" not in audit.metadata
@@ -1691,7 +1692,9 @@ def _group_manager_client(subadmin_factory, email="group-mgr@test.com"):
 
 
 @pytest.mark.django_db
-def test_subadmin_management_is_superadmin_only_even_with_legacy_grant(subadmin_factory):
+def test_subadmin_management_is_superadmin_only_even_with_legacy_grant(
+    subadmin_factory,
+):
     user = subadmin_factory(
         "subadmin-manager@test.com", [("accounts", "manage_subadmins")]
     )

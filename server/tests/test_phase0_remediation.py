@@ -169,7 +169,9 @@ def test_profile_price_scope_requires_matching_references():
             )
     # scope_type=category but a subcategory is also set.
     cat = Category.objects.create(name="Engineering", slug="eng-mismatch")
-    sub = Subcategory.objects.create(name="Backend", slug="backend-mismatch", category=cat)
+    sub = Subcategory.objects.create(
+        name="Backend", slug="backend-mismatch", category=cat
+    )
     with pytest.raises(IntegrityError):
         with transaction.atomic():
             ProfilePrice.objects.create(

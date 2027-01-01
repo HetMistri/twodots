@@ -53,10 +53,12 @@ def create_email_otp(*, email: str, purpose: str, user=None) -> str:
         # Serialize creation per email+purpose: lock all rows for the email+purpose
         # (including used ones) so concurrent creators wait on the same lock and
         # only one active (unused) OTP can exist at a time.
-        EmailOTP.objects.select_for_update().filter(email=email, purpose=purpose).exists()
-        EmailOTP.objects.filter(email=email, purpose=purpose, used_at__isnull=True).update(
-            used_at=timezone.now()
-        )
+        EmailOTP.objects.select_for_update().filter(
+            email=email, purpose=purpose
+        ).exists()
+        EmailOTP.objects.filter(
+            email=email, purpose=purpose, used_at__isnull=True
+        ).update(used_at=timezone.now())
         otp = generate_otp()
         otp_hash = _hash_otp(otp)
         expiry = timezone.now() + timedelta(minutes=10)
@@ -194,7 +196,9 @@ def register_employee(*, full_name, email, password, headline="", city="", phone
             phone=phone or "",
             is_active=False,
         )
-        EmployeeProfile.objects.create(user=user, headline=headline or "", city=city or "")
+        EmployeeProfile.objects.create(
+            user=user, headline=headline or "", city=city or ""
+        )
     from apps.core.audit import record_audit
 
     record_audit(
@@ -208,7 +212,15 @@ def register_employee(*, full_name, email, password, headline="", city="", phone
 
 
 def register_employer(
-    *, full_name, email, password, company_name, website="", address="", phone="", contact_email=""
+    *,
+    full_name,
+    email,
+    password,
+    company_name,
+    website="",
+    address="",
+    phone="",
+    contact_email="",
 ):
     email = email.lower().strip()
     if User.objects.filter(email=email).exists():
@@ -253,7 +265,9 @@ def login_user(request, user):
     login(request, user)
     from apps.core.audit import record_audit
 
-    record_audit(actor=user, action="account.login", target_type="user", target_id=user.id)
+    record_audit(
+        actor=user, action="account.login", target_type="user", target_id=user.id
+    )
 
 
 def logout_user(request):
@@ -261,7 +275,9 @@ def logout_user(request):
     if user and user.is_authenticated:
         from apps.core.audit import record_audit
 
-        record_audit(actor=user, action="account.logout", target_type="user", target_id=user.id)
+        record_audit(
+            actor=user, action="account.logout", target_type="user", target_id=user.id
+        )
     logout(request)
 
 
@@ -277,7 +293,9 @@ def create_password_reset_token(email):
     raw = secrets.token_urlsafe(32)
     token_hash = hashlib.sha256(raw.encode()).hexdigest()
     expiry = timezone.now() + timedelta(hours=2)
-    PasswordResetToken.objects.create(user=user, token_hash=token_hash, expires_at=expiry)
+    PasswordResetToken.objects.create(
+        user=user, token_hash=token_hash, expires_at=expiry
+    )
     return user, raw
 
 
@@ -315,6 +333,7 @@ def get_user_permissions(user):
 # Subadmin invitation services
 # ---------------------------------------------------------------------------
 
+
 def invite_subadmin(*, email: str, full_name: str, invited_by) -> str:
     """Create a subadmin invitation, send a 6-digit OTP by email, return raw OTP.
 
@@ -329,9 +348,9 @@ def invite_subadmin(*, email: str, full_name: str, invited_by) -> str:
     full_name = (full_name or "").strip()
 
     with transaction.atomic():
-        SubadminInvitation.objects.filter(
-            email=email, accepted_at__isnull=True
-        ).update(is_active=False)
+        SubadminInvitation.objects.filter(email=email, accepted_at__isnull=True).update(
+            is_active=False
+        )
         otp = generate_otp()
         invitation = SubadminInvitation.objects.create(
             email=email,
@@ -476,6 +495,7 @@ def verify_subadmin_invitation(
 # User export / deletion request services
 # ---------------------------------------------------------------------------
 
+
 def create_export_request(*, user, requested_by) -> UserExportRequest:
     """Create an audited user data export request (status=pending)."""
     export_request = UserExportRequest.objects.create(
@@ -493,7 +513,9 @@ def create_export_request(*, user, requested_by) -> UserExportRequest:
     return export_request
 
 
-def create_deletion_request(*, user, requested_by, reason: str = "") -> UserDeletionRequest:
+def create_deletion_request(
+    *, user, requested_by, reason: str = ""
+) -> UserDeletionRequest:
     """Create an audited user deletion request (status=pending).
 
     Does NOT delete the user; execution is a separate, future step.
@@ -522,7 +544,9 @@ def create_deletion_request(*, user, requested_by, reason: str = "") -> UserDele
 def _is_superadmin_actor(actor) -> bool:
     if actor is None:
         return False
-    return bool(getattr(actor, "is_superadmin", False) or getattr(actor, "is_superuser", False))
+    return bool(
+        getattr(actor, "is_superadmin", False) or getattr(actor, "is_superuser", False)
+    )
 
 
 def _effective_permission_codenames(user) -> set:
@@ -858,7 +882,10 @@ def execute_due_deletions(now=None) -> int:
                 user = User.objects.select_for_update().filter(id=user_id).first()
                 if user is None or user.deleted_at is not None:
                     continue
-                if user.deletion_scheduled_at is None or user.deletion_scheduled_at > now:
+                if (
+                    user.deletion_scheduled_at is None
+                    or user.deletion_scheduled_at > now
+                ):
                     continue
                 scheduled_at = user.deletion_scheduled_at
                 # Gather private object keys BEFORE rows cascade-delete so the
@@ -905,7 +932,9 @@ def execute_due_deletions(now=None) -> int:
                     user_id,
                 )
         except Exception:
-            logger.exception("Scheduled account deletion failed for user_id=%s", user_id)
+            logger.exception(
+                "Scheduled account deletion failed for user_id=%s", user_id
+            )
             continue
     return deleted_count
 

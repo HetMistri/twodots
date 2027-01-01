@@ -231,7 +231,9 @@ def test_prod_settings_require_cors_origins():
         }
     )
     assert proc.returncode != 0
-    assert "CORS_ALLOWED_ORIGINS or VERCEL_ORIGIN must be set in production" in proc.stderr
+    assert (
+        "CORS_ALLOWED_ORIGINS or VERCEL_ORIGIN must be set in production" in proc.stderr
+    )
 
 
 @pytest.mark.django_db

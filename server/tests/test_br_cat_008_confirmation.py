@@ -66,7 +66,9 @@ def test_price_mismatch_returns_409_with_token(monkeypatch):
 @pytest.mark.django_db
 def test_confirmation_requires_authentication():
     api = APIClient()
-    resp = api.post("/api/v1/employees/checkout/confirm/1", {"token": "x"}, format="json")
+    resp = api.post(
+        "/api/v1/employees/checkout/confirm/1", {"token": "x"}, format="json"
+    )
     assert resp.status_code == status.HTTP_401_UNAUTHORIZED
 
 
@@ -91,9 +93,7 @@ def test_confirmed_cart_proceeds_at_confirmed_price(monkeypatch):
     token = resp1.data["fields"]["confirmation_token"]
 
     # Confirm the revised price.
-    resp_confirm = client.post(
-        _confirm_url(cart), {"token": token}, format="json"
-    )
+    resp_confirm = client.post(_confirm_url(cart), {"token": token}, format="json")
     assert resp_confirm.status_code == status.HTTP_200_OK, resp_confirm.data
     assert resp_confirm.data["confirmed"] is True
     assert resp_confirm.data["confirmed_price_paise"] == 50000
@@ -136,7 +136,10 @@ def test_confirmation_single_use_invalidates_token(monkeypatch):
 
     # Reusing the old token now must fail.
     resp = client.post(_confirm_url(cart), {"token": token}, format="json")
-    assert resp.status_code in (status.HTTP_409_CONFLICT, status.HTTP_400_BAD_REQUEST), resp.data
+    assert resp.status_code in (
+        status.HTTP_409_CONFLICT,
+        status.HTTP_400_BAD_REQUEST,
+    ), resp.data
     assert resp.data["code"] in ("confirmation_token_invalid", "confirmation_not_found")
 
 

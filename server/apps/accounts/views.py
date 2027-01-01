@@ -872,9 +872,7 @@ class HasUserListPermission(BasePermission):
         allowed_codenames = {"view_users"}
         if requested_role in role_permissions:
             allowed_codenames.add(role_permissions[requested_role])
-        return bool(
-            services._effective_permission_codenames(user) & allowed_codenames
-        )
+        return bool(services._effective_permission_codenames(user) & allowed_codenames)
 
 
 class UserListView(TwodotsAPIView):

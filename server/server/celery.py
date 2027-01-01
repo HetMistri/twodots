@@ -37,11 +37,15 @@ def task_prerun_handler(sender=None, task_id=None, task=None, **kwargs):
 
 @task_postrun.connect
 def task_postrun_handler(sender=None, task_id=None, task=None, state=None, **kwargs):
-    logger.info("Task finished: %s[%s] state=%s", getattr(task, "name", sender), task_id, state)
+    logger.info(
+        "Task finished: %s[%s] state=%s", getattr(task, "name", sender), task_id, state
+    )
 
 
 @task_failure.connect
-def task_failure_handler(sender=None, task_id=None, exception=None, einfo=None, **kwargs):
+def task_failure_handler(
+    sender=None, task_id=None, exception=None, einfo=None, **kwargs
+):
     logger.error(
         "Task failed: %s[%s] - %s",
         getattr(sender, "name", "unknown"),

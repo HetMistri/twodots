@@ -15,7 +15,10 @@ class Migration(migrations.Migration):
             name="user",
             options={
                 "permissions": [
-                    ("manage_subadmins", "Can create/edit Subadmin accounts and assignments"),
+                    (
+                        "manage_subadmins",
+                        "Can create/edit Subadmin accounts and assignments",
+                    ),
                     ("manage_permission_groups", "Can create/edit permission groups"),
                 ]
             },
@@ -26,7 +29,10 @@ class Migration(migrations.Migration):
                 (
                     "id",
                     models.BigAutoField(
-                        auto_created=True, primary_key=True, serialize=False, verbose_name="ID"
+                        auto_created=True,
+                        primary_key=True,
+                        serialize=False,
+                        verbose_name="ID",
                     ),
                 ),
                 ("token_hash", models.CharField(max_length=128, unique=True)),
@@ -45,7 +51,9 @@ class Migration(migrations.Migration):
             options={
                 "db_table": "accounts_password_reset_token",
                 "indexes": [
-                    models.Index(fields=["user", "expires_at"], name="reset_token_user_exp_idx")
+                    models.Index(
+                        fields=["user", "expires_at"], name="reset_token_user_exp_idx"
+                    )
                 ],
             },
         ),

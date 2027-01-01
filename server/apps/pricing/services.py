@@ -154,22 +154,17 @@ def resolve_price_for_employee(*, employee_id, at=None):
     resolvable price exists.
     """
     try:
-        profile = (
-            EmployeeProfile.objects.select_related("category", "subcategory")
-            .get(pk=employee_id)
+        profile = EmployeeProfile.objects.select_related("category", "subcategory").get(
+            pk=employee_id
         )
     except EmployeeProfile.DoesNotExist:
         raise NotFoundError("Employee profile not found")
 
     # Employee-confirmed category only is authoritative (BR-CAT-003/006).
     # ML suggestions and unclassified profiles are never priced.
-    if (
-        profile.category_id is None
-        or profile.category_source
-        not in (
-            EmployeeProfile.CategorySource.EMPLOYEE_OVERRIDE,
-            EmployeeProfile.CategorySource.ADMIN_OVERRIDE,
-        )
+    if profile.category_id is None or profile.category_source not in (
+        EmployeeProfile.CategorySource.EMPLOYEE_OVERRIDE,
+        EmployeeProfile.CategorySource.ADMIN_OVERRIDE,
     ):
         raise PriceUnavailable(
             "No confirmed category is set for this employee; price cannot be resolved."

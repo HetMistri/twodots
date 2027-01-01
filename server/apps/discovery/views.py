@@ -37,6 +37,7 @@ from apps.pricing.services import PriceUnavailable, resolve_price
 
 logger = logging.getLogger("twodots.discovery.views")
 
+
 # Visibility / eligibility semantics for employer discovery.
 #
 # OQ-003 is now resolved: visibility decides discoverability, and contact/CV
@@ -58,14 +59,18 @@ def _discoverable_queryset():
     profiles (no confirmed category/subcategory) are excluded because they
     cannot be presented or priced.
     """
-    return EmployeeProfile.objects.filter(
-        user__is_active=True,
-        visibility=EmployeeProfile.Visibility.PUBLIC,
-    ).exclude(
-        job_status=EmployeeProfile.JobStatus.NOT_LOOKING,
-    ).filter(
-        category__isnull=False,
-        subcategory__isnull=False,
+    return (
+        EmployeeProfile.objects.filter(
+            user__is_active=True,
+            visibility=EmployeeProfile.Visibility.PUBLIC,
+        )
+        .exclude(
+            job_status=EmployeeProfile.JobStatus.NOT_LOOKING,
+        )
+        .filter(
+            category__isnull=False,
+            subcategory__isnull=False,
+        )
     )
 
 

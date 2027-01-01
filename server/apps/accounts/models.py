@@ -122,7 +122,9 @@ class User(AbstractBaseUser, PermissionsMixin):
 
 
 class SubadminProfile(models.Model):
-    user = models.OneToOneField(User, on_delete=models.PROTECT, related_name="subadmin_profile")
+    user = models.OneToOneField(
+        User, on_delete=models.PROTECT, related_name="subadmin_profile"
+    )
     created_by = models.ForeignKey(
         User,
         on_delete=models.PROTECT,
@@ -141,7 +143,9 @@ class SubadminProfile(models.Model):
         from django.core.exceptions import ValidationError
 
         if self.user_id and self.user.role != User.Role.SUBADMIN:
-            raise ValidationError("SubadminProfile can only be attached to a subadmin user.")
+            raise ValidationError(
+                "SubadminProfile can only be attached to a subadmin user."
+            )
 
     def __str__(self):
         return f"SubadminProfile({self.user_id})"
@@ -163,7 +167,9 @@ class PasswordResetToken(models.Model):
     class Meta:
         db_table = "accounts_password_reset_token"
         indexes = [
-            models.Index(fields=["user", "expires_at"], name="reset_token_user_exp_idx"),
+            models.Index(
+                fields=["user", "expires_at"], name="reset_token_user_exp_idx"
+            ),
         ]
 
     def is_valid(self):
@@ -205,7 +211,9 @@ class EmailOTP(models.Model):
     class Meta:
         db_table = "accounts_email_otp"
         indexes = [
-            models.Index(fields=["email", "purpose"], name="email_otp_email_purpose_idx"),
+            models.Index(
+                fields=["email", "purpose"], name="email_otp_email_purpose_idx"
+            ),
         ]
 
     def is_valid(self):
@@ -241,7 +249,9 @@ class SubadminInvitation(models.Model):
         blank=True,
     )
     is_active = models.BooleanField(default=True)
-    purpose = models.CharField(max_length=20, choices=Purpose.choices, default=Purpose.SUBADMIN)
+    purpose = models.CharField(
+        max_length=20, choices=Purpose.choices, default=Purpose.SUBADMIN
+    )
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -278,14 +288,18 @@ class UserExportRequest(models.Model):
         on_delete=models.CASCADE,
         related_name="export_requests_made",
     )
-    status = models.CharField(max_length=20, choices=Status.choices, default=Status.PENDING)
+    status = models.CharField(
+        max_length=20, choices=Status.choices, default=Status.PENDING
+    )
     created_at = models.DateTimeField(auto_now_add=True)
     completed_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         db_table = "accounts_user_export_request"
         indexes = [
-            models.Index(fields=["user", "created_at"], name="user_export_user_time_idx"),
+            models.Index(
+                fields=["user", "created_at"], name="user_export_user_time_idx"
+            ),
         ]
 
 
@@ -319,7 +333,9 @@ class UserDeletionRequest(models.Model):
         on_delete=models.CASCADE,
         related_name="deletion_requests_made",
     )
-    status = models.CharField(max_length=20, choices=Status.choices, default=Status.PENDING)
+    status = models.CharField(
+        max_length=20, choices=Status.choices, default=Status.PENDING
+    )
     reason = models.TextField(blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     processed_at = models.DateTimeField(null=True, blank=True)

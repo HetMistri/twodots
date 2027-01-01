@@ -21,8 +21,8 @@ from rest_framework.test import APIClient
 
 from apps.catalog.models import Category, Skill, Subcategory
 from apps.core.models import PlatformSetting
-from apps.employees.models import EmployeeCV, EmployeeProfile
 from apps.employees.ml.matcher import load_model as load_ml_model
+from apps.employees.models import EmployeeCV, EmployeeProfile
 
 User = get_user_model()
 
@@ -44,7 +44,9 @@ class _FakeS3Client:
     def __init__(self):
         self._objects = {}
 
-    def generate_presigned_post(self, Bucket, Key, Fields=None, Conditions=None, ExpiresIn=3600):
+    def generate_presigned_post(
+        self, Bucket, Key, Fields=None, Conditions=None, ExpiresIn=3600
+    ):
         return {"url": f"http://fake-s3/{Bucket}/{Key}", "fields": Fields or {}}
 
     def head_object(self, Bucket, Key):
@@ -99,7 +101,9 @@ def test_e2e_employee_registration_full_flow(fake_s3, monkeypatch):
         load_ml_model()
         warmup = time.perf_counter() - t0
         timings["model_warmup"] = warmup
-        record("Model warmup", True, f"{warmup:.2f}s (sentence-transformers load/download)")
+        record(
+            "Model warmup", True, f"{warmup:.2f}s (sentence-transformers load/download)"
+        )
     except Exception as exc:
         warmup = time.perf_counter() - t0
         timings["model_warmup"] = warmup
@@ -115,7 +119,11 @@ def test_e2e_employee_registration_full_flow(fake_s3, monkeypatch):
         )
         profile = EmployeeProfile.objects.create(user=user)
         timings["registration"] = time.perf_counter() - t0
-        record("User registration", True, f"email={email}, user_id={user.id}, role={user.role}, profile_id={profile.id}")
+        record(
+            "User registration",
+            True,
+            f"email={email}, user_id={user.id}, role={user.role}, profile_id={profile.id}",
+        )
     except Exception as exc:
         timings["registration"] = time.perf_counter() - t0
         record("User registration", False, f"{type(exc).__name__}: {exc}")
@@ -138,7 +146,8 @@ def test_e2e_employee_registration_full_flow(fake_s3, monkeypatch):
             resume_bytes = fh.read()
         timings["cv_selection"] = time.perf_counter() - t0
         record(
-            "Random CV selection", True,
+            "Random CV selection",
+            True,
             f"path={chosen}, category={source_category}, size={size_bytes} bytes",
         )
     except Exception as exc:
@@ -148,8 +157,12 @@ def test_e2e_employee_registration_full_flow(fake_s3, monkeypatch):
 
     # ---- Setup: catalog data + platform setting ----
     cat = Category.objects.create(name="Engineering", slug="engineering")
-    sub1 = Subcategory.objects.create(name="Software Developer", slug="software-developer", category=cat)
-    Subcategory.objects.create(name="Data Scientist", slug="data-scientist", category=cat)
+    Subcategory.objects.create(
+        name="Software Developer", slug="software-developer", category=cat
+    )
+    Subcategory.objects.create(
+        name="Data Scientist", slug="data-scientist", category=cat
+    )
     Subcategory.objects.create(name="IT Support", slug="it-support", category=cat)
     Skill.objects.create(name="Python", slug="python")
     setting, _ = PlatformSetting.objects.get_or_create(
@@ -176,10 +189,16 @@ def test_e2e_employee_registration_full_flow(fake_s3, monkeypatch):
         # upload intent
         resp = api.post(
             UPLOAD_INTENT,
-            {"filename": filename, "content_type": content_type, "size_bytes": size_bytes},
+            {
+                "filename": filename,
+                "content_type": content_type,
+                "size_bytes": size_bytes,
+            },
             format="json",
         )
-        assert resp.status_code == 201, f"upload-intent failed: {resp.status_code} {resp.data}"
+        assert (
+            resp.status_code == 201
+        ), f"upload-intent failed: {resp.status_code} {resp.data}"
         intent_id = resp.data["intent_id"]
         cached = cache.get(f"cv_intent:{intent_id}")
         assert cached is not None, "intent not cached"
@@ -189,14 +208,19 @@ def test_e2e_employee_registration_full_flow(fake_s3, monkeypatch):
 
         # confirm upload
         resp2 = api.post(CONFIRM_UPLOAD, {"intent_id": intent_id}, format="json")
-        assert resp2.status_code == 201, f"confirm-upload failed: {resp2.status_code} {resp2.data}"
+        assert (
+            resp2.status_code == 201
+        ), f"confirm-upload failed: {resp2.status_code} {resp2.data}"
         cv_id = resp2.data["id"]
-        assert resp2.data["kind"] == "uploaded", f"kind != uploaded: {resp2.data.get('kind')}"
+        assert (
+            resp2.data["kind"] == "uploaded"
+        ), f"kind != uploaded: {resp2.data.get('kind')}"
         uploaded_cv = EmployeeCV.objects.get(pk=cv_id)
         assert uploaded_cv.kind == EmployeeCV.Kind.UPLOADED
         timings["cv_upload"] = time.perf_counter() - t0
         record(
-            "CV upload", True,
+            "CV upload",
+            True,
             f"intent_id={intent_id}, cv_id={cv_id}, kind=uploaded, version={uploaded_cv.version}",
         )
     except Exception as exc:
@@ -208,9 +232,9 @@ def test_e2e_employee_registration_full_flow(fake_s3, monkeypatch):
     t0 = time.perf_counter()
     try:
         uploaded_cv.refresh_from_db()
-        assert uploaded_cv.extraction_status == EmployeeCV.ExtractionStatus.EXTRACTED, (
-            f"extraction_status={uploaded_cv.extraction_status}"
-        )
+        assert (
+            uploaded_cv.extraction_status == EmployeeCV.ExtractionStatus.EXTRACTED
+        ), f"extraction_status={uploaded_cv.extraction_status}"
         assert uploaded_cv.suggested_category is not None, "suggested_category is None"
         assert uploaded_cv.confidence is not None, "confidence is None"
         fields = uploaded_cv.extracted_fields or {}
@@ -219,7 +243,8 @@ def test_e2e_employee_registration_full_flow(fake_s3, monkeypatch):
         education = fields.get("education") or []
         timings["extraction"] = time.perf_counter() - t0
         record(
-            "Extraction", True,
+            "Extraction",
+            True,
             f"suggested_category={uploaded_cv.suggested_category_id} ({uploaded_cv.suggested_category.name}), "
             f"confidence={uploaded_cv.confidence:.4f}, skills={len(skills)}, "
             f"experience={len(experience)}, education={len(education)}",
@@ -234,16 +259,17 @@ def test_e2e_employee_registration_full_flow(fake_s3, monkeypatch):
     try:
         # confirm using the working suggestion (no category_id supplied)
         resp = api.post(PROFILE_CONFIRM, {}, format="json")
-        assert resp.status_code == 201 or resp.status_code == 200, (
-            f"profile-confirm failed: {resp.status_code} {resp.data}"
-        )
+        assert (
+            resp.status_code == 201 or resp.status_code == 200
+        ), f"profile-confirm failed: {resp.status_code} {resp.data}"
         profile.refresh_from_db()
         uploaded_cv.refresh_from_db()
         assert profile.confirmed_at is not None, "confirmed_at not set"
         assert uploaded_cv.extraction_status == EmployeeCV.ExtractionStatus.CONFIRMED
         timings["profile_confirm"] = time.perf_counter() - t0
         record(
-            "Profile confirmation", True,
+            "Profile confirmation",
+            True,
             f"confirmed_at={profile.confirmed_at}, category={profile.category_id}, "
             f"subcategory={profile.subcategory_id}, source={profile.category_source}, "
             f"cv_status={uploaded_cv.extraction_status}",
@@ -256,17 +282,20 @@ def test_e2e_employee_registration_full_flow(fake_s3, monkeypatch):
     # ---- Step 6: CV generation (triggered by confirm post-commit) ----
     t0 = time.perf_counter()
     try:
-        generated = EmployeeCV.objects.filter(
-            employee=profile, kind=EmployeeCV.Kind.GENERATED
-        ).order_by("-version").first()
-        assert generated is not None, "No generated CV row created"
-        assert generated.generation_status == EmployeeCV.GenerationStatus.READY, (
-            f"generation_status={generated.generation_status}"
+        generated = (
+            EmployeeCV.objects.filter(employee=profile, kind=EmployeeCV.Kind.GENERATED)
+            .order_by("-version")
+            .first()
         )
+        assert generated is not None, "No generated CV row created"
+        assert (
+            generated.generation_status == EmployeeCV.GenerationStatus.READY
+        ), f"generation_status={generated.generation_status}"
         assert generated.is_current is True, "generated CV not is_current"
         timings["cv_generation"] = time.perf_counter() - t0
         record(
-            "CV generation", True,
+            "CV generation",
+            True,
             f"generated_cv_id={generated.id}, version={generated.version}, "
             f"generation_status={generated.generation_status}, profile_version={generated.profile_version}",
         )
@@ -279,16 +308,21 @@ def test_e2e_employee_registration_full_flow(fake_s3, monkeypatch):
     t0 = time.perf_counter()
     try:
         resp = api.get(DASHBOARD)
-        assert resp.status_code == 200, f"dashboard failed: {resp.status_code} {resp.data}"
-        assert resp.data["next_step"] == "complete", f"next_step={resp.data['next_step']}"
-        assert resp.data["generated_cv_status"] == "ready", (
-            f"generated_cv_status={resp.data['generated_cv_status']}"
-        )
+        assert (
+            resp.status_code == 200
+        ), f"dashboard failed: {resp.status_code} {resp.data}"
+        assert (
+            resp.data["next_step"] == "complete"
+        ), f"next_step={resp.data['next_step']}"
+        assert (
+            resp.data["generated_cv_status"] == "ready"
+        ), f"generated_cv_status={resp.data['generated_cv_status']}"
         profile.refresh_from_db()
         assert resp.data["profile_version"] == profile.profile_version
         timings["dashboard"] = time.perf_counter() - t0
         record(
-            "Dashboard", True,
+            "Dashboard",
+            True,
             f"next_step={resp.data['next_step']}, generated_cv_status={resp.data['generated_cv_status']}, "
             f"profile_version={resp.data['profile_version']}",
         )
@@ -302,13 +336,16 @@ def test_e2e_employee_registration_full_flow(fake_s3, monkeypatch):
     try:
         generated.refresh_from_db()
         resp = api.post(CV_DOWNLOAD.format(cv_id=generated.id))
-        assert resp.status_code == 200, f"download failed: {resp.status_code} {resp.data}"
-        assert "download_url" in resp.data and resp.data["download_url"], (
-            f"no download_url: {resp.data}"
-        )
+        assert (
+            resp.status_code == 200
+        ), f"download failed: {resp.status_code} {resp.data}"
+        assert (
+            "download_url" in resp.data and resp.data["download_url"]
+        ), f"no download_url: {resp.data}"
         timings["download"] = time.perf_counter() - t0
         record(
-            "Download", True,
+            "Download",
+            True,
             f"cv_id={generated.id}, download_url={resp.data['download_url']}",
         )
     except Exception as exc:

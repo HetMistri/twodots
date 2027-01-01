@@ -19,7 +19,10 @@ PERMISSION_CATALOGUE = {
     "view_payments": ("payments", "View payment/webhook records"),
     "view_purchases": ("discovery", "View purchase entitlements"),
     "manage_refunds": ("payments", "Record approved refund corrections"),
-    "manage_platform_settings": ("core", "File limits, support email, general settings"),
+    "manage_platform_settings": (
+        "core",
+        "File limits, support email, general settings",
+    ),
     "view_downloads": ("discovery", "View download history"),
     "manage_permission_groups": ("accounts", "Create/edit permission groups"),
     "manage_subadmins": ("accounts", "Create/edit Subadmin accounts and assignments"),
@@ -110,9 +113,8 @@ class HasNamedPermission(BasePermission):
         if not codename:
             return False
         bare_codename = codename.rsplit(".", 1)[-1]
-        if (
-            bare_codename in SUPERADMIN_ONLY_CODENAMES
-            and not getattr(user, "is_superadmin", False)
+        if bare_codename in SUPERADMIN_ONLY_CODENAMES and not getattr(
+            user, "is_superadmin", False
         ):
             return False
         # Accept either 'app.codename' or plain codename.

@@ -6,7 +6,6 @@ Covers:
   3. notes in Razorpay order payload.
 """
 
-
 import pytest
 from rest_framework import status
 from rest_framework.test import APIClient
@@ -33,6 +32,7 @@ User = None  # placeholder, not directly used
 # Helper: create an authenticated employer client (reuse from test helpers)
 # ---------------------------------------------------------------------------
 
+
 def _employer_client(employer_user):
     client = APIClient()
     client.force_authenticate(user=employer_user)
@@ -50,10 +50,14 @@ def test_payment_authorized_webhook_creates_order_and_entitlement():
     employer = _make_employer()
     employee = _discoverable_employee(price_paise=50000)
     profile = employee.employee_profile
-    order = _make_order(employer, total_paise=50000, razorpay_order_id="order_auth_test")
+    order = _make_order(
+        employer, total_paise=50000, razorpay_order_id="order_auth_test"
+    )
     _add_order_item(order, profile, unit_price_paise=50000)
 
-    _, body, sig = _webhook_body_signature("payment.authorized", "order_auth_test", "pay_auth_test")
+    _, body, sig = _webhook_body_signature(
+        "payment.authorized", "order_auth_test", "pay_auth_test"
+    )
 
     resp = _post_webhook(APIClient(), body, sig)
     assert resp.status_code == status.HTTP_200_OK, resp.data
@@ -64,7 +68,9 @@ def test_payment_authorized_webhook_creates_order_and_entitlement():
     payment = Payment.objects.get(order=order)
     assert payment.razorpay_payment_id == "pay_auth_test"
     assert PurchaseEntitlement.objects.filter(
-        employer=employer, employee=profile, status="active",
+        employer=employer,
+        employee=profile,
+        status="active",
     ).exists()
 
 
@@ -75,7 +81,9 @@ def test_payment_authorized_then_captured_idempotent():
     employer = _make_employer()
     employee = _discoverable_employee(price_paise=50000)
     profile = employee.employee_profile
-    order = _make_order(employer, total_paise=50000, razorpay_order_id="order_auth_captured")
+    order = _make_order(
+        employer, total_paise=50000, razorpay_order_id="order_auth_captured"
+    )
     _add_order_item(order, profile, unit_price_paise=50000)
 
     # First: authorized
@@ -95,9 +103,14 @@ def test_payment_authorized_then_captured_idempotent():
     order.refresh_from_db()
     assert order.status == "paid"
     assert Payment.objects.filter(order=order).count() == 1
-    assert PurchaseEntitlement.objects.filter(
-        employer=employer, employee=profile, status="active",
-    ).count() == 1
+    assert (
+        PurchaseEntitlement.objects.filter(
+            employer=employer,
+            employee=profile,
+            status="active",
+        ).count()
+        == 1
+    )
 
 
 @pytest.mark.django_db
@@ -106,7 +119,9 @@ def test_payment_authorized_then_failed_late_no_regression():
     employer = _make_employer()
     employee = _discoverable_employee(price_paise=50000)
     profile = employee.employee_profile
-    order = _make_order(employer, total_paise=50000, razorpay_order_id="order_auth_failed")
+    order = _make_order(
+        employer, total_paise=50000, razorpay_order_id="order_auth_failed"
+    )
     _add_order_item(order, profile, unit_price_paise=50000)
 
     # First: authorized
@@ -190,7 +205,9 @@ def test_checkout_idempotency_key_41_chars_view_level_rejected(monkeypatch):
             return value.strip()
 
     # Patch the name as resolved inside the views module.
-    monkeypatch.setattr("apps.employees.views.OrderCheckoutSerializer", LenientSerializer)
+    monkeypatch.setattr(
+        "apps.employees.views.OrderCheckoutSerializer", LenientSerializer
+    )
 
     employer = _make_employer()
     client = _employer_client(employer)
@@ -238,8 +255,8 @@ def test_razorpay_order_payload_includes_notes_and_receipt(monkeypatch):
 
     assert payload["amount"] == 50000, f"Expected 50000, got {payload['amount']}"
     assert payload["currency"] == "INR", f"Expected INR, got {payload['currency']}"
-    assert payload["receipt"] == "key-notes", (
-        f"Expected receipt key-notes, got {payload['receipt']}"
-    )
+    assert (
+        payload["receipt"] == "key-notes"
+    ), f"Expected receipt key-notes, got {payload['receipt']}"
     assert payload["notes"]["idempotency_key"] == "key-notes"
     assert payload["notes"]["source"] == "twodots_checkout"

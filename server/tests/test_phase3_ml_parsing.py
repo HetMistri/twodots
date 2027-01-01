@@ -74,7 +74,9 @@ def _write_pdf(path, text):
     for line in lines:
         escaped = line.replace("\\", "\\\\").replace("(", "\\(").replace(")", "\\)")
         operators.append(f"({escaped}) Tj T*")
-    stream = ("BT /F1 11 Tf 72 760 Td 14 TL\n" + "\n".join(operators) + "\nET").encode("latin-1")
+    stream = ("BT /F1 11 Tf 72 760 Td 14 TL\n" + "\n".join(operators) + "\nET").encode(
+        "latin-1"
+    )
     objects = [
         b"<< /Type /Catalog /Pages 2 0 R >>",
         b"<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
@@ -121,7 +123,9 @@ def _is_date_only(value):
     remainder = re.sub(
         rf"{_MONTH_NAMES}\s+\d{{1,2}},?\s+\d{{4}}", " ", remainder, flags=re.IGNORECASE
     )
-    remainder = re.sub(rf"{_MONTH_NAMES}\s+\d{{4}}", " ", remainder, flags=re.IGNORECASE)
+    remainder = re.sub(
+        rf"{_MONTH_NAMES}\s+\d{{4}}", " ", remainder, flags=re.IGNORECASE
+    )
     remainder = re.sub(r"\d{4}", " ", remainder)
     remainder = re.sub(r"[\s\-–—/,]+", " ", remainder)
     return not remainder
@@ -572,7 +576,9 @@ def test_split_chunks_respects_max_words_and_overlap(matcher_module):
 
 
 def test_split_chunks_deterministic(matcher_module):
-    text = "\n\n".join(" ".join(f"p{index}w{word}" for word in range(30)) for index in range(8))
+    text = "\n\n".join(
+        " ".join(f"p{index}w{word}" for word in range(30)) for index in range(8)
+    )
     first = matcher_module._split_chunks(text, max_words=60, overlap_words=10)
     second = matcher_module._split_chunks(text, max_words=60, overlap_words=10)
     assert first == second
@@ -670,7 +676,9 @@ def test_match_categories_long_text_single_batched_encode_and_manual_average(
     chunk_matrix = chunk_matrix / np.linalg.norm(chunk_matrix, axis=1, keepdims=True)
     pooled = chunk_matrix.max(axis=0, keepdims=True)
     category_matrix = np.asarray([[1.0, 0.0, 0.0], [0.0, 1.0, 0.0]], dtype="float32")
-    category_matrix = category_matrix / np.linalg.norm(category_matrix, axis=1, keepdims=True)
+    category_matrix = category_matrix / np.linalg.norm(
+        category_matrix, axis=1, keepdims=True
+    )
     sims = pooled @ category_matrix.T
     sims = sims - np.max(sims)
     probs = np.exp(sims) / np.sum(np.exp(sims), axis=1, keepdims=True)

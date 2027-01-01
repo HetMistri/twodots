@@ -34,7 +34,9 @@ class Ticket(TimeStampedModel):
         help_text="User who opened the ticket.",
     )
     subject = models.CharField(max_length=200)
-    description = models.TextField(help_text="Initial ticket description / first message.")
+    description = models.TextField(
+        help_text="Initial ticket description / first message."
+    )
     category = models.CharField(max_length=50, blank=True, default="")
     status = models.CharField(
         max_length=20, choices=Status.choices, default=Status.OPEN
@@ -63,7 +65,9 @@ class Ticket(TimeStampedModel):
         ]
         indexes = [
             models.Index(fields=["user", "-created_at"], name="ticket_user_time_idx"),
-            models.Index(fields=["status", "-created_at"], name="ticket_status_time_idx"),
+            models.Index(
+                fields=["status", "-created_at"], name="ticket_status_time_idx"
+            ),
             models.Index(
                 fields=["assigned_to", "-created_at"], name="ticket_assignee_time_idx"
             ),
@@ -127,7 +131,9 @@ class TicketAttachment(TimeStampedModel):
         help_text="Message the attachment belongs to, if any.",
     )
     file_name = models.CharField(max_length=255, help_text="Original file name.")
-    file_key = models.CharField(max_length=500, help_text="Object key in private storage.")
+    file_key = models.CharField(
+        max_length=500, help_text="Object key in private storage."
+    )
     file_size = models.PositiveBigIntegerField(help_text="File size in bytes.")
     content_type = models.CharField(max_length=150, blank=True, default="")
     uploaded_by = models.ForeignKey(
@@ -162,9 +168,7 @@ class TicketEvent(TimeStampedModel):
         CLOSED = "closed", "Closed"
         REOPENED = "reopened", "Reopened"
 
-    ticket = models.ForeignKey(
-        Ticket, on_delete=models.CASCADE, related_name="events"
-    )
+    ticket = models.ForeignKey(Ticket, on_delete=models.CASCADE, related_name="events")
     actor = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.SET_NULL,

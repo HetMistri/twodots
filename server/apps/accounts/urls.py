@@ -39,8 +39,16 @@ router.register(r"admin/subadmins", SubadminViewSet, basename="subadmins")
 
 urlpatterns = [
     path("auth/csrf/", CsrfTokenView.as_view(), name="csrf-token"),
-    path("auth/register/employee", RegisterEmployeeView.as_view(), name="register-employee"),
-    path("auth/register/employer", RegisterEmployerView.as_view(), name="register-employer"),
+    path(
+        "auth/register/employee",
+        RegisterEmployeeView.as_view(),
+        name="register-employee",
+    ),
+    path(
+        "auth/register/employer",
+        RegisterEmployerView.as_view(),
+        name="register-employer",
+    ),
     path("auth/login", LoginView.as_view(), name="login"),
     path("auth/otp/verify", EmailOTPVerifyView.as_view(), name="otp-verify"),
     path(

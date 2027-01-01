@@ -3,7 +3,11 @@ import logging
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db import IntegrityError
 from rest_framework import status
-from rest_framework.exceptions import AuthenticationFailed, NotAuthenticated, PermissionDenied
+from rest_framework.exceptions import (
+    AuthenticationFailed,
+    NotAuthenticated,
+    PermissionDenied,
+)
 from rest_framework.response import Response
 from rest_framework.views import exception_handler
 
@@ -11,7 +15,9 @@ logger = logging.getLogger("twodots.exceptions")
 
 
 class TwodotsError(Exception):
-    def __init__(self, message, code=None, status_code=status.HTTP_400_BAD_REQUEST, fields=None):
+    def __init__(
+        self, message, code=None, status_code=status.HTTP_400_BAD_REQUEST, fields=None
+    ):
         self.message = message
         self.code = code or "error"
         self.status_code = status_code
@@ -21,7 +27,9 @@ class TwodotsError(Exception):
 
 class ValidationError(TwodotsError):
     def __init__(self, message, fields=None, code="validation_error"):
-        super().__init__(message, code=code, status_code=status.HTTP_400_BAD_REQUEST, fields=fields)
+        super().__init__(
+            message, code=code, status_code=status.HTTP_400_BAD_REQUEST, fields=fields
+        )
 
 
 class NotFoundError(TwodotsError):
@@ -41,7 +49,9 @@ class ConflictError(TwodotsError):
 
 class PaymentError(TwodotsError):
     def __init__(self, message="Payment failed", code="payment_error"):
-        super().__init__(message, code=code, status_code=status.HTTP_402_PAYMENT_REQUIRED)
+        super().__init__(
+            message, code=code, status_code=status.HTTP_402_PAYMENT_REQUIRED
+        )
 
 
 def _detail_message(detail):

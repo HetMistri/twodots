@@ -687,7 +687,9 @@ def create_refund(
                 raise ValidationError(
                     "Refund amount exceeds the remaining refundable amount.",
                     code="refund_exceeds_remaining",
-                    fields={"amount_paise": [f"Maximum remaining is {remaining} paise."]},
+                    fields={
+                        "amount_paise": [f"Maximum remaining is {remaining} paise."]
+                    },
                 )
 
             refund = RefundRecord.objects.create(

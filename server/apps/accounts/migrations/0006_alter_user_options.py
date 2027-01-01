@@ -6,12 +6,24 @@ from django.db import migrations
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('accounts', '0005_subadmininvitation_userdeletionrequest_and_more'),
+        ("accounts", "0005_subadmininvitation_userdeletionrequest_and_more"),
     ]
 
     operations = [
         migrations.AlterModelOptions(
-            name='user',
-            options={'permissions': [('manage_subadmins', 'Can create/edit Subadmin accounts and assignments'), ('manage_permission_groups', 'Can create/edit permission groups'), ('manage_users', 'Ban/reactivate/delete user accounts'), ('view_users', 'View user records and profiles'), ('export_user_data', 'Export user profile data as CSV'), ('request_user_deletion', 'Request user account deletion')]},
+            name="user",
+            options={
+                "permissions": [
+                    (
+                        "manage_subadmins",
+                        "Can create/edit Subadmin accounts and assignments",
+                    ),
+                    ("manage_permission_groups", "Can create/edit permission groups"),
+                    ("manage_users", "Ban/reactivate/delete user accounts"),
+                    ("view_users", "View user records and profiles"),
+                    ("export_user_data", "Export user profile data as CSV"),
+                    ("request_user_deletion", "Request user account deletion"),
+                ]
+            },
         ),
     ]

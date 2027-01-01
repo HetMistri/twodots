@@ -32,7 +32,9 @@ class AuditLog(models.Model):
         ]
         ordering = ["-created_at"]
         indexes = [
-            models.Index(fields=["action_code", "-created_at"], name="audit_action_time_idx"),
+            models.Index(
+                fields=["action_code", "-created_at"], name="audit_action_time_idx"
+            ),
             models.Index(fields=["target_type", "target_id"], name="audit_target_idx"),
             models.Index(fields=["actor", "-created_at"], name="audit_actor_time_idx"),
         ]

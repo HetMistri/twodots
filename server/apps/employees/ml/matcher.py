@@ -64,7 +64,9 @@ def _split_chunks(text, max_words=_CHUNK_MAX_WORDS, overlap_words=_CHUNK_OVERLAP
             continue
         sentences = [part.strip() for part in _SENTENCE_BOUNDARY.split(paragraph)]
         sentences = [part for part in sentences if part]
-        if len(sentences) > 1 and all(len(part.split()) <= max_words for part in sentences):
+        if len(sentences) > 1 and all(
+            len(part.split()) <= max_words for part in sentences
+        ):
             units.extend(sentences)
             continue
         lines = [line.strip() for line in paragraph.splitlines()]
@@ -73,7 +75,8 @@ def _split_chunks(text, max_words=_CHUNK_MAX_WORDS, overlap_words=_CHUNK_OVERLAP
             units.extend(lines)
             continue
         units.extend(
-            " ".join(words[index : index + max_words]) for index in range(0, len(words), max_words)
+            " ".join(words[index : index + max_words])
+            for index in range(0, len(words), max_words)
         )
 
     chunks = []

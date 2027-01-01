@@ -42,9 +42,13 @@ urlpatterns = [
         name="experience-detail",
     ),
     path("me/education", EducationListView.as_view(), name="education-list"),
-    path("me/education/<int:pk>", EducationDetailView.as_view(), name="education-detail"),
+    path(
+        "me/education/<int:pk>", EducationDetailView.as_view(), name="education-detail"
+    ),
     path("me/cv/upload-intent", CVUploadIntentView.as_view(), name="cv-upload-intent"),
-    path("me/cv/confirm-upload", CVConfirmUploadView.as_view(), name="cv-confirm-upload"),
+    path(
+        "me/cv/confirm-upload", CVConfirmUploadView.as_view(), name="cv-confirm-upload"
+    ),
     path("me/cv", CVListView.as_view(), name="cv-list"),
     path("me/cv/extraction", CVExtractionView.as_view(), name="cv-extraction"),
     path("me/cv/generate", CVGenerateView.as_view(), name="cv-generate"),

@@ -115,7 +115,9 @@ class TicketMessageCreateSerializer(serializers.Serializer):
 class TicketAttachmentSerializer(serializers.ModelSerializer):
     """Read representation of a ticket attachment (file reference only)."""
 
-    uploaded_by_email = serializers.CharField(source="uploaded_by.email", read_only=True)
+    uploaded_by_email = serializers.CharField(
+        source="uploaded_by.email", read_only=True
+    )
 
     class Meta:
         model = TicketAttachment
@@ -158,7 +160,9 @@ class TicketAttachmentCreateSerializer(serializers.Serializer):
 class TicketEventSerializer(serializers.ModelSerializer):
     """Read representation of a ticket state-change event."""
 
-    actor_email = serializers.CharField(source="actor.email", read_only=True, allow_null=True)
+    actor_email = serializers.CharField(
+        source="actor.email", read_only=True, allow_null=True
+    )
 
     class Meta:
         model = TicketEvent

@@ -72,8 +72,7 @@ def generate_presigned_download_url(
     # AWS Signature V4 signature, causing MinIO to reject the request with
     # SignatureDoesNotMatch.
     public_endpoint = (
-        getattr(settings, "MINIO_PUBLIC_ENDPOINT", None)
-        or settings.MINIO_ENDPOINT
+        getattr(settings, "MINIO_PUBLIC_ENDPOINT", None) or settings.MINIO_ENDPOINT
     )
     client = get_s3_client(endpoint_url=public_endpoint)
     params = {"Bucket": settings.MINIO_BUCKET, "Key": key}
@@ -85,8 +84,7 @@ def generate_presigned_download_url(
             # for already-sanitized callers (e.g. upstream-sanitized CV names).
             if clean != filename or not _is_ascii(clean):
                 params["ResponseContentDisposition"] = (
-                    "attachment; filename*=UTF-8''"
-                    + urllib.parse.quote(clean, safe="")
+                    "attachment; filename*=UTF-8''" + urllib.parse.quote(clean, safe="")
                 )
             else:
                 params["ResponseContentDisposition"] = f'attachment; filename="{clean}"'
@@ -106,8 +104,7 @@ def generate_presigned_upload_url(
     # matches the hostname the browser will use, preventing SignatureDoesNotMatch
     # (see generate_presigned_download_url).
     public_endpoint = (
-        getattr(settings, "MINIO_PUBLIC_ENDPOINT", None)
-        or settings.MINIO_ENDPOINT
+        getattr(settings, "MINIO_PUBLIC_ENDPOINT", None) or settings.MINIO_ENDPOINT
     )
     client = get_s3_client(endpoint_url=public_endpoint)
     conditions = [{"Content-Type": content_type}]

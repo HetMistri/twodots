@@ -129,6 +129,8 @@ class Migration(migrations.Migration):
         ),
         migrations.AddIndex(
             model_name="user",
-            index=models.Index(fields=["role", "is_active"], name="user_role_active_idx"),
+            index=models.Index(
+                fields=["role", "is_active"], name="user_role_active_idx"
+            ),
         ),
     ]

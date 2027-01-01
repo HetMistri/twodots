@@ -6,33 +6,51 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('accounts', '0006_alter_user_options'),
+        ("accounts", "0006_alter_user_options"),
     ]
 
     operations = [
         migrations.AddField(
-            model_name='user',
-            name='deleted_at',
+            model_name="user",
+            name="deleted_at",
             field=models.DateTimeField(blank=True, null=True),
         ),
         migrations.AddField(
-            model_name='user',
-            name='deletion_reason',
-            field=models.TextField(blank=True, default=''),
+            model_name="user",
+            name="deletion_reason",
+            field=models.TextField(blank=True, default=""),
         ),
         migrations.AddField(
-            model_name='user',
-            name='deletion_scheduled_at',
+            model_name="user",
+            name="deletion_scheduled_at",
             field=models.DateTimeField(blank=True, db_index=True, null=True),
         ),
         migrations.AlterField(
-            model_name='emailotp',
-            name='purpose',
-            field=models.CharField(choices=[('registration', 'Registration'), ('password_reset', 'Password Reset'), ('account_deletion', 'Account Deletion')], max_length=20),
+            model_name="emailotp",
+            name="purpose",
+            field=models.CharField(
+                choices=[
+                    ("registration", "Registration"),
+                    ("password_reset", "Password Reset"),
+                    ("account_deletion", "Account Deletion"),
+                ],
+                max_length=20,
+            ),
         ),
         migrations.AlterField(
-            model_name='userdeletionrequest',
-            name='status',
-            field=models.CharField(choices=[('pending', 'Pending'), ('scheduled', 'Scheduled'), ('cancelled', 'Cancelled'), ('approved', 'Approved'), ('rejected', 'Rejected'), ('completed', 'Completed')], default='pending', max_length=20),
+            model_name="userdeletionrequest",
+            name="status",
+            field=models.CharField(
+                choices=[
+                    ("pending", "Pending"),
+                    ("scheduled", "Scheduled"),
+                    ("cancelled", "Cancelled"),
+                    ("approved", "Approved"),
+                    ("rejected", "Rejected"),
+                    ("completed", "Completed"),
+                ],
+                default="pending",
+                max_length=20,
+            ),
         ),
     ]

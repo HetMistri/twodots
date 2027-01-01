@@ -81,7 +81,9 @@ def extract_cv(self, cv_id):
         client = get_s3_client()
         obj = client.get_object(Bucket=bucket, Key=cv.s3_key)
         body = obj["Body"] if isinstance(obj, dict) else obj.Body
-        fd, tmp_path = tempfile.mkstemp(suffix=os.path.splitext(cv.original_filename)[1])
+        fd, tmp_path = tempfile.mkstemp(
+            suffix=os.path.splitext(cv.original_filename)[1]
+        )
         os.close(fd)
         with open(tmp_path, "wb") as f:
             for chunk in _iter_body_chunks(body):
@@ -106,7 +108,9 @@ def extract_cv(self, cv_id):
             "experience": parsed.get("experience", []),
             "education": parsed.get("education", []),
         }
-        model_version = getattr(settings, "ML_MODEL_NAME", None) if best is not None else None
+        model_version = (
+            getattr(settings, "ML_MODEL_NAME", None) if best is not None else None
+        )
         skipped = False
         with transaction.atomic():
             fresh = EmployeeCV.objects.select_for_update().get(pk=cv_id)
@@ -201,7 +205,9 @@ def _cleanup_confirmed_uploaded_cvs(profile_id):
         try:
             client.delete_object(Bucket=bucket, Key=cv.s3_key)
         except Exception:
-            logger.warning("generate_profile_cv: source CV delete failed for cv %s", cv.id)
+            logger.warning(
+                "generate_profile_cv: source CV delete failed for cv %s", cv.id
+            )
             continue
         try:
             EmployeeCV.objects.filter(pk=cv.pk).update(
@@ -246,7 +252,9 @@ def generate_profile_cv(self, profile_id, profile_version):
     bucket = getattr(settings, "MINIO_BUCKET", "twodots") or "twodots"
     try:
         with transaction.atomic():
-            locked_profile = EmployeeProfile.objects.select_for_update().get(pk=profile_id)
+            locked_profile = EmployeeProfile.objects.select_for_update().get(
+                pk=profile_id
+            )
             if locked_profile.confirmed_at is None:
                 return "skipped:unconfirmed"
             if locked_profile.profile_version != profile_version:
@@ -358,7 +366,9 @@ def generate_profile_cv(self, profile_id, profile_version):
         stale = False
         with transaction.atomic():
             locked_row = EmployeeCV.objects.select_for_update().get(pk=row_id)
-            locked_profile = EmployeeProfile.objects.select_for_update().get(pk=profile_id)
+            locked_profile = EmployeeProfile.objects.select_for_update().get(
+                pk=profile_id
+            )
             if (
                 locked_profile.confirmed_at is None
                 or locked_profile.profile_version != profile_version
@@ -401,18 +411,24 @@ def generate_profile_cv(self, profile_id, profile_version):
             try:
                 client.delete_object(Bucket=bucket, Key=s3_key)
             except Exception:
-                logger.warning("generate_profile_cv: stale object delete failed for cv %s", row_id)
+                logger.warning(
+                    "generate_profile_cv: stale object delete failed for cv %s", row_id
+                )
             if created_this_attempt:
                 try:
                     EmployeeCV.objects.filter(pk=row_id, is_current=False).delete()
                 except Exception:
-                    logger.warning("generate_profile_cv: stale row delete failed for cv %s", row_id)
+                    logger.warning(
+                        "generate_profile_cv: stale row delete failed for cv %s", row_id
+                    )
             return "skipped:stale"
 
         try:
             _cleanup_confirmed_uploaded_cvs(profile_id)
         except Exception:
-            logger.warning("generate_profile_cv: source cleanup failed for profile %s", profile_id)
+            logger.warning(
+                "generate_profile_cv: source cleanup failed for profile %s", profile_id
+            )
         try:
             record_audit(
                 actor=None,
@@ -440,8 +456,13 @@ def generate_profile_cv(self, profile_id, profile_version):
             try:
                 with transaction.atomic():
                     failed_row = EmployeeCV.objects.select_for_update().get(pk=row_id)
-                    if failed_row.generation_status != EmployeeCV.GenerationStatus.READY:
-                        failed_row.generation_status = EmployeeCV.GenerationStatus.FAILED
+                    if (
+                        failed_row.generation_status
+                        != EmployeeCV.GenerationStatus.READY
+                    ):
+                        failed_row.generation_status = (
+                            EmployeeCV.GenerationStatus.FAILED
+                        )
                         failed_row.error_code = "generation_failed"
                         failed_row.save(
                             update_fields=[
@@ -451,7 +472,9 @@ def generate_profile_cv(self, profile_id, profile_version):
                             ]
                         )
             except Exception:
-                logger.warning("generate_profile_cv: failed to mark cv %s failed", row_id)
+                logger.warning(
+                    "generate_profile_cv: failed to mark cv %s failed", row_id
+                )
         if self.request.retries < self.max_retries:
             raise self.retry(exc=exc)
         return "failed"

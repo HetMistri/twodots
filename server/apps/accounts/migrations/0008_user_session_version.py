@@ -6,13 +6,13 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('accounts', '0007_user_deleted_at_user_deletion_reason_and_more'),
+        ("accounts", "0007_user_deleted_at_user_deletion_reason_and_more"),
     ]
 
     operations = [
         migrations.AddField(
-            model_name='user',
-            name='session_version',
+            model_name="user",
+            name="session_version",
             field=models.PositiveIntegerField(default=0),
         ),
     ]

@@ -223,7 +223,9 @@ def _build_header(profile, thumbnail_bytes):
         contact_parts.append(location)
     if contact_parts:
         left_content.append(
-            Paragraph(" \u00b7 ".join(_escape(part) for part in contact_parts), _STYLE_CONTACT)
+            Paragraph(
+                " \u00b7 ".join(_escape(part) for part in contact_parts), _STYLE_CONTACT
+            )
         )
 
     right_cell = _header_right_cell(thumbnail_bytes, _initials(full_name))
@@ -250,7 +252,9 @@ def _build_header(profile, thumbnail_bytes):
 def _section_heading(title):
     return [
         Paragraph(title, _STYLE_SECTION),
-        HRFlowable(width="100%", thickness=0.6, color=_RULE, spaceBefore=0, spaceAfter=6),
+        HRFlowable(
+            width="100%", thickness=0.6, color=_RULE, spaceBefore=0, spaceAfter=6
+        ),
     ]
 
 

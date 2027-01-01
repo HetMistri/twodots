@@ -60,33 +60,52 @@ def _make_employer_client(user):
     return c
 
 
-def _make_employee(*, category=None, subcategory=None, headline="Software Engineer",
-                   city="Pune", is_active=True,
-                   visibility=EmployeeProfile.Visibility.PUBLIC,
-                   job_status=EmployeeProfile.JobStatus.LOOKING):
+def _make_employee(
+    *,
+    category=None,
+    subcategory=None,
+    headline="Software Engineer",
+    city="Pune",
+    is_active=True,
+    visibility=EmployeeProfile.Visibility.PUBLIC,
+    job_status=EmployeeProfile.JobStatus.LOOKING,
+):
     u = _make_user("employee")
     u.is_active = is_active
     u.save(update_fields=["is_active"])
     EmployeeProfile.objects.create(
-        user=u, category=category, subcategory=subcategory,
-        headline=headline, city=city,
-        visibility=visibility, job_status=job_status,
+        user=u,
+        category=category,
+        subcategory=subcategory,
+        headline=headline,
+        city=city,
+        visibility=visibility,
+        job_status=job_status,
     )
     return u
 
 
 def _make_category(name="Engineering", slug=None):
-    return Category.objects.create(name=name, slug=slug or f"cat-{uuid.uuid4().hex[:6]}")
+    return Category.objects.create(
+        name=name, slug=slug or f"cat-{uuid.uuid4().hex[:6]}"
+    )
 
 
 def _make_subcategory(category, name="Software Developer", slug=None):
     return Subcategory.objects.create(
-        name=name, slug=slug or f"sub-{uuid.uuid4().hex[:6]}", category=category,
+        name=name,
+        slug=slug or f"sub-{uuid.uuid4().hex[:6]}",
+        category=category,
     )
 
 
-def _make_price(category=None, subcategory=None, price_paise=50000, scope_type="subcategory",
-                is_active=True):
+def _make_price(
+    category=None,
+    subcategory=None,
+    price_paise=50000,
+    scope_type="subcategory",
+    is_active=True,
+):
     return ProfilePrice.objects.create(
         scope_type=scope_type,
         category=category,
@@ -99,13 +118,18 @@ def _make_price(category=None, subcategory=None, price_paise=50000, scope_type="
     )
 
 
-def _discoverable_employee(headline="Software Engineer", city="Pune", price_paise=50000):
+def _discoverable_employee(
+    headline="Software Engineer", city="Pune", price_paise=50000
+):
     """Employee with confirmed category + subcategory and a resolvable price."""
     category = _make_category()
     subcategory = _make_subcategory(category)
     _make_price(subcategory=subcategory, price_paise=price_paise)
     return _make_employee(
-        category=category, subcategory=subcategory, headline=headline, city=city,
+        category=category,
+        subcategory=subcategory,
+        headline=headline,
+        city=city,
     )
 
 
@@ -126,21 +150,35 @@ def _make_entitlement(employer, employee, price_paise=50000):
         status="confirmed",
     )
     order_item = OrderItem.objects.create(
-        order=order, employee=employee,
-        category_label="Engineering", subcategory_label="Software Developer",
-        price_version=1, unit_price_paise=price_paise, currency="INR",
+        order=order,
+        employee=employee,
+        category_label="Engineering",
+        subcategory_label="Software Developer",
+        price_version=1,
+        unit_price_paise=price_paise,
+        currency="INR",
     )
     return PurchaseEntitlement.objects.create(
-        employer=employer, employee=employee, order_item=order_item, order=order,
-        payment=payment, price_paise=price_paise, status="active",
+        employer=employer,
+        employee=employee,
+        order_item=order_item,
+        order=order,
+        payment=payment,
+        price_paise=price_paise,
+        status="active",
     )
 
 
 def _make_current_cv(employee, version=1, s3_key="private/cvs/key.pdf"):
     return EmployeeCV.objects.create(
-        employee=employee, version=version, s3_key=s3_key,
-        original_filename="cv.pdf", mime_type="application/pdf",
-        size_bytes=1000, sha256="a" * 64, is_current=True,
+        employee=employee,
+        version=version,
+        s3_key=s3_key,
+        original_filename="cv.pdf",
+        mime_type="application/pdf",
+        size_bytes=1000,
+        sha256="a" * 64,
+        is_current=True,
         validated_at=timezone.now(),
         extraction_status=EmployeeCV.ExtractionStatus.CONFIRMED,
         kind=EmployeeCV.Kind.GENERATED,
@@ -191,8 +229,10 @@ def test_candidate_list_filters_keyword_category_subcategory_city(api):
     subcategory = _make_subcategory(category)
     _make_price(subcategory=subcategory)
     emp = _make_employee(
-        category=category, subcategory=subcategory,
-        headline="Python Developer", city="Bangalore",
+        category=category,
+        subcategory=subcategory,
+        headline="Python Developer",
+        city="Bangalore",
     )
 
     resp = client.get(CANDIDATES, {"keyword": "Python"})
@@ -234,8 +274,9 @@ def test_candidate_list_excludes_without_resolvable_price(api):
     category = _make_category()
     subcategory = _make_subcategory(category)
     # Confirmed category/subcategory but NO price -> not resolvable -> excluded.
-    _make_employee(category=category, subcategory=subcategory,
-                   headline="No Price", city="Pune")
+    _make_employee(
+        category=category, subcategory=subcategory, headline="No Price", city="Pune"
+    )
 
     resp = client.get(CANDIDATES)
     assert resp.status_code == status.HTTP_200_OK, resp.data
@@ -328,8 +369,9 @@ def test_candidate_preview_404_no_resolvable_price(api):
     category = _make_category()
     subcategory = _make_subcategory(category)
     # Confirmed category/subcategory but no price -> not purchasable -> 404.
-    emp = _make_employee(category=category, subcategory=subcategory,
-                         headline="No Price", city="Pune")
+    emp = _make_employee(
+        category=category, subcategory=subcategory, headline="No Price", city="Pune"
+    )
     profile = emp.employee_profile
 
     url = f"/api/v1/discovery/candidates/{profile.id}/preview"
@@ -369,7 +411,9 @@ def test_cart_add_creates_item_with_price_snapshot(api):
     # price_version snapshot is set from the resolved ProfilePrice version.
     assert resp.data["price_version"] is not None, resp.data
 
-    assert CartItem.objects.filter(cart__employer=employer, employee=profile).count() == 1
+    assert (
+        CartItem.objects.filter(cart__employer=employer, employee=profile).count() == 1
+    )
     item = CartItem.objects.get(cart__employer=employer, employee=profile)
     assert item.price_version is not None
     assert item.price_version == item.profile_price.version
@@ -387,14 +431,18 @@ def test_cart_add_same_employee_idempotent(api):
     second = client.post(CART_ITEMS, {"employee_id": profile.id}, format="json")
     assert second.status_code == status.HTTP_200_OK, second.data
     assert second.data["id"] == first.data["id"]
-    assert CartItem.objects.filter(cart__employer=employer, employee=profile).count() == 1
+    assert (
+        CartItem.objects.filter(cart__employer=employer, employee=profile).count() == 1
+    )
 
 
 @pytest.mark.django_db
 def test_cart_add_without_confirmed_category_409(api):
     employer = _make_employer()
     client = _make_employer_client(employer)
-    emp = _make_employee(category=None, subcategory=None, headline="No Cat", city="Pune")
+    emp = _make_employee(
+        category=None, subcategory=None, headline="No Cat", city="Pune"
+    )
     profile = emp.employee_profile
 
     resp = client.post(CART_ITEMS, {"employee_id": profile.id}, format="json")
@@ -408,8 +456,9 @@ def test_cart_add_without_resolvable_price_409(api):
     client = _make_employer_client(employer)
     category = _make_category()
     subcategory = _make_subcategory(category)
-    emp = _make_employee(category=category, subcategory=subcategory,
-                         headline="No Price", city="Pune")
+    emp = _make_employee(
+        category=category, subcategory=subcategory, headline="No Price", city="Pune"
+    )
     profile = emp.employee_profile
 
     resp = client.post(CART_ITEMS, {"employee_id": profile.id}, format="json")
@@ -627,8 +676,10 @@ def mock_presigned_download(monkeypatch):
 def _discoverable_employee_with_price(category, subcategory):
     """Employee with confirmed category/subcategory and a resolvable price."""
     return _make_employee(
-        category=category, subcategory=subcategory,
-        headline="Software Engineer", city="Pune",
+        category=category,
+        subcategory=subcategory,
+        headline="Software Engineer",
+        city="Pune",
     )
 
 
@@ -660,8 +711,8 @@ def test_candidate_list_query_count_bounded_independent_of_table_size(api):
         assert len(resp.data["results"]) == min(PAGE, total), resp.data
         return len(ctx.captured_queries)
 
-    small = page1_query_count(PAGE)      # one full page returned
-    large = page1_query_count(200)       # same full page returned
+    small = page1_query_count(PAGE)  # one full page returned
+    large = page1_query_count(200)  # same full page returned
     assert small == large, (
         f"candidate list query count grew with total table size: {small} "
         f"(20 candidates) vs {large} (200 candidates) — possible cross-table N+1"
@@ -685,13 +736,13 @@ def test_discovery_filter_columns_have_indexes():
         indexed_field_names.update(index.fields)
 
     required = {
-        "category_id",      # category filter
-        "subcategory_id",   # subcategory filter
-        "city",             # city filter
-        "visibility",       # visibility eligibility predicate (P4-T1)
-        "job_status",       # job_status eligibility predicate (P4-T1)
-        "user_id",          # user__is_active filter + select_related join
-        "created_at",       # ordering (-created_at) pagination,
+        "category_id",  # category filter
+        "subcategory_id",  # subcategory filter
+        "city",  # city filter
+        "visibility",  # visibility eligibility predicate (P4-T1)
+        "job_status",  # job_status eligibility predicate (P4-T1)
+        "user_id",  # user__is_active filter + select_related join
+        "created_at",  # ordering (-created_at) pagination,
     }
     missing = sorted(required - indexed_field_names)
     assert not missing, (
@@ -711,11 +762,14 @@ def test_discovery_filter_columns_have_indexes():
 # ---------------------------------------------------------------------------
 
 
-def _employee_with_visibility_jobstatus(*, visibility, job_status,
-                                        category=None, subcategory=None):
+def _employee_with_visibility_jobstatus(
+    *, visibility, job_status, category=None, subcategory=None
+):
     emp = _make_employee(
-        category=category, subcategory=subcategory,
-        headline="Software Engineer", city="Pune",
+        category=category,
+        subcategory=subcategory,
+        headline="Software Engineer",
+        city="Pune",
     )
     profile = emp.employee_profile
     profile.visibility = visibility
@@ -735,7 +789,8 @@ def test_candidate_preview_404_private_profile(api):
     emp, profile = _employee_with_visibility_jobstatus(
         visibility=EmployeeProfile.Visibility.PRIVATE,
         job_status=EmployeeProfile.JobStatus.LOOKING,
-        category=category, subcategory=subcategory,
+        category=category,
+        subcategory=subcategory,
     )
 
     url = f"/api/v1/discovery/candidates/{profile.id}/preview"
@@ -755,7 +810,8 @@ def test_candidate_preview_404_not_looking_profile(api):
     emp, profile = _employee_with_visibility_jobstatus(
         visibility=EmployeeProfile.Visibility.PUBLIC,
         job_status=EmployeeProfile.JobStatus.NOT_LOOKING,
-        category=category, subcategory=subcategory,
+        category=category,
+        subcategory=subcategory,
     )
 
     url = f"/api/v1/discovery/candidates/{profile.id}/preview"
@@ -774,7 +830,8 @@ def test_candidate_preview_404_inactive_user(api):
     emp, profile = _employee_with_visibility_jobstatus(
         visibility=EmployeeProfile.Visibility.PUBLIC,
         job_status=EmployeeProfile.JobStatus.LOOKING,
-        category=category, subcategory=subcategory,
+        category=category,
+        subcategory=subcategory,
     )
     emp.is_active = False
     emp.save(update_fields=["is_active"])
@@ -790,9 +847,13 @@ def test_candidate_preview_404_no_confirmed_category(api):
     preview even if visibility is public."""
     employer = _make_employer()
     client = _make_employer_client(employer)
-    emp = _make_employee(category=None, subcategory=None,
-                         headline="No Category", city="Pune",
-                         visibility=EmployeeProfile.Visibility.PUBLIC)
+    emp = _make_employee(
+        category=None,
+        subcategory=None,
+        headline="No Category",
+        city="Pune",
+        visibility=EmployeeProfile.Visibility.PUBLIC,
+    )
     profile = emp.employee_profile
 
     url = f"/api/v1/discovery/candidates/{profile.id}/preview"
@@ -813,12 +874,14 @@ def test_candidate_list_excludes_private_and_not_looking(api):
     private_emp, private_profile = _employee_with_visibility_jobstatus(
         visibility=EmployeeProfile.Visibility.PRIVATE,
         job_status=EmployeeProfile.JobStatus.LOOKING,
-        category=category, subcategory=subcategory,
+        category=category,
+        subcategory=subcategory,
     )
     not_looking_emp, not_looking_profile = _employee_with_visibility_jobstatus(
         visibility=EmployeeProfile.Visibility.PUBLIC,
         job_status=EmployeeProfile.JobStatus.NOT_LOOKING,
-        category=category, subcategory=subcategory,
+        category=category,
+        subcategory=subcategory,
     )
 
     resp = client.get(CANDIDATES)
@@ -850,7 +913,8 @@ def test_cv_download_404_private_profile(api, mock_presigned_download):
     emp, profile = _employee_with_visibility_jobstatus(
         visibility=EmployeeProfile.Visibility.PRIVATE,
         job_status=EmployeeProfile.JobStatus.LOOKING,
-        category=category, subcategory=subcategory,
+        category=category,
+        subcategory=subcategory,
     )
     _make_current_cv(profile)
     _make_entitlement(employer, profile)  # active entitlement; discovery gate must win
@@ -872,7 +936,8 @@ def test_cv_download_404_not_looking_profile(api, mock_presigned_download):
     emp, profile = _employee_with_visibility_jobstatus(
         visibility=EmployeeProfile.Visibility.PUBLIC,
         job_status=EmployeeProfile.JobStatus.NOT_LOOKING,
-        category=category, subcategory=subcategory,
+        category=category,
+        subcategory=subcategory,
     )
     _make_current_cv(profile)
     _make_entitlement(employer, profile)
@@ -893,7 +958,8 @@ def test_cv_download_404_inactive_user(api, mock_presigned_download):
     emp, profile = _employee_with_visibility_jobstatus(
         visibility=EmployeeProfile.Visibility.PUBLIC,
         job_status=EmployeeProfile.JobStatus.LOOKING,
-        category=category, subcategory=subcategory,
+        category=category,
+        subcategory=subcategory,
     )
     emp.is_active = False
     emp.save(update_fields=["is_active"])
@@ -911,9 +977,13 @@ def test_cv_download_404_no_confirmed_category(api, mock_presigned_download):
     cv download even if visibility is public."""
     employer = _make_employer()
     client = _make_employer_client(employer)
-    emp = _make_employee(category=None, subcategory=None,
-                         headline="No Category", city="Pune",
-                         visibility=EmployeeProfile.Visibility.PUBLIC)
+    emp = _make_employee(
+        category=None,
+        subcategory=None,
+        headline="No Category",
+        city="Pune",
+        visibility=EmployeeProfile.Visibility.PUBLIC,
+    )
     profile = emp.employee_profile
     _make_current_cv(profile)
     _make_entitlement(employer, profile)

@@ -34,7 +34,9 @@ def can_view_internal_notes(user):
         return False
     return (
         user.user_permissions.filter(codename="view_ticket_internal_notes").exists()
-        or user.groups.filter(permissions__codename="view_ticket_internal_notes").exists()
+        or user.groups.filter(
+            permissions__codename="view_ticket_internal_notes"
+        ).exists()
     )
 
 
@@ -177,7 +179,9 @@ def update_ticket(ticket, actor, **fields):
     return ticket
 
 
-def add_attachment(ticket, message, file_name, file_key, file_size, content_type, uploaded_by):
+def add_attachment(
+    ticket, message, file_name, file_key, file_size, content_type, uploaded_by
+):
     """Record a file-reference attachment (private storage; size limit enforced)."""
     try:
         setting = PlatformSetting.objects.get(pk=1)
