@@ -29,6 +29,19 @@ def get_s3_client(endpoint_url=None):
     )
 
 
+def _bucket_name() -> str:
+    # MINIO_BUCKET is the legacy/local name; base.py's STORAGE_BUCKET resolves
+    # MINIO_BUCKET or AWS_STORAGE_BUCKET_NAME. Prefer an explicitly set
+    # MINIO_BUCKET (existing overrides keep working), then the resolved value,
+    # so the presign helpers target the same bucket as the storage backend
+    # even when only AWS_STORAGE_BUCKET_NAME is configured.
+    return (
+        getattr(settings, "MINIO_BUCKET", "")
+        or getattr(settings, "STORAGE_BUCKET", "")
+        or getattr(settings, "AWS_STORAGE_BUCKET_NAME", "")
+    )
+
+
 def _sanitize_filename(filename: str | None) -> str | None:
     """Sanitize a filename for the Content-Disposition header.
 
@@ -75,7 +88,7 @@ def generate_presigned_download_url(
         getattr(settings, "MINIO_PUBLIC_ENDPOINT", None) or settings.MINIO_ENDPOINT
     )
     client = get_s3_client(endpoint_url=public_endpoint)
-    params = {"Bucket": settings.MINIO_BUCKET, "Key": key}
+    params = {"Bucket": _bucket_name(), "Key": key}
     if filename:
         clean = _sanitize_filename(filename)
         if clean is not None:
@@ -112,7 +125,7 @@ def generate_presigned_upload_url(
     if max_bytes:
         conditions.append(["content-length-range", 1, max_bytes])
     result = client.generate_presigned_post(
-        Bucket=settings.MINIO_BUCKET,
+        Bucket=_bucket_name(),
         Key=key,
         Fields=fields,
         Conditions=conditions,

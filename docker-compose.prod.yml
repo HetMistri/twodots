@@ -9,41 +9,114 @@
 # Frontend: Vercel
 # Object storage: AWS S3 using EC2 instance profile
 # Public ports: Caddy only (80/tcp, 443/tcp, 443/udp)
+#
+# Resource policy: no per-service deploy.resources limits are set on purpose.
+# Size the single EC2 instance from measured load (see docs/DEPLOYMENT.md);
+# t3.large / 8 GiB is the practical minimum for the full stack with the ML
+# worker, and t3.medium is tight. Monitor memory, disk, and CPU.
+#
+# Logging: every service uses json-file max-size 10m / max-file 3 via the
+# x-logging anchor below. Keep this anchor if a service is added.
 
 name: twodots-prod
 
 x-backend-environment: &backend-environment
   DJANGO_SETTINGS_MODULE: server.settings.prod
 
-  # Database
-  DATABASE_URL: "postgres://${POSTGRES_USER:-twodots}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}@postgres:5432/${POSTGRES_DB:-twodots}"
+  # Database: structured POSTGRES_* parts are canonical in prod. base.py
+  # builds DATABASES["default"] from these discrete values when the complete
+  # set (HOST+USER+PASSWORD+DB) is present, so POSTGRES_PASSWORD is passed
+  # verbatim and may contain reserved URL characters (@ / : ? # %) — there is
+  # no URL-safe-password constraint on this path. DATABASE_URL is deliberately
+  # not set here: it remains only a dev/test fallback inside settings
+  # (env.db("DATABASE_URL") when the structured parts are absent). POSTGRES_HOST
+  # must be present to activate the structured path.
+  POSTGRES_HOST: postgres
+  POSTGRES_PORT: "5432"
+  POSTGRES_DB: ${POSTGRES_DB:-twodots}
+  POSTGRES_USER: ${POSTGRES_USER:-twodots}
+  POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
 
   # Redis / Celery
+  # REDIS_URL feeds Django's CACHES. Celery reads CELERY_BROKER_URL (DB 0) and
+  # CELERY_RESULT_BACKEND (DB 1); those two must stay different. Compose derives
+  # all three from REDIS_PASSWORD so the password has one source of truth.
+  # Unlike POSTGRES_PASSWORD above (passed as a discrete structured value),
+  # REDIS_PASSWORD is interpolated raw into these URLs, so it must be URL-safe
+  # (letters, digits, - _ . ~); Compose does not percent-encode it.
   REDIS_URL: "redis://:${REDIS_PASSWORD:?REDIS_PASSWORD is required}@redis:6379/0"
-  CELERY_BROKER_URL: "redis://:${REDIS_PASSWORD}@redis:6379/0"
-  CELERY_RESULT_BACKEND: "redis://:${REDIS_PASSWORD}@redis:6379/1"
+  CELERY_BROKER_URL: "redis://:${REDIS_PASSWORD:?REDIS_PASSWORD is required}@redis:6379/0"
+  CELERY_RESULT_BACKEND: "redis://:${REDIS_PASSWORD:?REDIS_PASSWORD is required}@redis:6379/1"
 
-  # AWS S3
-  # Authentication comes from the EC2 instance profile.
-  AWS_DEFAULT_REGION: ${AWS_DEFAULT_REGION:-ap-south-1}
-  AWS_REGION: ${AWS_DEFAULT_REGION:-ap-south-1}
+  # AWS S3 (EC2 instance profile; no static access keys).
+  # AWS_REGION is the single canonical source (prod.sh, deploy.sh and CI all
+  # write/use AWS_REGION). AWS_DEFAULT_REGION (boto3/the AWS CLI) and
+  # AWS_S3_REGION_NAME (what base.py exposes to S3Boto3Storage; its precedence
+  # is AWS_S3_REGION_NAME > AWS_REGION > AWS_DEFAULT_REGION) are both derived
+  # from it, so all three are always the same value. The nested fallback keeps
+  # a legacy host .env that only sets AWS_DEFAULT_REGION working; new
+  # deployments set only AWS_REGION. Never set the two to different values.
+  AWS_REGION: ${AWS_REGION:-${AWS_DEFAULT_REGION:-ap-south-1}}
+  AWS_DEFAULT_REGION: ${AWS_REGION:-${AWS_DEFAULT_REGION:-ap-south-1}}
+  AWS_S3_REGION_NAME: ${AWS_REGION:-${AWS_DEFAULT_REGION:-ap-south-1}}
+  # S3_BUCKET_NAME is the canonical Compose input. settings.py reads
+  # AWS_STORAGE_BUCKET_NAME (current) or the legacy MINIO_BUCKET; Compose maps
+  # both from S3_BUCKET_NAME so there is never two bucket names. Do not set
+  # MINIO_BUCKET separately (deploy.sh/CI set it to the same value). Empty
+  # MINIO_* below means AWS S3 via the instance profile; base.py forces TLS for
+  # S3 and only honors MINIO_USE_SSL for an explicit MinIO endpoint.
   AWS_STORAGE_BUCKET_NAME: ${S3_BUCKET_NAME:?S3_BUCKET_NAME is required}
+  MINIO_BUCKET: ${S3_BUCKET_NAME:?S3_BUCKET_NAME is required}
+  MINIO_ENDPOINT: ${MINIO_ENDPOINT:-}
+  MINIO_PUBLIC_ENDPOINT: ${MINIO_PUBLIC_ENDPOINT:-}
+  MINIO_ACCESS_KEY: ${MINIO_ACCESS_KEY:-}
+  MINIO_SECRET_KEY: ${MINIO_SECRET_KEY:-}
+  MINIO_USE_SSL: ${MINIO_USE_SSL:-false}
 
   # Django
   DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?DJANGO_SECRET_KEY is required}
-  DEBUG: "false"
+  DEBUG: "${DEBUG:-false}"
   SECURE_SSL_REDIRECT: "true"
-  ALLOWED_HOSTS: ${ALLOWED_HOSTS:-api.twodots.careers}
+  # 127.0.0.1 is required for the api healthcheck below (it probes
+  # http://127.0.0.1:8000/healthz). Without it Django returns 400
+  # DisallowedHost, the api never becomes healthy, and caddy
+  # (depends_on: service_healthy) never starts. A host .env that sets
+  # ALLOWED_HOSTS must therefore include 127.0.0.1 as well.
+  ALLOWED_HOSTS: ${ALLOWED_HOSTS:-api.twodots.careers,127.0.0.1}
   ALLOW_CONSOLE_EMAIL: "false"
+  # CORS is required by prod settings. CSRF_TRUSTED_ORIGINS defaults to this
+  # list in server settings; set it separately only if the browser origin differs.
+  CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:?CORS_ALLOWED_ORIGINS is required}
+  # Optional pass-throughs (empty is the settings default, verified: an empty
+  # list value parses to [] and then falls back to CORS_ALLOWED_ORIGINS).
+  # VERCEL_ORIGIN, when set, is appended to both lists by base.py/prod.py.
+  CSRF_TRUSTED_ORIGINS: ${CSRF_TRUSTED_ORIGINS:-}
+  VERCEL_ORIGIN: ${VERCEL_ORIGIN:-}
+  SUPPORT_EMAIL: ${SUPPORT_EMAIL:-support@twodots.careers}
+  FRONTEND_URL: ${FRONTEND_URL:-https://twodots.careers}
+
+  # Email. prod settings fail fast unless EMAIL_URL is smtp:// or
+  # ALLOW_CONSOLE_EMAIL=true; API/worker/beat all send mail, so all three get it.
+  EMAIL_URL: ${EMAIL_URL:?EMAIL_URL is required}
+  DEFAULT_FROM_EMAIL: ${DEFAULT_FROM_EMAIL:?DEFAULT_FROM_EMAIL is required}
 
   # Razorpay
   RAZORPAY_KEY_ID: ${RAZORPAY_KEY_ID:?RAZORPAY_KEY_ID is required}
   RAZORPAY_KEY_SECRET: ${RAZORPAY_KEY_SECRET:?RAZORPAY_KEY_SECRET is required}
   RAZORPAY_WEBHOOK_SECRET: ${RAZORPAY_WEBHOOK_SECRET:?RAZORPAY_WEBHOOK_SECRET is required}
 
-  # ML
+  # ML. ML_MODEL_CACHE_DIR must stay /app/.cache/huggingface: that is where the
+  # api/worker services mount the shared model_cache volume. Pointing it
+  # elsewhere would move the cache off the volume.
   ML_MODEL_NAME: ${ML_MODEL_NAME:-sentence-transformers/all-MiniLM-L6-v2}
-  ML_MODEL_CACHE_DIR: /app/.cache/huggingface
+  ML_MODEL_CACHE_DIR: ${ML_MODEL_CACHE_DIR:-/app/.cache/huggingface}
+
+# Shared logging rotation for every service (json-file, bounded).
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
 
 services:
 
@@ -54,6 +127,10 @@ services:
   postgres:
     image: postgres:16-alpine
 
+    # No host ports: PostgreSQL is reachable only on the Compose network.
+    # server/settings/base.py sets CONN_MAX_AGE=60 and connect_timeout=10 for
+    # PostgreSQL; do not add arbitrary pool/limit settings here without a
+    # measured need. Data lives on the named volume (backups are separate).
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-twodots}
       POSTGRES_USER: ${POSTGRES_USER:-twodots}
@@ -74,11 +151,7 @@ services:
     restart: unless-stopped
     init: true
 
-    logging:
-      driver: json-file
-      options:
-        max-size: "10m"
-        max-file: "3"
+    logging: *default-logging
 
     networks:
       - twodots_network
@@ -90,6 +163,10 @@ services:
   redis:
     image: redis:7-alpine
 
+    # AOF persistence + noeviction are intentional: evicting broker/result keys
+    # can drop Celery messages. If memory approaches 256mb, writes fail rather
+    # than evict; alert and raise maxmemory only after measuring. Do not switch
+    # the broker to allkeys-lru/lfu.
     command:
       - redis-server
       - --appendonly
@@ -108,7 +185,13 @@ services:
       - redis_data:/data
 
     healthcheck:
-      test: ["CMD-SHELL", "redis-cli ping | grep -q PONG"]
+      # Auth is required, so the probe must authenticate. REDISCLI_AUTH is set
+      # above; -a passes it as one argument and --no-auth-warning keeps it out
+      # of the log. The old unauthenticated ping returned NOAUTH and marked the
+      # container unhealthy. $$ is Compose's escape for a literal dollar: the
+      # container shell expands $REDISCLI_AUTH at runtime (do not collapse it
+      # to a single $, which Compose would interpolate from the host).
+      test: ["CMD-SHELL", "redis-cli -a \"$$REDISCLI_AUTH\" --no-auth-warning ping | grep -q PONG"]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -117,11 +200,7 @@ services:
     restart: unless-stopped
     init: true
 
-    logging:
-      driver: json-file
-      options:
-        max-size: "10m"
-        max-file: "3"
+    logging: *default-logging
 
     networks:
       - twodots_network
@@ -135,6 +214,18 @@ services:
       context: ./server
       dockerfile: Dockerfile
 
+    # 3 sync workers / 90s timeout is conservative for the documented 2-4 vCPU
+    # assumption; Celery owns ML/CV work. Do not raise workers without load
+    # data. --graceful-timeout matches the 40s stop_grace_period below.
+    # Static assets are generated on the shared volume before Gunicorn binds.
+    # This is intentional: prod.sh currently has no collectstatic step, and
+    # Caddy serves the same volume read-only. collectstatic is idempotent, but
+    # it re-walks static on every API start. If prod.sh gains a pre-up step,
+    # the order must be: build -> migrate -> chown model cache -> collectstatic
+    # (one-shot api) -> up -d -> health, and this collectstatic line must be
+    # removed. One-shot command:
+    #   docker compose --env-file .env -f docker-compose.prod.yml \
+    #     run --rm --no-deps api python manage.py collectstatic --noinput
     command:
       - sh
       - -c
@@ -144,6 +235,7 @@ services:
           --bind 0.0.0.0:8000 \
           --workers 3 \
           --timeout 90 \
+          --graceful-timeout 30 \
           --access-logfile - \
           --error-logfile -
 
@@ -158,6 +250,13 @@ services:
       - "8000"
 
     healthcheck:
+      # /healthz checks PostgreSQL only (server/apps/core/views.py). Redis is
+      # checked by the worker/beat probes and by dependencies; deliberately do
+      # not mark the API unhealthy on a Redis blip, because that can restart a
+      # serving process during a transient cache/broker outage.
+      # The probe Host is 127.0.0.1, so ALLOWED_HOSTS must contain 127.0.0.1
+      # (see x-backend-environment); otherwise Django returns 400 and this
+      # probe can never pass, which also blocks caddy (depends_on healthy).
       test:
         - CMD
         - python
@@ -166,7 +265,9 @@ services:
       interval: 30s
       timeout: 5s
       retries: 3
-      start_period: 30s
+      # Collectstatic runs before Gunicorn; allow time on the first start and
+      # on large static sets.
+      start_period: 60s
 
     depends_on:
       postgres:
@@ -176,12 +277,9 @@ services:
 
     restart: unless-stopped
     init: true
+    stop_grace_period: 40s
 
-    logging:
-      driver: json-file
-      options:
-        max-size: "10m"
-        max-file: "3"
+    logging: *default-logging
 
     networks:
       - twodots_network
@@ -195,6 +293,10 @@ services:
       context: ./server
       dockerfile: Dockerfile
 
+    # Concurrency 2 is intentional: ML inference is memory-heavy. Do not raise
+    # it without measuring; scale the instance or add workers after profiling.
+    # --max-tasks-per-child matches CELERY_WORKER_MAX_TASKS_PER_CHILD (1000) in
+    # settings. The shared model_cache volume keeps the MiniLM model warm.
     command:
       - celery
       - -A
@@ -228,12 +330,10 @@ services:
 
     restart: unless-stopped
     init: true
+    # Warm shutdown: allow the in-flight task to finish before SIGKILL.
+    stop_grace_period: 60s
 
-    logging:
-      driver: json-file
-      options:
-        max-size: "10m"
-        max-file: "3"
+    logging: *default-logging
 
     networks:
       - twodots_network
@@ -247,6 +347,13 @@ services:
       context: ./server
       dockerfile: Dockerfile
 
+    # No healthcheck on purpose. Celery Beat is not a worker and does not answer
+    # `celery inspect ping`, so a ping-based check would falsely report unhealthy;
+    # a PID check would only prove the process exists, not that schedules fire,
+    # and with `init: true` PID 1 is the init wrapper. Schedule correctness is
+    # monitored through logs/Celery events and by enforcing exactly one beat
+    # container (see docs/DEPLOYMENT.md). Do not scale beat horizontally:
+    # two schedulers duplicate every periodic task.
     command:
       - celery
       - -A
@@ -270,12 +377,9 @@ services:
 
     restart: unless-stopped
     init: true
+    stop_grace_period: 30s
 
-    logging:
-      driver: json-file
-      options:
-        max-size: "10m"
-        max-file: "3"
+    logging: *default-logging
 
     networks:
       - twodots_network
@@ -287,6 +391,12 @@ services:
   caddy:
     image: caddy:2
 
+    # Only Caddy publishes host ports (80/443/443-udp). api/worker/beat/
+    # postgres/redis have no host ports. The staticfiles volume is mounted
+    # read-only; the Caddyfile serves it via handle_path /static/* ->
+    # /srv/static (file_server), without which Django admin static assets
+    # would 404 (DEBUG=False: Django does not serve static). Keep that route
+    # and this mount in sync (see docs/DEPLOYMENT.md).
     ports:
       - "80:80"
       - "443:443"
@@ -305,11 +415,7 @@ services:
     restart: unless-stopped
     init: true
 
-    logging:
-      driver: json-file
-      options:
-        max-size: "10m"
-        max-file: "3"
+    logging: *default-logging
 
     networks:
       - twodots_network

@@ -10,6 +10,19 @@ app = Celery("server")
 app.config_from_object("django.conf:settings", namespace="CELERY")
 app.autodiscover_tasks()
 
+# Results live in the Redis result DB (DB 1 in deployment), separate from the
+# broker (DB 0) and the Django cache (DB 0). Explicit 1-day expiry (Celery's
+# default) keeps result keys from accumulating.
+app.conf.result_expires = 24 * 60 * 60
+
+# Delivery semantics: Celery's default early ack is intentional for
+# send_notification_email (an SMTP send is not idempotent; redelivery would
+# duplicate mail). Per-task max_retries are set where retry is useful
+# (extract_cv: 2, email/cleanup: 3). Do not enable CELERY_TASK_ACKS_LATE
+# globally without making every task idempotent; if at-least-once delivery is
+# required for the ML/cleanup tasks, add per-task acks_late annotations after
+# an idempotency review.
+
 # Beat schedule for the Phase 0 placeholder tasks. Task names must match the
 # modules that register them (apps.core.tasks.*).
 app.conf.beat_schedule = {

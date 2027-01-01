@@ -2,17 +2,99 @@
 #
 # Frontend is hosted on Vercel; this Caddyfile only routes the API
 # subdomain. Automatic HTTPS is provisioned via Let's Encrypt.
+#
+# Edge hardening:
+# - Caddy is the only public entry point; compose publishes 80/443 (and
+#   443/udp for HTTP/3) on caddy only, and the api service has expose only
+#   (no host ports). Caddy terminates TLS and proxies to api:8000.
+# - Automatic HTTPS: naming the host enables ACME provisioning and the
+#   HTTP-to-HTTPS redirect in Caddy. Do not put another proxy in front
+#   without configuring trusted_proxies (see below).
+# - Forwarded headers: reverse_proxy defaults are used deliberately.
+#   With no trusted_proxies configured, Caddy ignores incoming
+#   X-Forwarded-For/Proto/Host (prevents client spoofing) and sets them
+#   from the direct client connection. Do NOT replace these with manual
+#   header_up values. Django sees HTTPS via X-Forwarded-Proto
+#   (server/server/settings/prod.py SECURE_PROXY_SSL_HEADER) and the real
+#   client IP only in X-Forwarded-For: Django's REMOTE_ADDR is the Caddy
+#   container address, so app code must not use REMOTE_ADDR for client
+#   identity (audit/IP-lockout code is a backend-owner follow-up).
+#   If a CDN/LB is ever placed in front of Caddy, configure
+#   servers.trusted_proxies for that provider's ranges first, otherwise
+#   genuine client IPs/XFF chains will be discarded or misread.
+# - HSTS starts at 1 day, this hostname only (no includeSubDomains, no
+#   preload). Raise max-age in steps (e.g. 7d -> 30d -> 1y) only after
+#   HTTPS on api.twodots.careers has been stable, keeping this file and
+#   prod.py SECURE_HSTS_* in sync. Add includeSubDomains only when EVERY
+#   *.twodots.careers subdomain is confirmed on HTTPS; preload is a
+#   separate, hard-to-reverse decision needing approval.
+#   The ">" prefix below sets headers after the upstream responds,
+#   overwriting Django's values, so this file is the edge authority
+#   (prod.py currently mirrors the same values).
+# - Static: /static/* is served by Caddy from the read-only staticfiles
+#   volume (/srv/static); handle_path strips the prefix. Everything else
+#   goes to Django. DEBUG=False means Django/gunicorn do not serve static.
+# - Compression: encode negotiates zstd/gzip by Accept-Encoding and, by
+#   its default matcher, only compresses text/JSON-like types (min 512B),
+#   so PDF/DOCX/images are passed through. Enable compression only here:
+#   do not also enable Django compression middleware (none is configured),
+#   to avoid double compression.
+# - Access logs are JSON on stdout; Docker's json-file driver rotates
+#   them per compose (10m x 3). Caddy redacts Cookie/Set-Cookie/
+#   Authorization/Proxy-Authorization by default (log_credentials is NOT
+#   set), but query strings are logged as-is: never put secrets/tokens in
+#   a query string. Retention is short by design (disk bound).
+# - Timeouts: read_header bounds slow header uploads; read_body caps the
+#   total request-body time, and read_body_idle/write_idle/read_timeout/
+#   write_timeout bound stalls between chunks, resetting on progress, so
+#   a slow-but-progressing large upload/download is not cut by a total
+#   cap ("write 0" = no whole-response deadline). Gunicorn's --timeout 90
+#   in compose still bounds synchronous view execution; long work belongs
+#   in Celery, not in a request.
+# - No rate limiting in Caddy, deliberately: it could break Razorpay
+#   webhook deliveries/retries and shared-IP clients. Throttling stays in
+#   the application (DRF rates in settings).
+{
+	servers {
+		timeouts {
+			read_body 300s
+			read_body_idle 60s
+			read_header 10s
+			write 0
+			write_idle 60s
+			idle 120s
+		}
+	}
+}
 
 api.twodots.careers {
-    reverse_proxy api:8000 {
-        header_up X-Forwarded-For {remote}
-        header_up X-Forwarded-Proto {scheme}
-        header_up Host {host}
-    }
+	encode zstd gzip
 
-    # Security headers.
-    header Strict-Transport-Security "max-age=31536000; includeSubDomains"
-    header X-Content-Type-Options "nosniff"
-    header X-Frame-Options "DENY"
-    header Referrer-Policy "no-referrer"
+	handle_path /static/* {
+		root * /srv/static
+		file_server
+	}
+
+	handle {
+		reverse_proxy api:8000 {
+			transport http {
+				dial_timeout 5s
+				response_header_timeout 120s
+				read_timeout 120s
+				write_timeout 60s
+			}
+		}
+	}
+
+	log {
+		output stdout
+		format json
+	}
+
+	# Security headers (">" = set after upstream response, overwriting it).
+	header >Strict-Transport-Security "max-age=86400"
+	header >X-Content-Type-Options "nosniff"
+	header >X-Frame-Options "DENY"
+	header >Referrer-Policy "strict-origin-when-cross-origin"
+	header -Server
 }

@@ -56,11 +56,26 @@ from apps.employees.models import EmployeeProfile
 from apps.employers.models import EmployerProfile
 
 
+def _client_ip(request):
+    """Return the client IP used for audit hashing and Axes lockout keying.
+
+    Precondition: in production the only edge is Caddy (the api service
+    publishes no host ports) and Caddy runs without ``trusted_proxies``, so
+    it discards any client-supplied X-Forwarded-For and sets the header from
+    the direct client connection; the first XFF entry is then the real
+    client. Where that topology does not hold (direct exposure, extra
+    proxies) XFF is spoofable and this helper must not be trusted. Falls
+    back to REMOTE_ADDR when XFF is absent/empty (dev, tests, direct calls).
+    """
+    forwarded_for = (request.META.get("HTTP_X_FORWARDED_FOR") or "").strip()
+    if forwarded_for:
+        return forwarded_for.split(",")[0].strip()
+    return request.META.get("REMOTE_ADDR") or ""
+
+
 def _ip_hash(request):
-    # lightweight, non-reversible-ish hash of remote address for audit
-    return hashlib.sha256((request.META.get("REMOTE_ADDR") or "").encode()).hexdigest()[
-        :64
-    ]
+    # lightweight, non-reversible-ish hash of client address for audit
+    return hashlib.sha256(_client_ip(request).encode()).hexdigest()[:64]
 
 
 def _validate_group_codenames(actor, codenames):

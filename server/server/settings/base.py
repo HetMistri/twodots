@@ -16,22 +16,34 @@ env = environ.Env(
     CORS_ALLOWED_ORIGINS=(list, []),
     CSRF_TRUSTED_ORIGINS=(list, []),
     DATABASE_URL=(str, "sqlite:///db.sqlite3"),
+    # Structured database parts (see DATABASES below). Empty defaults keep the
+    # DATABASE_URL path; POSTGRES_HOST is required to activate the parts path.
+    POSTGRES_HOST=(str, ""),
+    POSTGRES_PORT=(str, "5432"),
+    POSTGRES_DB=(str, ""),
+    POSTGRES_NAME=(str, ""),
+    POSTGRES_USER=(str, ""),
+    POSTGRES_PASSWORD=(str, ""),
     REDIS_URL=(str, "redis://localhost:6379/0"),
     CELERY_BROKER_URL=(str, "redis://localhost:6379/0"),
     CELERY_RESULT_BACKEND=(str, "redis://localhost:6379/1"),
-    MINIO_ENDPOINT=(str, "http://localhost:9000"),
+    MINIO_ENDPOINT=(str, ""),
     MINIO_ACCESS_KEY=(str, ""),
     MINIO_SECRET_KEY=(str, ""),
-    MINIO_BUCKET=(str, "twodots"),
+    MINIO_BUCKET=(str, ""),
     MINIO_USE_SSL=(bool, False),
+    AWS_STORAGE_BUCKET_NAME=(str, ""),
     AWS_S3_REGION_NAME=(str, ""),
     AWS_REGION=(str, ""),
+    AWS_DEFAULT_REGION=(str, ""),
     DJANGO_SECRET_KEY=(str, ""),
     RAZORPAY_KEY_ID=(str, ""),
     RAZORPAY_KEY_SECRET=(str, ""),
     RAZORPAY_WEBHOOK_SECRET=(str, ""),
     ML_MODEL_NAME=(str, "sentence-transformers/all-MiniLM-L6-v2"),
-    ML_MODEL_CACHE_DIR=(str, "/tmp/opencode/huggingface"),
+    # Default next to the server/ package (repo/.cache/huggingface locally,
+    # /app/.cache/huggingface in the image, matching the compose volume).
+    ML_MODEL_CACHE_DIR=(str, str(BASE_DIR.parent / ".cache" / "huggingface")),
     FRONTEND_URL=(str, "http://localhost:5173"),
     VERCEL_ORIGIN=(str, ""),
     EMAIL_URL=(str, "console://"),
@@ -109,9 +121,36 @@ TEMPLATES = [
     },
 ]
 
-DATABASES = {"default": env.db("DATABASE_URL")}
+# Database: prefer structured POSTGRES_* parts when a complete set is present
+# (HOST+USER+PASSWORD+DB/NAME; PORT defaults to 5432). Building the config from
+# parts avoids URL-escaping hazards: a password containing @ / : ? # %
+# corrupts an interpolated DATABASE_URL but is harmless as a discrete value,
+# so no URL-safe-password constraint applies on this path. POSTGRES_HOST is
+# required to activate it on purpose: the repo-root .env used by dev Compose
+# carries USER/PASSWORD/DB for the postgres service plus a DATABASE_URL for
+# manage.py, and must keep resolving via DATABASE_URL. Deployment Compose
+# passes the parts (including HOST) to the backend services; until it does,
+# DATABASE_URL remains the path there. When parts are absent, fall back
+# cleanly to env.db("DATABASE_URL") (sqlite default outside Compose).
+_postgres_host = env("POSTGRES_HOST", default="")
+_postgres_user = env("POSTGRES_USER", default="")
+_postgres_password = env("POSTGRES_PASSWORD", default="")
+_postgres_name = env("POSTGRES_DB", default="") or env("POSTGRES_NAME", default="")
+if _postgres_host and _postgres_user and _postgres_password and _postgres_name:
+    DATABASES = {
+        "default": {
+            "ENGINE": "django.db.backends.postgresql",
+            "NAME": _postgres_name,
+            "USER": _postgres_user,
+            "PASSWORD": _postgres_password,
+            "HOST": _postgres_host,
+            "PORT": env("POSTGRES_PORT", default="5432"),
+        }
+    }
+else:
+    DATABASES = {"default": env.db("DATABASE_URL")}
 _default_db = DATABASES["default"]
-if _default_db["ENGINE"] == "django.db.backends.postgresql":
+if _default_db.get("ENGINE") == "django.db.backends.postgresql":
     _default_db.setdefault("CONN_MAX_AGE", 60)
     _default_db.setdefault("OPTIONS", {}).setdefault("connect_timeout", 10)
 
@@ -131,7 +170,7 @@ TIME_ZONE = "UTC"
 USE_I18N = True
 USE_TZ = True
 
-STATIC_URL = "static/"
+STATIC_URL = "/static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
@@ -214,15 +253,24 @@ CACHES = {
     }
 }
 
-MINIO_ENDPOINT = env("MINIO_ENDPOINT")
-MINIO_PUBLIC_ENDPOINT = env("MINIO_PUBLIC_ENDPOINT", default="http://localhost:9000")
-MINIO_ACCESS_KEY = env("MINIO_ACCESS_KEY")
-MINIO_SECRET_KEY = env("MINIO_SECRET_KEY")
-MINIO_BUCKET = env("MINIO_BUCKET")
-MINIO_USE_SSL = env("MINIO_USE_SSL")
+# Object storage. MINIO_* is the local/MinIO name; an empty MINIO_ENDPOINT
+# means AWS S3 using the EC2 instance profile (no static access keys). The
+# bucket is MINIO_BUCKET or the canonical AWS_STORAGE_BUCKET_NAME. An empty
+# public endpoint falls back to the AWS/MinIO public endpoint handled by
+# apps/core/storage.py (never localhost:9000 in production).
+MINIO_ENDPOINT = env("MINIO_ENDPOINT", default="") or None
+MINIO_PUBLIC_ENDPOINT = env("MINIO_PUBLIC_ENDPOINT", default="") or None
+MINIO_ACCESS_KEY = env("MINIO_ACCESS_KEY", default="") or None
+MINIO_SECRET_KEY = env("MINIO_SECRET_KEY", default="") or None
+MINIO_BUCKET = env("MINIO_BUCKET", default="")
+AWS_STORAGE_BUCKET_NAME = env("AWS_STORAGE_BUCKET_NAME", default="")
+STORAGE_BUCKET = MINIO_BUCKET or AWS_STORAGE_BUCKET_NAME or "twodots"
+# TLS is mandatory for AWS S3; MINIO_USE_SSL only applies to a MinIO endpoint.
+MINIO_USE_SSL = env.bool("MINIO_USE_SSL", default=False) if MINIO_ENDPOINT else True
 AWS_S3_REGION_NAME = (
     env("AWS_S3_REGION_NAME", default="")
     or env("AWS_REGION", default="")
+    or env("AWS_DEFAULT_REGION", default="")
     or "us-east-1"
 )
 
@@ -230,10 +278,10 @@ STORAGES = {
     "default": {
         "BACKEND": "storages.backends.s3boto3.S3Boto3Storage",
         "OPTIONS": {
-            "endpoint_url": MINIO_ENDPOINT or None,
-            "access_key": MINIO_ACCESS_KEY or None,
-            "secret_key": MINIO_SECRET_KEY or None,
-            "bucket_name": MINIO_BUCKET,
+            "endpoint_url": MINIO_ENDPOINT,
+            "access_key": MINIO_ACCESS_KEY,
+            "secret_key": MINIO_SECRET_KEY,
+            "bucket_name": STORAGE_BUCKET,
             "use_ssl": MINIO_USE_SSL,
             "region_name": AWS_S3_REGION_NAME,
             "default_acl": "private",
@@ -257,25 +305,40 @@ FRONTEND_URL = env("FRONTEND_URL")
 PROFILE_PICTURE_MAX_SIZE_BYTES = env("PROFILE_PICTURE_MAX_SIZE_BYTES")
 PROFILE_PICTURE_ALLOWED_MIME_TYPES = env("PROFILE_PICTURE_ALLOWED_MIME_TYPES")
 
-# Email: default to console backend for local dev (Django 6.1 MAILERS setting).
+# Email: Django 6.1's MAILERS requires each backend's options under "OPTIONS"
+# with lowercase keys. The previous flat mapping made every send fail with
+# InvalidMailer("OPTIONS must define 'host'."). Honor TLS/SSL and query options
+# from the URL (django-environ maps smtp+tls/smtp+ssl to the SMTP backend).
 DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", default=SUPPORT_EMAIL)
 MAILERS = {
     "default": {
         "BACKEND": "django.core.mail.backends.console.EmailBackend",
+        "OPTIONS": {},
     }
 }
 _email_url = env("EMAIL_URL", default="")
-if _email_url and not _email_url.startswith("console://"):
+if _email_url and not _email_url.startswith(("console://", "consolemail://")):
     _cfg = env.email_url_config(_email_url)
-    MAILERS["default"] = {
-        "BACKEND": _cfg.get(
-            "EMAIL_BACKEND", "django.core.mail.backends.smtp.EmailBackend"
-        ),
-        "HOST": _cfg.get("EMAIL_HOST"),
-        "PORT": _cfg.get("EMAIL_PORT"),
-        "USER": _cfg.get("EMAIL_HOST_USER"),
-        "PASSWORD": _cfg.get("EMAIL_HOST_PASSWORD"),
-    }
+    _backend = _cfg.get("EMAIL_BACKEND", "django.core.mail.backends.smtp.EmailBackend")
+    if _backend == "django.core.mail.backends.smtp.EmailBackend":
+        _options = {
+            "host": _cfg.get("EMAIL_HOST"),
+            "port": _cfg.get("EMAIL_PORT"),
+            "username": _cfg.get("EMAIL_HOST_USER"),
+            "password": _cfg.get("EMAIL_HOST_PASSWORD"),
+        }
+        if _cfg.get("EMAIL_USE_TLS"):
+            _options["use_tls"] = True
+        if _cfg.get("EMAIL_USE_SSL"):
+            _options["use_ssl"] = True
+    elif _backend.endswith("filebased.EmailBackend"):
+        _options = {"path": _cfg.get("EMAIL_FILE_PATH")}
+    else:
+        _options = {}
+    if "OPTIONS" in _cfg:
+        # django-environ upper-cases query-string keys; Django expects lowercase.
+        _options.update({key.lower(): value for key, value in _cfg["OPTIONS"].items()})
+    MAILERS["default"] = {"BACKEND": _backend, "OPTIONS": _options}
 
 LOGGING = {
     "version": 1,
@@ -309,6 +372,14 @@ AXES_FAILURE_LIMIT = 5
 AXES_COOLOFF_TIME = 1  # hour
 AXES_LOCKOUT_PARAMETERS = [["ip_address", "user_agent"]]
 AXES_RESET_ON_SUCCESS = True
+# Axes 9.1.0 resolves the client IP via AXES_CLIENT_IP_CALLABLE first
+# (axes/helpers.get_client_ip_address); its django-ipware path is an optional
+# extra that is NOT installed here (requirements.txt pins django-axes==9.1.0
+# without [ipware]), so AXES_IPWARE_* settings would be no-ops. Point Axes at
+# the same _client_ip helper used for audit ip_hash (Caddy X-Forwarded-For
+# precondition documented there) so lockout keys on the real client address,
+# not the Caddy container IP that REMOTE_ADDR carries behind the edge.
+AXES_CLIENT_IP_CALLABLE = "apps.accounts.views._client_ip"
 
 AUTHENTICATION_BACKENDS = [
     "axes.backends.AxesStandaloneBackend",

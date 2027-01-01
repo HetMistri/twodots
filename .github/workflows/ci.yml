@@ -168,6 +168,57 @@ jobs:
   # ==========================================
   deploy:
     name: Deploy to AWS EC2 via SSM
+    # ---------------------------------------------------------------------
+    # DEPLOY JOB CONTRACT (keep in sync with deploy.sh and prod.sh)
+    #
+    # Purpose: deploy the backend to the existing EC2 host through SSM. It does
+    # NOT provision infrastructure, does not install CLIs, and never writes
+    # /opt/twodots/.env (the production env is managed by deploy.sh/prod.sh).
+    #
+    # Trigger/gate: push to main or manual dispatch, AND
+    # vars.TWODOTS_DEPLOY_ENABLED == 'true'. While disabled the job is skipped
+    # (not failed), so pushes to main never attempt a production deployment.
+    # environment: production, OIDC id-token, contents: read.
+    #
+    # SHA PINNING (the three paths differ on purpose):
+    #   ci.yml    DEPLOY_SHA = github.sha -> `git fetch origin main` then
+    #             `git checkout --detach "$DEPLOY_SHA"`. Immutable, exactly the
+    #             commit the CI ran. This is the reproducible path.
+    #   deploy.sh GIT_BRANCH tip (default main) -> branch-tip, NOT pinned, and
+    #             it provisions the host. Re-sync when CI changes.
+    #   prod.sh   default branch tip, or `--sha <commit>` when SHA-pinned.
+    #             Server-side, runs as ubuntu, owns flock/SHA-256.
+    #
+    # Canonical order (shared safety-critical sequence across all three paths;
+    # build placement differs, see note below):
+    #   fetch/checkout -> preflight (.env, placeholders, docker) -> build
+    #   -> pre-migration backup: start DB -> pg_isready -> pg_dump -Fc
+    #   -> pg_restore -l validation -> S3 upload -> head-object size verify
+    #   -> migrate -> model-cache chown -> up -d --remove-orphans
+    #   -> container health (docker inspect) -> HTTP /healthz
+    #   -> cron install (/usr/local/bin/twodots-db-backup 0700 +
+    #     /etc/cron.d/twodots-db-backup 0644 root, 5 fields, content verify,
+    #     systemctl enable --now cron) -> initial backup
+    # Build placement: here (and in deploy.sh) build precedes the
+    # pre-migration dump; prod.sh builds at step 9, after its verified dump
+    # (steps 3-8). The dump-before-migrate invariant is unchanged.
+    #
+    # Invariants:
+    #   - The pre-migration dump must exist, pass pg_restore -l, and match the
+    #     S3 object size before migrate runs. Any failure exits non-zero and
+    #     skips migrate.
+    #   - The cron block runs only AFTER health passes and only when BACKUP_BUCKET
+    #     is non-empty (mirrors prod.sh: skip rather than install a cron job
+    #     that cannot upload). BACKUP_CRON must be exactly 5 fields or the job
+    #     fails closed before /etc/cron.d is written.
+    #   - Secrets are never printed. Do not add `set -x` or env dumps.
+    #
+    # Known limitation: this job duplicates prod.sh's backup/cron logic instead
+    # of calling it, because prod.sh assumes ubuntu + sudo, never writes .env,
+    # and installs CLIs, while CI runs as the SSM user against an existing
+    # checkout. Duplication MUST be re-synced when prod.sh changes (notably when
+    # its flock/SHA-256 hardening lands). Do not wire this job to prod.sh.
+    # ---------------------------------------------------------------------
     runs-on: ubuntu-latest
     needs: [backend, frontend, docker, security]
     # Deploy is disabled by default. Set the repository variable
@@ -195,6 +246,7 @@ jobs:
           DEPLOY_SHA: ${{ github.sha }}
           BACKUP_BUCKET: ${{ vars.BACKUP_BUCKET || 'twodots-prod-backups-115775806821' }}
           AWS_REGION: ${{ vars.AWS_REGION || 'ap-south-1' }}
+          BACKUP_CRON: ${{ vars.BACKUP_CRON || '17 2 * * *' }}
         run: |
           set -Eeuo pipefail
           REMOTE_SCRIPT=$(cat <<EOF
@@ -314,6 +366,20 @@ jobs:
           # This is separate from the post-up daily backup.
           BACKUP_BUCKET="${BACKUP_BUCKET}"
           REGION="${AWS_REGION}"
+          BACKUP_CRON="${BACKUP_CRON}"
+          # Backup schedule guard. /etc/cron.d has exactly five time fields
+          # (no seconds field), so a 6-field schedule would write a line cron
+          # cannot parse. Validate BEFORE the pre-migration backup, the
+          # migration, the up, or the cron install, and again immediately
+          # before installing the cron entry. Both calls share this one
+          # validator so the five-field rule cannot drift between call sites.
+          validate_backup_cron() {
+            if [[ ! "\$BACKUP_CRON" =~ ^[0-9*/A-Za-z,-]+( [0-9*/A-Za-z,-]+){4}\$ ]]; then
+              echo "Invalid BACKUP_CRON '\$BACKUP_CRON': expected exactly 5 cron fields (minute hour day-of-month month day-of-week) using 0-9, *, /, -, A-Z and commas (e.g. '17 2 * * *'). Refusing to write /etc/cron.d/twodots-db-backup." >&2
+              exit 1
+            fi
+          }
+          validate_backup_cron
           PRE_MIGRATION_DUMP=""
           cleanup_pre_migration_dump() {
             if [[ -n "\${PRE_MIGRATION_DUMP:-}" && -f "\${PRE_MIGRATION_DUMP}" ]]; then
@@ -438,6 +504,75 @@ jobs:
           docker compose -f docker-compose.prod.yml ps
           curl --fail --silent --show-error \
             https://api.twodots.careers/healthz
+
+          # Daily PostgreSQL logical backup. Install the helper and the cron
+          # entry, then run the first backup so the first failure is visible
+          # now instead of at 02:17. Keep in sync with prod.sh steps 14-15
+          # (CRON_INSTALL / INITIAL_BACKUP): both write the same backup script
+          # and the same cron entry.
+          if [[ -z "\$BACKUP_BUCKET" ]]; then
+            echo "BACKUP_BUCKET is empty: the daily cron job would fail on upload, so it is NOT installed." >&2
+            echo "Skipping cron install and the initial backup (set BACKUP_BUCKET and redeploy)." >&2
+          else
+            # Re-check the schedule immediately before install (preflight already
+            # failed closed on an invalid value). Same validator, so the
+            # five-field rule cannot drift between the two call sites.
+            validate_backup_cron
+            # Root-owned system paths (/usr/local/bin, /etc/cron.d,
+            # /var/log/twodots), enabling cron, and running the 0700
+            # root-owned backup script need root. Mirror prod.sh: run
+            # directly when already root, otherwise via sudo (the SSM user
+            # has passwordless sudo, as deploy.sh already assumes).
+            CRON_SUDO=()
+            if [[ "\$(id -u)" -ne 0 ]]; then
+              CRON_SUDO=(sudo)
+            fi
+            BACKUP_SCRIPT_TMP="\$(mktemp)"
+            CRON_TMP="\$(mktemp)"
+            cat > "\$BACKUP_SCRIPT_TMP" <<'BACKUP'
+          #!/usr/bin/env bash
+          set -Eeuo pipefail
+          APP_DIR="__APP_DIR__"
+          COMPOSE_FILE="__COMPOSE_FILE__"
+          BACKUP_BUCKET="__BACKUP_BUCKET__"
+          REGION="__REGION__"
+          DB_SERVICE="__DB_SERVICE__"
+          STAMP="\$(date -u +%Y%m%dT%H%M%SZ)"
+          TMP="\$(mktemp)"
+          trap 'rm -f "\$TMP"' EXIT
+          cd "\$APP_DIR"
+          docker compose --env-file .env -f "\$COMPOSE_FILE" exec -T "\$DB_SERVICE" sh -lc '
+            : "\${POSTGRES_USER:?POSTGRES_USER is not set}"
+            : "\${POSTGRES_DB:?POSTGRES_DB is not set}"
+            exec pg_dump -Fc -U "\$POSTGRES_USER" -d "\$POSTGRES_DB"
+          ' > "\$TMP"
+          test -s "\$TMP"
+          aws s3 cp "\$TMP" "s3://\${BACKUP_BUCKET}/postgres/\${STAMP}.dump" --region "\${REGION}" --sse AES256
+          BACKUP
+            sed -i -e "s|__APP_DIR__|/opt/twodots|g" \
+              -e "s|__COMPOSE_FILE__|docker-compose.prod.yml|g" \
+              -e "s|__BACKUP_BUCKET__|\$BACKUP_BUCKET|g" \
+              -e "s|__REGION__|\$REGION|g" \
+              -e "s|__DB_SERVICE__|\$DB_SERVICE|g" \
+              "\$BACKUP_SCRIPT_TMP"
+            bash -n "\$BACKUP_SCRIPT_TMP"
+            "\${CRON_SUDO[@]}" install -m 0700 -o root -g root "\$BACKUP_SCRIPT_TMP" /usr/local/bin/twodots-db-backup
+            rm -f "\$BACKUP_SCRIPT_TMP"
+            "\${CRON_SUDO[@]}" install -d -m 0750 -o root -g root /var/log/twodots
+            "\${CRON_SUDO[@]}" touch /var/log/twodots/db-backup.log
+            "\${CRON_SUDO[@]}" chmod 0600 /var/log/twodots/db-backup.log
+            printf '%s root /usr/local/bin/twodots-db-backup >> /var/log/twodots/db-backup.log 2>&1\n' "\$BACKUP_CRON" > "\$CRON_TMP"
+            "\${CRON_SUDO[@]}" install -m 0644 -o root -g root "\$CRON_TMP" /etc/cron.d/twodots-db-backup
+            rm -f "\$CRON_TMP"
+            grep -Fq "\$BACKUP_CRON root /usr/local/bin/twodots-db-backup >> /var/log/twodots/db-backup.log" /etc/cron.d/twodots-db-backup || {
+              echo "Cron file content verification failed: /etc/cron.d/twodots-db-backup" >&2
+              exit 1
+            }
+            "\${CRON_SUDO[@]}" systemctl enable --now cron
+            echo "Installed /usr/local/bin/twodots-db-backup (0700) and /etc/cron.d/twodots-db-backup (0644, schedule \$BACKUP_CRON); cron enabled"
+            "\${CRON_SUDO[@]}" /usr/local/bin/twodots-db-backup
+            echo "Initial PostgreSQL backup uploaded to s3://\${BACKUP_BUCKET}/postgres/"
+          fi
           EOF
           )
           PARAMS=$(jq -n --arg cmd "$REMOTE_SCRIPT" '{commands: [$cmd]}')

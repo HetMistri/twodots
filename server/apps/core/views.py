@@ -1,6 +1,5 @@
 from django.conf import settings
 from django.db import IntegrityError, connections, transaction
-from django.db.utils import InterfaceError, OperationalError
 from django.http import JsonResponse
 from rest_framework import exceptions, status
 from rest_framework.permissions import AllowAny, IsAuthenticated
@@ -19,13 +18,35 @@ from apps.core.serializers import (
 )
 
 
-def healthz_payload():
-    """Return (http_status, payload) for the health check."""
-    db_ok = True
+def _database_ok():
     try:
         connections["default"].cursor().execute("SELECT 1")
-    except (InterfaceError, OperationalError):
-        db_ok = False
+        return True
+    except Exception:
+        # Any DB failure (unreachable, misconfigured backend, missing driver)
+        # must degrade the probe to 503 rather than raise a 500.
+        return False
+
+
+def _cache_ok():
+    """Check the shared cache/Redis dependency without failing the request."""
+    try:
+        from django.core.cache import cache
+
+        key = "twodots:healthcheck"
+        # Do not rely on set()'s return value (Django 6.1 backends may return
+        # None); verify the write/read round-trip instead.
+        cache.set(key, "ok", 1)
+        return cache.get(key) == "ok"
+    except Exception:
+        # A readiness probe must report degradation (503), not raise, when a
+        # cache backend is unreachable or misconfigured.
+        return False
+
+
+def healthz_payload():
+    """Return (http_status, payload) for the dependency-light /healthz probe."""
+    db_ok = _database_ok()
     payload = {
         "status": "ok" if db_ok else "degraded",
         "database": "ok" if db_ok else "error",
@@ -34,8 +55,25 @@ def healthz_payload():
     return (200 if db_ok else 503), payload
 
 
+def readyz_payload():
+    """Return (http_status, payload) for the DB + Redis readiness probe."""
+    db_ok = _database_ok()
+    cache_ok = _cache_ok()
+    payload = {
+        "status": "ok" if db_ok and cache_ok else "degraded",
+        "database": "ok" if db_ok else "error",
+        "cache": "ok" if cache_ok else "error",
+    }
+    return (200 if db_ok and cache_ok else 503), payload
+
+
 def healthz(request):
     status_code, payload = healthz_payload()
+    return JsonResponse(payload, status=status_code)
+
+
+def readyz(request):
+    status_code, payload = readyz_payload()
     return JsonResponse(payload, status=status_code)
 
 

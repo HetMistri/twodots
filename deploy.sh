@@ -1,5 +1,42 @@
 #!/usr/bin/env bash
 #
+# ---- Deployment-path contract (read before changing order or backups) ----
+#
+# There are three deploy paths sharing this safety-critical order:
+#
+#   fetch/checkout -> build -> start DB -> pg_isready -> pg_dump -Fc
+#   -> pg_restore -l validation -> S3 upload + size verify -> migrate
+#   -> model-cache chown -> up -d -> health -> cron install
+#   -> initial backup
+#
+# Build placement note: deploy.sh and ci.yml build before the pre-migration
+# dump (as listed above); prod.sh builds at step 9, after its verified dump
+# (steps 3-8). The dump-before-migrate invariant is identical in all three.
+#
+#   deploy.sh  PROVISIONING + BRANCH-TIP deploy. Provisions/repairs the EC2
+#              host and its IAM/S3/EIP, writes .env from SSM parameters,
+#              installs CLIs, and deploys the current GIT_BRANCH tip. It is
+#              NOT SHA-pinned.
+#   ci.yml     SHA-PINNED deploy of an existing checkout (github.sha, detached
+#              HEAD). It does not provision infrastructure, does not install
+#              CLIs, and never writes .env; it requires the production .env
+#              to already exist and self-heals S3_BUCKET_NAME from
+#              MINIO_BUCKET when absent.
+#   prod.sh    SERVER-SIDE deploy on the host. Supports BOTH the branch tip
+#              and an explicit --sha (SHA-pinned). Owns flock and SHA-256
+#              protections.
+#
+# Differences that matter:
+#   - deploy.sh runs the remote script as root via SSM and installs the daily
+#     /etc/cron.d/twodots-db-backup entry plus an initial backup, mirroring
+#     prod.sh steps 14-15 (CRON_INSTALL / INITIAL_BACKUP). Keep this block in
+#     sync with prod.sh when either changes.
+#   - ci.yml runs as the SSM user, requires an existing /opt/twodots/.env, and
+#     must keep the same canonical order; it does not install CLIs.
+#   - flock and SHA-256 protections are owned by prod.sh and are deliberately
+#     NOT duplicated here. Re-sync deploy.sh when those land (do not add
+#     divergent flock/checksum logic to this file).
+#
 # Twodots production provision + deploy
 # Architecture: Vercel frontend; EC2 + Docker Compose backend; private S3;
 # deployment and remote execution through SSM (no inbound SSH).
