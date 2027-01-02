@@ -6,23 +6,20 @@ G-03: employees.services profile picture helpers.
 """
 
 import pytest
-from django.test import override_settings
 from rest_framework import status
-from rest_framework.test import APIClient
 
+from apps.discovery.models import PurchaseEntitlement
 from apps.employees.models import EmployeeProfile
 from apps.payments.models import Order, Payment, RefundRecord
-from apps.discovery.models import PurchaseEntitlement
-
 
 # Reuse helpers from existing payment tests.
 from tests.test_phase4_payments import (
+    _add_order_item,
+    _checkout_signature,
+    _discoverable_employee,
     _make_employer,
     _make_employer_client,
     _make_order,
-    _add_order_item,
-    _discoverable_employee,
-    _checkout_signature,
 )
 
 
@@ -30,6 +27,7 @@ from tests.test_phase4_payments import (
 def test_g01_confirm_payment_fetch_failure_no_fulfillment(monkeypatch):
     """G-01: When _fetch_razorpay_payment raises, no fulfillment occurs."""
     import requests
+
     import apps.payments.services as svc
 
     def _boom(*, payment_id):
@@ -59,7 +57,11 @@ def test_g01_confirm_payment_fetch_failure_no_fulfillment(monkeypatch):
         format="json",
     )
     # Should fail (502) — fail closed.
-    assert resp.status_code in (status.HTTP_502_BAD_GATEWAY, status.HTTP_400_BAD_REQUEST, status.HTTP_500_INTERNAL_SERVER_ERROR), resp.data
+    assert resp.status_code in (
+        status.HTTP_502_BAD_GATEWAY,
+        status.HTTP_400_BAD_REQUEST,
+        status.HTTP_500_INTERNAL_SERVER_ERROR,
+    ), resp.data
 
     order.refresh_from_db()
     assert order.status != Order.Status.PAID
@@ -214,11 +216,12 @@ def test_g02_refunded_amount_paise_helper():
 
 @pytest.mark.django_db
 def test_g03_sanitize_profile_picture_size_limit():
-    from django.core.exceptions import ValidationError
-    from apps.employees.services import sanitize_profile_picture
     from io import BytesIO
+
     from django.core.files.uploadedfile import SimpleUploadedFile
     from PIL import Image
+
+    from apps.employees.services import sanitize_profile_picture
 
     # Too large image (> limit). Build a big-ish file by repeating; instead test
     # a normal small image passes.
@@ -233,10 +236,10 @@ def test_g03_sanitize_profile_picture_size_limit():
 
 @pytest.mark.django_db
 def test_g03_sanitize_rejects_bad_mime():
-    from django.core.exceptions import ValidationError
-    from apps.employees.services import sanitize_profile_picture
-    from io import BytesIO
+
     from django.core.files.uploadedfile import SimpleUploadedFile
+
+    from apps.employees.services import sanitize_profile_picture
 
     f = SimpleUploadedFile("evil.txt", b"not an image", content_type="text/plain")
     with pytest.raises(Exception):
@@ -246,10 +249,7 @@ def test_g03_sanitize_rejects_bad_mime():
 @pytest.mark.django_db
 def test_g03_clear_profile_picture():
     from apps.employees.services import clear_profile_picture
-    from django.contrib.auth import get_user_model
-    User = get_user_model()
     from tests.test_phase4_payments import _make_user
-    from apps.employees.models import EmployeeProfile
     user = _make_user("employee")
     profile = EmployeeProfile.objects.create(user=user)
     # ensure no crash when no picture
