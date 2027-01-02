@@ -645,6 +645,10 @@ def _prod_csrf_settings(env_overrides):
             "DJANGO_SECRET_KEY": "test-secret-key-for-prod-settings-test-only",
             "DATABASE_URL": "sqlite:////tmp/twodots-prod-settings-test.db",
             "ALLOWED_HOSTS": "localhost",
+            # Prod settings require an explicit object-storage bucket before any
+            # other validation; use a non-production test value so the subprocess
+            # can reach the CSRF assertions under test.
+            "MINIO_BUCKET": "twodots-test",
             "EMAIL_URL": "console://",
             "ALLOW_CONSOLE_EMAIL": "true",
         }

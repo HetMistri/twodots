@@ -175,6 +175,10 @@ def _run_prod_setup(env_overrides):
             "DJANGO_SECRET_KEY": "test-secret-key-for-prod-settings-test-only",
             "DATABASE_URL": "sqlite:////tmp/twodots-prod-settings-test.db",
             "ALLOWED_HOSTS": "localhost",
+            # Prod settings require an explicit object-storage bucket before any
+            # other validation; use a non-production test value so the subprocess
+            # can reach the assertions under test.
+            "MINIO_BUCKET": "twodots-test",
             # Explicit empty values override keys loaded from the repository's
             # .env by django-environ inside the subprocess.
             "CORS_ALLOWED_ORIGINS": "",
