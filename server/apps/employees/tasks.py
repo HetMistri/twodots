@@ -108,9 +108,7 @@ def extract_cv(self, cv_id):
             "experience": parsed.get("experience", []),
             "education": parsed.get("education", []),
         }
-        model_version = (
-            getattr(settings, "ML_MODEL_NAME", None) if best is not None else None
-        )
+        model_version = getattr(settings, "ML_MODEL_NAME", None)
         skipped = False
         with transaction.atomic():
             fresh = EmployeeCV.objects.select_for_update().get(pk=cv_id)
@@ -153,7 +151,10 @@ def extract_cv(self, cv_id):
             logger.warning("extract_cv: audit failed for cv %s", cv_id)
     except Exception:
         logger.warning("extract_cv: failed for cv %s", cv_id)
-        _mark_failed(cv_id)
+        try:
+            _mark_failed(cv_id)
+        except Exception:
+            logger.warning("extract_cv: _mark_failed failed for cv %s", cv_id)
     finally:
         if tmp_path and os.path.exists(tmp_path):
             try:

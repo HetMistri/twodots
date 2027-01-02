@@ -44,10 +44,7 @@ def may_view_ticket(user, ticket):
     """Object-level read permission: staff may view any ticket, owners their own."""
     if getattr(user, "is_superadmin", False):
         return True
-    if (
-        user.user_permissions.filter(codename="view_tickets").exists()
-        or user.groups.filter(permissions__codename="view_tickets").exists()
-    ):
+    if is_ticket_staff(user):
         return True
     return ticket.user_id == getattr(user, "id", None)
 
@@ -188,7 +185,9 @@ def add_attachment(
         limit = setting.ticket_attachment_max_size_bytes
     except PlatformSetting.DoesNotExist:
         limit = None
-    if limit is not None and file_size > limit:
+    if limit is None:
+        limit = 10 * 1024 * 1024
+    if file_size > limit:
         raise ValidationError(
             "File exceeds the ticket attachment size limit.",
             fields={"file_size": f"Maximum {limit} bytes."},

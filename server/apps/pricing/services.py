@@ -93,39 +93,35 @@ def create_price_version(
         "subcategory_id": subcategory.id if subcategory is not None else None,
     }
 
-    max_version = (
-        ProfilePrice.objects.filter(**scope_filters).aggregate(models.Max("version"))[
-            "version__max"
-        ]
-        or 0
-    )
-    version = max_version + 1
-
-    if ProfilePrice.objects.filter(**scope_filters, version=version).exists():
-        raise ConflictError(
-            "A profile price with this scope and version already exists.",
-            code="duplicate_version",
-        )
-    if ProfilePrice.objects.filter(
-        **scope_filters, effective_from=effective_from
-    ).exists():
-        raise ConflictError(
-            "A profile price with this scope and effective date already exists.",
-            code="duplicate_effective_from",
-        )
-
-    price = ProfilePrice(
-        scope_type=scope_type,
-        category=category,
-        subcategory=subcategory,
-        price_paise=price_paise,
-        currency="INR",
-        effective_from=effective_from,
-        is_active=True,
-        version=version,
-        changed_by=changed_by,
-    )
     with transaction.atomic():
+        locked = ProfilePrice.objects.select_for_update().filter(**scope_filters)
+        max_version = locked.aggregate(models.Max("version"))["version__max"] or 0
+        version = max_version + 1
+
+        if ProfilePrice.objects.filter(**scope_filters, version=version).exists():
+            raise ConflictError(
+                "A profile price with this scope and version already exists.",
+                code="duplicate_version",
+            )
+        if ProfilePrice.objects.filter(
+            **scope_filters, effective_from=effective_from
+        ).exists():
+            raise ConflictError(
+                "A profile price with this scope and effective date already exists.",
+                code="duplicate_effective_from",
+            )
+
+        price = ProfilePrice(
+            scope_type=scope_type,
+            category=category,
+            subcategory=subcategory,
+            price_paise=price_paise,
+            currency="INR",
+            effective_from=effective_from,
+            is_active=True,
+            version=version,
+            changed_by=changed_by,
+        )
         price.save()
     return price
 

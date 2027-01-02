@@ -21,7 +21,9 @@ from apps.pricing.services import PriceUnavailable, resolve_price
 
 def _require_employer(employer):
     """Defense-in-depth: ensure the actor is an active employer user."""
-    if employer is None or employer.role != "employer" or not employer.is_active:
+    from apps.accounts.models import User
+
+    if employer is None or employer.role != User.Role.EMPLOYER or not employer.is_active:
         raise PermissionDeniedError("employer_only", code="employer_only")
 
 
@@ -166,6 +168,14 @@ def create_entitlement(*, employer, employee, order_item, order, payment, price_
                 "status": "active",
             },
         )
+        if not created:
+            # Verify the existing entitlement matches the supplied order.
+            if entitlement.order_id != getattr(order, "id", None):
+                from apps.core.exceptions import ConflictError
+
+                raise ConflictError(
+                    "entitlement_order_mismatch", code="entitlement_order_mismatch"
+                )
         if created:
             record_audit(
                 actor=employer,

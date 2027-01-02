@@ -321,7 +321,11 @@ def confirm_payment(*, order, razorpay_payment_id, razorpay_signature):
 
         if order.status == Order.Status.PAID:
             # Idempotent replay: return the current payment without changes.
-            return order.payment
+            payment = getattr(order, "payment", None)
+            if payment is None:
+                payment = Payment.objects.filter(order=order).first()
+            if payment is not None:
+                return payment
 
         # Re-validate amount/currency against the locked order (defense in depth;
         # the values are immutable server-side, so this mirrors the pre-fetch

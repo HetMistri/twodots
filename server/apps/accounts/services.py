@@ -1,5 +1,6 @@
 import csv
 import hashlib
+import os
 import io
 import logging
 import math
@@ -30,7 +31,7 @@ from apps.employers.models import EmployerProfile
 logger = logging.getLogger("twodots.accounts")
 
 # Self-service account deletion grace period before hard delete executes.
-DELETION_GRACE_DAYS = 31
+DELETION_GRACE_DAYS = int(os.environ.get("DELETION_GRACE_DAYS", "31"))
 
 
 def generate_otp() -> str:
@@ -55,7 +56,7 @@ def create_email_otp(*, email: str, purpose: str, user=None) -> str:
         # only one active (unused) OTP can exist at a time.
         EmailOTP.objects.select_for_update().filter(
             email=email, purpose=purpose
-        ).exists()
+        ).count()
         EmailOTP.objects.filter(
             email=email, purpose=purpose, used_at__isnull=True
         ).update(used_at=timezone.now())
@@ -113,7 +114,7 @@ def send_otp_email(*, email: str, otp: str, purpose: str) -> None:
             fail_silently=False,
         )
     except Exception:  # pragma: no cover - delivery failure; log without the OTP
-        logger.warning("otp.email_delivery_failed email=%s purpose=%s", email, purpose)
+        logger.warning("otp.email_delivery_failed email_domain=%s purpose=%s", email.split("@")[-1], purpose)
 
 
 def verify_email_otp(*, email: str, otp: str, purpose: str):
@@ -185,9 +186,9 @@ def verify_email_otp(*, email: str, otp: str, purpose: str):
 
 def register_employee(*, full_name, email, password, headline="", city="", phone=""):
     email = email.lower().strip()
-    if User.objects.filter(email=email).exists():
-        return None
     with transaction.atomic():
+        if User.objects.filter(email=email).exists():
+            return None
         user = User.objects.create_user(
             email=email,
             password=password,
@@ -223,9 +224,9 @@ def register_employer(
     contact_email="",
 ):
     email = email.lower().strip()
-    if User.objects.filter(email=email).exists():
-        return None
     with transaction.atomic():
+        if User.objects.filter(email=email).exists():
+            return None
         user = User.objects.create_user(
             email=email,
             password=password,
@@ -348,9 +349,9 @@ def invite_subadmin(*, email: str, full_name: str, invited_by) -> str:
     full_name = (full_name or "").strip()
 
     with transaction.atomic():
-        SubadminInvitation.objects.filter(email=email, accepted_at__isnull=True).update(
-            is_active=False
-        )
+        SubadminInvitation.objects.select_for_update().filter(
+            email=email, accepted_at__isnull=True
+        ).update(is_active=False)
         otp = generate_otp()
         invitation = SubadminInvitation.objects.create(
             email=email,
@@ -374,7 +375,7 @@ def invite_subadmin(*, email: str, full_name: str, invited_by) -> str:
             fail_silently=False,
         )
     except Exception:  # pragma: no cover - delivery failure; log without the OTP
-        logger.warning("invitation.email_delivery_failed email=%s", email)
+        logger.warning("invitation.email_delivery_failed email_domain=%s", email.split("@")[-1])
 
     record_audit(
         actor=invited_by,
@@ -486,7 +487,7 @@ def verify_subadmin_invitation(
         action="subadmin.activated",
         target_type="user",
         target_id=user.id,
-        metadata={"email": email},
+        metadata={"invitation_id": invitation.id},
     )
     return user
 
@@ -814,7 +815,7 @@ def cancel_deletion(*, user, actor, reason: str = "") -> dict:
             action="user.deletion_cancelled",
             target_type="user",
             target_id=locked_user.id,
-            metadata={"deletion_request_ids": request_ids, "reason": reason},
+            metadata={"deletion_request_ids": request_ids},
         )
         return get_deletion_status(locked_user, now=now)
 
@@ -896,6 +897,13 @@ def execute_due_deletions(now=None) -> int:
                     EmployeeCV.objects.filter(employee__user=user)
                     .exclude(s3_key="")
                     .values_list("s3_key", flat=True)
+                )
+                from apps.tickets.models import TicketAttachment
+
+                keys_to_delete.extend(
+                    TicketAttachment.objects.filter(ticket__user=user)
+                    .exclude(file_key="")
+                    .values_list("file_key", flat=True)
                 )
                 for picture_key, thumbnail_key in EmployeeProfile.objects.filter(
                     user=user

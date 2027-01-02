@@ -2,6 +2,7 @@
 
 import hashlib
 import io
+import os
 import logging
 import secrets
 import uuid
@@ -251,7 +252,10 @@ def validate_uploaded_object(
             {"content_type": ("Declared content type does not match file contents.")},
         )
 
-    return {"size_bytes": size, "sha256": sha.hexdigest(), "mime_type": declared}
+    mime_type = sniffed if sniffed else declared
+    if declared == _DOCX_MIME_TYPE:
+        mime_type = declared
+    return {"size_bytes": size, "sha256": sha.hexdigest(), "mime_type": mime_type}
 
 
 # Weights sum to exactly 100, so no division is ever performed and there is no
@@ -318,7 +322,9 @@ def recompute_completion(employee_id):
 # BR-CAT-008: price-change confirmation services
 # ---------------------------------------------------------------------------
 
-CONFIRMATION_TTL_SECONDS = 900  # 15 minutes
+CONFIRMATION_TTL_SECONDS = int(
+    os.environ.get("CONFIRMATION_TTL_SECONDS", "900")
+)  # 15 minutes
 
 
 def _require_cart_owner(cart, employer):

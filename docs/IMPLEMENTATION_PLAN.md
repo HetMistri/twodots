@@ -784,7 +784,7 @@ Any change to product scope, payment semantics, entitlement lifetime, candidate 
 Do not use this plan to silently override `BUSINESS_RULES.md` or `ARCHITECTURE.md`.
 
 
-## 22. Phase completion evidence
+## 21. Phase completion evidence
 
 **Note:** §21 previously contained only a "Final batch" entry and no per-phase completion records existed. The per-phase records below are now added based on the verified working-tree state.
 

@@ -609,7 +609,7 @@ def test_send_otp_email_logs_delivery_failure_without_otp(api, monkeypatch, capl
             email="fail@test.com", otp="123456", purpose="registration"
         )
     assert "otp.email_delivery_failed" in caplog.text
-    assert "fail@test.com" in caplog.text
+    assert "test.com" in caplog.text
     assert "registration" in caplog.text
     # The raw OTP must never appear in logs.
     assert "123456" not in caplog.text

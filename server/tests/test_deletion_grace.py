@@ -402,7 +402,6 @@ def test_cancel_scheduled_deletion_clears_fields_cancels_request_and_audits(
     assert audit.actor_id == user.id
     assert audit.metadata == {
         "deletion_request_ids": [deletion_request.id],
-        "reason": "Changed mind",
     }
 
     second = _auth_client(user).post(DELETION_CANCEL_URL, {}, format="json")
