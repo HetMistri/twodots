@@ -23,7 +23,11 @@ def _require_employer(employer):
     """Defense-in-depth: ensure the actor is an active employer user."""
     from apps.accounts.models import User
 
-    if employer is None or employer.role != User.Role.EMPLOYER or not employer.is_active:
+    if (
+        employer is None
+        or employer.role != User.Role.EMPLOYER
+        or not employer.is_active
+    ):
         raise PermissionDeniedError("employer_only", code="employer_only")
 
 

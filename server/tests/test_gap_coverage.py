@@ -66,12 +66,15 @@ def test_g01_confirm_payment_fetch_failure_no_fulfillment(monkeypatch):
     order.refresh_from_db()
     assert order.status != Order.Status.PAID
     assert not Payment.objects.filter(order=order).exists()
-    assert not PurchaseEntitlement.objects.filter(employer=employer, employee=profile).exists()
+    assert not PurchaseEntitlement.objects.filter(
+        employer=employer, employee=profile
+    ).exists()
 
 
 # ---------------------------------------------------------------------------
 # G-02: refunds
 # ---------------------------------------------------------------------------
+
 
 @pytest.mark.django_db
 def test_g02_duplicate_refund_id_rejected():
@@ -80,7 +83,9 @@ def test_g02_duplicate_refund_id_rejected():
     employer = _make_employer()
     employee = _discoverable_employee(price_paise=50000)
     profile = employee.employee_profile
-    order = _make_order(employer, total_paise=50000, razorpay_order_id="order_refund_dup")
+    order = _make_order(
+        employer, total_paise=50000, razorpay_order_id="order_refund_dup"
+    )
     _add_order_item(order, profile, unit_price_paise=50000)
     # Mark order paid with a payment.
     payment = Payment.objects.create(
@@ -120,7 +125,9 @@ def test_g02_refund_exceeds_remaining():
     employer = _make_employer()
     employee = _discoverable_employee(price_paise=50000)
     profile = employee.employee_profile
-    order = _make_order(employer, total_paise=50000, razorpay_order_id="order_refund_exceed")
+    order = _make_order(
+        employer, total_paise=50000, razorpay_order_id="order_refund_exceed"
+    )
     _add_order_item(order, profile, unit_price_paise=50000)
     payment = Payment.objects.create(
         order=order,
@@ -157,7 +164,9 @@ def test_g02_non_paid_order_rejected():
     employer = _make_employer()
     employee = _discoverable_employee(price_paise=50000)
     profile = employee.employee_profile
-    order = _make_order(employer, total_paise=50000, razorpay_order_id="order_refund_unpaid")
+    order = _make_order(
+        employer, total_paise=50000, razorpay_order_id="order_refund_unpaid"
+    )
     _add_order_item(order, profile, unit_price_paise=50000)
     payment = Payment.objects.create(
         order=order,
@@ -214,6 +223,7 @@ def test_g02_refunded_amount_paise_helper():
 # G-03: profile picture
 # ---------------------------------------------------------------------------
 
+
 @pytest.mark.django_db
 def test_g03_sanitize_profile_picture_size_limit():
     from io import BytesIO
@@ -250,6 +260,7 @@ def test_g03_sanitize_rejects_bad_mime():
 def test_g03_clear_profile_picture():
     from apps.employees.services import clear_profile_picture
     from tests.test_phase4_payments import _make_user
+
     user = _make_user("employee")
     profile = EmployeeProfile.objects.create(user=user)
     # ensure no crash when no picture

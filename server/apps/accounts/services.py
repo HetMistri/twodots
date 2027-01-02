@@ -114,7 +114,11 @@ def send_otp_email(*, email: str, otp: str, purpose: str) -> None:
             fail_silently=False,
         )
     except Exception:  # pragma: no cover - delivery failure; log without the OTP
-        logger.warning("otp.email_delivery_failed email_domain=%s purpose=%s", email.split("@")[-1], purpose)
+        logger.warning(
+            "otp.email_delivery_failed email_domain=%s purpose=%s",
+            email.split("@")[-1],
+            purpose,
+        )
 
 
 def verify_email_otp(*, email: str, otp: str, purpose: str):
@@ -375,7 +379,9 @@ def invite_subadmin(*, email: str, full_name: str, invited_by) -> str:
             fail_silently=False,
         )
     except Exception:  # pragma: no cover - delivery failure; log without the OTP
-        logger.warning("invitation.email_delivery_failed email_domain=%s", email.split("@")[-1])
+        logger.warning(
+            "invitation.email_delivery_failed email_domain=%s", email.split("@")[-1]
+        )
 
     record_audit(
         actor=invited_by,
