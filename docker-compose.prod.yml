@@ -24,18 +24,25 @@ x-backend-environment: &backend-environment
   DJANGO_SETTINGS_MODULE: server.settings.prod
 
   # Database: structured POSTGRES_* parts are canonical in prod. base.py
-  # builds DATABASES["default"] from these discrete values when the complete
-  # set (HOST+USER+PASSWORD+DB) is present, so POSTGRES_PASSWORD is passed
+  # builds DATABASES from these discrete values when the complete set
+  # (HOST+USER+PASSWORD+DB/NAME) is present, so POSTGRES_PASSWORD is passed
   # verbatim and may contain reserved URL characters (@ / : ? # %) — there is
-  # no URL-safe-password constraint on this path. DATABASE_URL is deliberately
-  # not set here: it remains only a dev/test fallback inside settings
-  # (env.db("DATABASE_URL") when the structured parts are absent). POSTGRES_HOST
-  # must be present to activate the structured path.
+  # no URL-safe-password constraint on this path. POSTGRES_DB/POSTGRES_USER are
+  # intentionally NOT defaulted here: when they are absent, the backend must
+  # fall back to DATABASE_URL below instead of silently using twodots/twodots
+  # defaults that may not match that URL. The postgres service keeps its own
+  # first-boot defaults. DATABASE_URL is deliberately not set when the complete
+  # structured parts are present; base.py prefers the structured path.
   POSTGRES_HOST: postgres
   POSTGRES_PORT: "5432"
-  POSTGRES_DB: ${POSTGRES_DB:-twodots}
-  POSTGRES_USER: ${POSTGRES_USER:-twodots}
+  POSTGRES_DB: ${POSTGRES_DB:-}
+  POSTGRES_USER: ${POSTGRES_USER:-}
   POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
+  # Optional DATABASE_URL passthrough. When complete POSTGRES_* parts are
+  # present, base.py prefers the structured path and ignores this. When
+  # POSTGRES_DB/POSTGRES_USER are absent, this is the database source and
+  # prod.py requires it. Set exactly one complete mechanism in the host .env.
+  DATABASE_URL: ${DATABASE_URL:-}
 
   # Redis / Celery
   # REDIS_URL feeds Django's CACHES. Celery reads CELERY_BROKER_URL (DB 0) and

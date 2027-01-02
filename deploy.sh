@@ -745,6 +745,17 @@ pre_migration_backup || {
   exit 1
 }
 
+# Verify the exact environment the migrate one-shot receives before migrating.
+# Fails fast with the settings error (missing DATABASE_URL or incomplete
+# POSTGRES_*) instead of after the pre-migration backup, and catches a
+# stale/incomplete service environment. Loads settings only: it does not
+# connect to the database or apply anything.
+docker compose --env-file .env -f "$COMPOSE_FILE" run --rm --no-deps "$API_SERVICE" \
+  python -c "import server.settings.prod" || {
+    echo "API settings failed to load with the deployed environment; migrations not run." >&2
+    exit 1
+  }
+
 # Migrations are a controlled step; the API container no longer runs them on startup.
 docker compose --env-file .env -f "$COMPOSE_FILE" run --rm "$API_SERVICE" python manage.py migrate --noinput
 # Repair a pre-existing root-owned model cache volume before the API starts.

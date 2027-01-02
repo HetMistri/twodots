@@ -631,6 +631,48 @@ validate_env_guards() {
   fi
 }
 
+# Read a database-related variable from the process environment first (Compose
+# interpolation gives shell environment precedence over --env-file) and then the
+# host .env. Values are never printed by callers.
+db_env_get() {
+  local key="$1" value
+  value="${!key-}"
+  if [[ -n "$value" ]]; then printf '%s' "$value"; return 0; fi
+  env_get "$key" || true
+}
+
+# Fail closed unless the host .env/environment provides exactly one usable
+# database mechanism that the Compose api/worker/beat services will receive:
+# complete POSTGRES_DB/POSTGRES_USER/POSTGRES_PASSWORD (canonical; base.py
+# builds DATABASES from the parts) or DATABASE_URL (used when POSTGRES_DB and
+# POSTGRES_USER are not both set). POSTGRES_PASSWORD is required either way
+# because the postgres service needs it. POSTGRES_DB (not POSTGRES_NAME) is
+# required because that is the name the postgres service and Compose anchor
+# use. This runs before the backup/migrate steps so a mismatch fails with an
+# explicit message instead of the confusing settings ValueError after a dump.
+validate_database_config() {
+  local db_url pg_db pg_user pg_pass
+  db_url="$(db_env_get DATABASE_URL || true)"
+  pg_db="$(db_env_get POSTGRES_DB || true)"
+  pg_user="$(db_env_get POSTGRES_USER || true)"
+  pg_pass="$(db_env_get POSTGRES_PASSWORD || true)"
+
+  [[ -n "$pg_pass" ]] || die "POSTGRES_PASSWORD is missing/empty in $ENV_FILE_ABS (or the environment); the postgres service cannot start and the api cannot resolve a database. Set POSTGRES_PASSWORD or DATABASE_URL."
+
+  if [[ -n "$pg_user" && -n "$pg_pass" && -n "$pg_db" ]]; then
+    ok "Database config: complete POSTGRES_DB/POSTGRES_USER/POSTGRES_PASSWORD (canonical structured path)"
+    return 0
+  fi
+
+  if [[ -n "$db_url" ]]; then
+    ok "Database config: DATABASE_URL present (api will use it because POSTGRES_DB/POSTGRES_USER are not both set)"
+    warn "Ensure DATABASE_URL targets the Compose postgres service (default database/user twodots/twodots at postgres:5432), or set POSTGRES_DB/POSTGRES_USER in $ENV_FILE_ABS."
+    return 0
+  fi
+
+  die "No usable database configuration in $ENV_FILE_ABS: set complete POSTGRES_DB/POSTGRES_USER/POSTGRES_PASSWORD (canonical) or DATABASE_URL. Refusing to run migrations."
+}
+
 # Enforce .env permissions. Metadata only: contents are never modified.
 # If group/other-readable: warn, chmod 0600 (sudo if needed), verify the mode,
 # and verify ownership is ubuntu. If chmod/ownership cannot be done safely,
@@ -891,6 +933,7 @@ if [[ -n "$BACKUP_BUCKET" ]]; then
 fi
 
 validate_env_guards "$ALLOW_PLACEHOLDERS"
+validate_database_config
 validate_backup_cron
 
 # Required host directories for later steps (backup bin/cron/log under
@@ -1058,6 +1101,7 @@ fi
 
 # Re-verify the live .env after the checkout (it must be untouched).
 validate_env_guards "$ALLOW_PLACEHOLDERS"
+validate_database_config
 ok "Checked out $TARGET_DESC ($NEW_HEAD); .env untouched and re-validated"
 
 # --------------------------- Pre-migration backup ------------------------
@@ -1271,6 +1315,14 @@ WARNING: Migrations run while the old api/worker/beat containers may still be ru
   - App rollback does NOT reverse migrations. Database recovery is a separate
     restore into a scratch database (see the failure report/runbook).
 WARN
+
+# Verify the exact environment the migrate one-shot receives before running
+# migrations. This fails fast with the settings error (missing DATABASE_URL or
+# incomplete POSTGRES_*) instead of after a successful dump, and catches a
+# stale/incomplete service environment. It loads settings only: it does not
+# connect to the database or apply anything.
+compose run --rm --no-deps "$API_SERVICE" python -c "import server.settings.prod" \
+  || abort "API settings failed to load with the deployed environment; migrations not run. Pre-migration dump: $DUMP_PATH"
 
 compose run --rm "$API_SERVICE" python manage.py migrate --noinput \
   || abort "Migrations failed; the stack was not restarted. Pre-migration dump: $DUMP_PATH"

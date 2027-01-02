@@ -305,7 +305,7 @@ jobs:
             fi
           fi
           docker compose -f docker-compose.prod.yml config -q
-          docker compose -f docker-compose.prod.yml build
+          docker compose --env-file /opt/twodots/.env -f docker-compose.prod.yml build
 
           # Ensure curl/unzip exist. The default SSM user on Ubuntu EC2 is not root,
           # so system-prefix installs can fail later. Install with apt when
@@ -462,14 +462,23 @@ jobs:
             exit 1
           }
 
-          docker compose -f docker-compose.prod.yml run \
+          # Verify the exact environment the migrate one-shot receives before
+          # migrating. Fails fast with the settings error (missing DATABASE_URL
+          # or incomplete POSTGRES_*) instead of after the pre-migration dump.
+          docker compose --env-file /opt/twodots/.env -f docker-compose.prod.yml run \
+            --rm --no-deps api \
+            python -c "import server.settings.prod" || {
+              echo "API settings failed to load with the deployed environment; migrations not run." >&2
+              exit 1
+            }
+          docker compose --env-file /opt/twodots/.env -f docker-compose.prod.yml run \
             --rm api \
             python manage.py migrate --noinput
           # Fix any pre-existing root-owned model cache volume before the API starts.
-          docker compose -f docker-compose.prod.yml run \
+          docker compose --env-file /opt/twodots/.env -f docker-compose.prod.yml run \
             --rm --user root api \
             chown -R appuser:appuser /app/.cache/huggingface
-          docker compose -f docker-compose.prod.yml up \
+          docker compose --env-file /opt/twodots/.env -f docker-compose.prod.yml up \
             -d --remove-orphans
           API_SERVICE="api"
           # Wait for the API container and verify its Docker health status.
