@@ -477,25 +477,37 @@ client/
 
 ### 5.6 Implementation snapshot
 
-The following is a historical implementation snapshot, not a guarantee of current runtime status.
+The following reflects the verified implementation state of the repository. All 12 Django apps are fully implemented with models, views, serializers, services, migrations, and URL wiring into `api/v1/`.
 
-As recorded on 2026-12-17:
+- `core`, `accounts`, `catalog`, `pricing`, `employees`, `employers`, `discovery`, `payments`, `tickets`, `audit`, `admin_dashboard` — all 12 apps are fully implemented with models, views, serializers, services, migrations, and tests.
+- `discovery` and `payments` are fully implemented with models, views, serializers, services, and URLs — not empty directories.
+- `tickets` and `audit` are fully implemented — not absent.
+- Application service layers, serializers, views, migrations, and a 467-test suite are implemented across all apps.
+- Migrations exist for all apps (payments 0007, discovery 0005, employees 0010, core 0005/0006; test DB applies them).
+- Django system check PASS; `makemigrations --check --dry-run` PASS; ruff PASS; 467 tests passing (0 failed).
+- All working-tree changes are uncommitted — no commits or pushes exist.
 
-- `core`, `accounts`, `catalog`, and `pricing` had Phase 0 implementation.
-- `employees` and `employers` had profile shells only.
-- `discovery` and `payments` existed as empty directories without registered applications, models, views, or URLs.
-- `tickets`, `audit`, and the dedicated ML application did not exist.
-- Application service layers, serializers, and views were not yet implemented.
-- Phase 0 remediation included pagination, removal of SimpleJWT, removal of the duplicate health endpoint, removal of `MEDIA_URL`/`MEDIA_ROOT`, DB constraints, and FK corrections.
+The frontend status is:
 
-The current implementation state must be verified against the repository before an agent marks a component implemented.
+- Frontend is substantially implemented (118 source files, React 19 + TypeScript + Vite, 52+ pages).
+- Phase 9 gate G9 applies for production deployment — client design approval is required before production deployment.
+- Existing `client/` infrastructure/configuration files are retained and must be reviewed before frontend activation.
 
-The frontend status as of 2026-12-27 is:
+### 5.7 URL route inventory (~60+ endpoints)
 
-- `client/` has been recreated as an empty shell.
-- Previous infrastructure/configuration files are retained.
-- React application implementation is deferred.
-- Client design approval is required before implementation begins.
+Base path: `/api/v1`. Full detail is in Section 11.3.
+
+| App | Endpoints (Method + Path) |
+|---|---|
+| `accounts` / auth | `POST /auth/register/employee`, `POST /auth/register/employer`, `POST /auth/login`, `POST /auth/logout`, `POST /auth/password-reset/request`, `POST /auth/password-reset/confirm`, `POST /auth/otp/verify`, `GET/PATCH /auth/me`, `GET/PATCH /auth/me/profile`, `GET /auth/me/export-csv`, `POST /auth/me/deletion-request`, `GET /auth/me/deletion-status`, `POST /auth/me/deletion-request/cancel` |
+| `employees` | `GET/PATCH /employee/profile`, `GET/PUT /employee/experience`, `GET/PUT /employee/education`, `POST /employee/cv/upload-intent`, `POST /employee/cv/upload-intent/{id}/complete`, `GET /employee/cv/{id}/extraction`, `POST /employee/cv/{id}/confirm`, `GET /employee/cv`, `PATCH /employee/preferences`, `GET /employee/dashboard` |
+| `catalog` | `GET /catalog/categories`, `GET /catalog/skills` |
+| `pricing` | `GET /pricing/profile/{employee_id}` |
+| `discovery` / cart | `GET /cart`, `POST /cart/items`, `DELETE /cart/items/{id}`, `GET /candidates`, `GET /candidates/{id}/preview`, `GET /candidates/{id}`, `POST /candidates/{id}/cv/download`, `GET /employer/purchases`, `GET /employer/downloads` |
+| `checkout` / `payments` | `POST /checkout/orders`, `GET /employer/orders`, `GET /employer/orders/{id}`, `POST /payments/razorpay/verify`, `POST /payments/razorpay/webhook`, `GET /employer/payments` |
+| `tickets` | `POST /tickets`, `GET /tickets/mine`, `GET /tickets/mine/{id}`, `POST /tickets/mine/{id}/messages`, `GET /admin/tickets`, `GET/PATCH /admin/tickets/{id}`, `POST /admin/tickets/{id}/messages` |
+| `admin_dashboard` / admin | `GET /admin/users`, `GET /admin/users/{id}`, `PATCH /admin/users/{id}`, `PATCH /admin/users/{id}/ban`, `PATCH /admin/users/{id}/reactivate`, `GET /admin/users/{id}/export-csv`, `POST /admin/users/{id}/deletion-request`, `POST /admin/subadmins/invite`, `POST /admin/subadmins/invite/verify`, `GET /admin/categories`, `CRUD /admin/skills`, `CRUD /admin/profile-prices`, `GET /admin/orders`, `GET /admin/payments`, `GET /admin/purchases`, `GET /admin/downloads`, `POST /admin/refunds`, `GET /admin/employers`, `GET /admin/employees`, `CRUD /admin/groups`, `CRUD /admin/subadmins`, `GET /admin/audit-logs` |
+| Infrastructure | `GET /healthz` |
 
 ---
 

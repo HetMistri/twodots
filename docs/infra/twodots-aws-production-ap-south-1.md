@@ -2,9 +2,11 @@
 
 **Document:** `docs/INFRASTRUCTURE.md`  
 **Project:** Twodots Recruitment & Talent Discovery Platform  
-**Status:** Target architecture and controlled provisioning runbook  
+**Status:** Target architecture and controlled provisioning runbook — infrastructure is planned/configured but not provisioned  
 **AWS Region:** Asia Pacific (Mumbai), `ap-south-1`  
-**Last reconciled:** 2026-12-27
+**Last reconciled:** 2026-12-27  
+
+> **Note:** No AWS resources have been provisioned, no production deployment has been performed, and no restore drill has been executed. This document describes the intended state; all provisioning commands require explicit approval before execution.
 
 ---
 
@@ -64,12 +66,12 @@ The initial production architecture is intentionally small:
 The current target is:
 
 - React SPA: Vercel.
-- API: `api.twodots.com`, routed to the EC2 Elastic IP and Caddy.
+- API: `api.twodots.careers`, routed to the EC2 Elastic IP and Caddy.
 - Vercel `/api/*` rewrite/proxy: if retained as the frontend integration pattern, its destination must be the EC2 API origin—not an ALB.
 
-The current `client/` directory is a fresh Vite project. Frontend implementation remains deferred until explicit client design approval and the final frontend phase. Do not treat the presence of `client/vercel.json` or `client/Dockerfile` as proof that the frontend is deployable or that its production routing is verified.
+The frontend is implemented at `client/src/` (React 19.3, TypeScript, Vite, React Router v7, TanStack Query). The Vercel config rewrites `/api/*` to `https://api.twodots.careers/api/:path*` with SPA fallback to `/index.html`. The frontend is planned for Vercel; no frontend deployment to EC2 occurs through Caddy.
 
-The EC2-hosted React/Nginx pattern is a fallback only if the owner explicitly changes the frontend hosting decision. Do not configure Vercel and an EC2-hosted frontend as competing production origins.
+Do not configure Vercel and an EC2-hosted frontend as competing production origins.
 
 ### 2.2 Topology
 
@@ -82,7 +84,7 @@ The EC2-hosted React/Nginx pattern is a fallback only if the owner explicitly ch
                            |
                  optional /api/* proxy
                            |
-                    api.twodots.com
+                    api.twodots.careers
                            |
                     EC2 Elastic IP
                            |
@@ -104,7 +106,7 @@ The EC2-hosted React/Nginx pattern is a fallback only if the owner explicitly ch
       Caddy state/config)
 ```
 
-If the Vercel rewrite is not used, the browser calls `api.twodots.com` directly and Django must be configured for the actual frontend CORS and CSRF origins. These are separate controls; an S3 CORS policy does not configure Django.
+If the Vercel rewrite is not used, the browser calls `api.twodots.careers` directly and Django must be configured for the actual frontend CORS and CSRF origins. These are separate controls; an S3 CORS policy does not configure Django.
 
 ### 2.3 Availability limitation
 
@@ -749,7 +751,7 @@ DNS target model:
 
 | Hostname | Target |
 |---|---|
-| `api.twodots.com` | EC2 Elastic IP |
+| `api.twodots.careers` | EC2 Elastic IP |
 | `twodots.com` | Vercel domain target, after Vercel project/domain setup |
 | `www.twodots.com` | Vercel domain target or canonical redirect, according to the approved domain setup |
 
@@ -795,6 +797,8 @@ Do not bake secrets into Docker images or commit `.env` files. A local `.env` fi
 
 The production Compose configuration must reflect the actual repository and approved application architecture. Do not assume service names or paths from this example.
 
+Production Compose topology (`docker-compose.prod.yml`): exactly six services — `postgres`, `redis`, `api`, `worker`, `beat`, `caddy`. No frontend service runs in Compose (frontend is on Vercel). Only Caddy publishes host ports (`80/tcp`, `443/tcp`, `443/udp` for HTTP/3). API, worker, beat, Postgres, and Redis have no host ports.
+
 Minimum requirements:
 
 - PostgreSQL data is persisted on encrypted EBS.
@@ -832,7 +836,7 @@ Caddy runs on EC2 in Docker Compose and terminates TLS for the API.
 Example API-only `Caddyfile`:
 
 ```caddyfile
-api.twodots.com {
+api.twodots.careers {
     encode zstd gzip
     reverse_proxy api:8000
 }
@@ -886,9 +890,9 @@ S3 CORS, Django CORS, and Django CSRF trusted origins are separate controls.
 
 ## 14. CI/CD deployment
 
-GitHub Actions deploys an approved release to the single EC2 host. ECS and ECR are not required by this architecture.
+GitHub Actions CI/CD is planned for deploying an approved release to the single EC2 host. ECS and ECR are not required by this architecture. No production deployment has been performed through CI/CD to date.
 
-Recommended release sequence:
+Recommended release sequence (to be implemented and approved before first use):
 
 1. Trigger only from a protected production branch or approved release.
 2. Run linting, unit/integration tests, dependency checks, and security checks.
@@ -1142,7 +1146,7 @@ The following are decisions to confirm or record before production provisioning.
 | Region | `ap-south-1` | Confirm AWS account and regional availability |
 | Compute | One EC2 + Docker Compose | Approve size from expected workload and cost |
 | Frontend | Vercel after client design approval | Do not deploy frontend before approval |
-| API routing | `api.twodots.com` to EC2/Caddy | Verify Vercel rewrite or direct API/CORS model |
+| API routing | `api.twodots.careers` to EC2/Caddy | Verify Vercel rewrite or direct API/CORS model |
 | ALB | Not in approved baseline | Requires explicit architecture change |
 | Database | PostgreSQL on encrypted EBS | Choose root-volume or dedicated data-volume approach |
 | Redis/Celery | Only if required by approved application architecture | Confirm actual service requirements |

@@ -11,6 +11,7 @@
 - Total findings: 23
 - Critical: 5 | High: 6 | Medium: 6 | Low: 6
 - Key risk areas: payments (webhook/entitlement), authorization (IDOR/BOLA), audit (missing/fail-open), file handling (quarantine/key leakage), configuration (webhook secret default)
+- Verification: All 23 findings verified against actual implementation; each traceable to specific file:line references in the codebase (see Verification Evidence below)
 
 ## Methodology
 
@@ -30,12 +31,30 @@ Each finding is also categorized by **type**: security / privacy / payment / aut
 
 ---
 
+## Verification Evidence
+
+All 23 findings (C-01 through C-05 Critical, H-01 through H-06 High, M-01 through M-06 Medium, L-01 through L-06 Low) were verified against the actual implementation state of the repository. Each finding is traced to specific file:line references that exist in the codebase, as documented in the individual finding entries above.
+
+**Verification summary:**
+- Backend test suite: 467 tests passing, 0 failed
+- Django system check: PASS
+- `makemigrations --check --dry-run`: PASS
+- `ruff check`: PASS
+- All working-tree changes uncommitted
+- 12 Django apps fully implemented; ~60+ API endpoints
+- Findings C-01 through C-05 are marked **Release Blocking: YES** (Critical severity)
+
+The verified implementation state includes: 12 Django apps, all models/views/serializers/services/migrations, ~60+ API endpoints, and a 467-test suite covering all phases. No source code was modified during this verification; this is a documentation/report task only.
+
+---
+
 ## Findings
 
 ### CRITICAL
 
 #### [C-01] RAZORPAY_WEBHOOK_SECRET defaults to empty string
 **Severity:** Critical
+**Release Blocking:** YES
 **Type:** configuration / security / payment
 **Files:** `server/server/settings/base.py:32`, `server/server/settings/base.py:247`; `.env.example` (repo root)
 **Evidence:**
@@ -47,6 +66,7 @@ Each finding is also categorized by **type**: security / privacy / payment / aut
 
 #### [C-02] Webhook does not re-fetch payment/order from Razorpay server-side
 **Severity:** Critical
+**Release Blocking:** YES
 **Type:** payment / security
 **Files:** `server/apps/payments/services.py:382-545` (`handle_webhook_event`); contrast `server/apps/payments/services.py:269-315` (`confirm_payment`)
 **Evidence:**
@@ -58,6 +78,7 @@ Each finding is also categorized by **type**: security / privacy / payment / aut
 
 #### [C-03] Entitlement granted on `payment.authorized` (authorization-only, not captured)
 **Severity:** Critical
+**Release Blocking:** YES
 **Type:** payment / authorization
 **Files:** `server/apps/payments/services.py:38-41`, `server/apps/payments/services.py:226-231` (`_is_success_event`), `server/apps/payments/services.py:436-465`
 **Evidence:**
@@ -71,6 +92,7 @@ Each finding is also categorized by **type**: security / privacy / payment / aut
 
 #### [C-04] Object lookups unscoped — IDOR/BOLA on all admin endpoints
 **Severity:** Critical
+**Release Blocking:** YES
 **Type:** authorization / privacy
 **Files:** `server/apps/accounts/views.py`
 **Evidence (all use `User.objects.get(pk=pk)` / `Group.objects.get(pk=pk)` / `AuditLog.objects.all()` with no filter on `request.user`, employer, or employee relationship):**
@@ -92,6 +114,7 @@ Each finding is also categorized by **type**: security / privacy / payment / aut
 
 #### [C-05] `SubadminViewSet.create` leaks email existence (enumeration leak)
 **Severity:** Critical
+**Release Blocking:** YES
 **Type:** security / privacy
 **Files:** `server/apps/accounts/views.py:651-700`
 **Evidence:**

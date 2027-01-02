@@ -2,20 +2,33 @@
 
 **Date:** 2026-12-30
 **Scope:** High-priority improvements identified from architecture deep dive
-**Status:** Planning document — not yet implemented
-**Constraint:** All changes must be backend-only (frontend is deferred). No commits, pushes, or deployments. No migration application without explicit authorization.
+**Status:** Planning document — not yet implemented (all items planned but NOT implemented)
+**Constraint:** All changes must be backend-only (frontend is code-complete but gated). No commits, pushes, or deployments. No migration application without explicit authorization.
+
+**Current verified state:**
+- Backend test suite: 467 tests passing, 0 failed
+- Django system check: PASS
+- `makemigrations --check --dry-run`: PASS
+- `ruff check`: PASS
+- All working-tree changes uncommitted
+- 12 Django apps fully implemented; ~60+ API endpoints
+- Frontend: code-complete (118 source files, React 19 + TypeScript + Vite) but gated pending design approval
 
 ---
 
 ## Sprint Objectives (Priority Order)
 
-1. **Rate limiting & throttling** on auth, OTP, and payment endpoints (security-critical)
-2. **OpenAPI/Swagger documentation** via drf-spectacular (API contract for Phase 9 frontend)
-3. **Structured logging + correlation IDs** (production observability)
-4. **SSE endpoints** for CV extraction progress and payment confirmation (UX improvement)
-5. **pgBouncer** in Docker Compose (connection stability)
-6. **Response caching** for catalog/pricing (read performance)
-7. **Audit log hash chaining** (forensic integrity)
+All items below are **planned but NOT implemented**. They are candidates for future sprint work.
+
+1. **Rate limiting & throttling** on auth, OTP, and payment endpoints (security-critical) — planned, not implemented
+2. **OpenAPI/Swagger documentation** via drf-spectacular (API contract for Phase 9 frontend) — planned, not implemented
+3. **Structured logging + correlation IDs** (production observability) — planned, not implemented
+4. **SSE endpoints** for CV extraction progress and payment confirmation (UX improvement) — planned, not implemented
+5. **pgBouncer** in Docker Compose (connection stability) — planned, not implemented
+6. **Response caching** for catalog/pricing (read performance) — planned, not implemented
+7. **Audit log hash chaining** (forensic integrity) — planned, not implemented
+
+**Note:** No items in this plan have been implemented. All verification commands at the end of this document are to be run against the current (unimplemented) state; none of the described changes exist in code yet.
 
 ---
 
@@ -283,19 +296,21 @@ ruff check .                              # Lint
 
 ## Risk Notes
 
-1. Rate limiting in tests: Test settings must override throttle rates to avoid false failures.
-2. SSE + reverse proxy: Caddy must not buffer SSE. Test with curl -N against the SSE endpoint.
-3. pgBouncer transaction mode: Verify no code uses session-level PostgreSQL features.
-4. Cache invalidation: Must invalidate on ALL write paths (create, update, delete). Missing one = stale data bug.
-5. Audit hash migration: Existing audit records will have empty hashes. Handle previous_hash="" for first record.
-6. Correlation ID in Celery: Verify contextvar propagates correctly through apply_async and delay.
+1. **Implementation state:** All items in this plan are planned but NOT implemented. No code changes exist yet for any objective. Tests, lint, and system checks below reflect the current verified state (467 tests passing), not the planned changes.
+2. Rate limiting in tests: Test settings must override throttle rates to avoid false failures.
+3. SSE + reverse proxy: Caddy must not buffer SSE. Test with curl -N against the SSE endpoint.
+4. pgBouncer transaction mode: Verify no code uses session-level PostgreSQL features.
+5. Cache invalidation: Must invalidate on ALL write paths (create, update, delete). Missing one = stale data bug.
+6. Audit hash migration: Existing audit records will have empty hashes. Handle previous_hash="" for first record.
+7. Correlation ID in Celery: Verify contextvar propagates correctly through apply_async and delay.
+8. **Backend-only constraint:** All changes must be backend-only. The frontend is code-complete but gated pending design approval; no frontend changes are part of this plan.
 
 ---
 
 ## Post-Sprint Checklist
 
 - [ ] All new tests pass
-- [ ] Full backend suite still passes (475+ tests)
+- [ ] Full backend suite still passes (467 tests)
 - [ ] makemigrations --check --dry-run clean
 - [ ] ruff check clean
 - [ ] python manage.py check clean

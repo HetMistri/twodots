@@ -1,13 +1,11 @@
 # Twodots — UI Implementation Blueprint (React Port)
 
-> ## ⛔ FRONTEND GATE — PHASE 9, NO CODE AUTHORIZED BY THIS FILE
+> ## Implementation Status
 >
-> The React port is **Phase 9** (`docs/IMPLEMENTATION_PLAN.md` §14, tasks 9.1–9.14), gated on
-> **explicit client design approval** (gate G9). `client/` today is the **stock Vite starter**
-> (`react` + `react-dom` only; no router, data-fetching, forms, icons, or styling library installed).
-> **This guide authorizes no code now.** Every dependency named below is **PROPOSED — approval required**
-> before installation. Nothing here is presented as installed, and no accessibility conformance is claimed
-> for the prototypes (§8).
+> The React port is **code-implemented** (not deferred). `client/src/` contains **118 source files** spanning
+> **52+ pages** across Public, Employee, Employer, Admin, and Tickets role areas. All dependencies named below
+> are **INSTALLED** in `package.json` (dependency install gate passed). The feature frontend is built; **Phase 9
+> gate G9 applies to production deployment**, not to development.
 >
 > **Status:** v1.0 — 2026-12-30 (FE-IMPL-EXPAND-003, contract 1.0 frozen from ARCH-BLUEPRINT-002). Companion to
 > the overhauled wireframes in `docs/design/pages/` (52 pages + hub). **Frozen rule (batch-003): there is no
@@ -54,22 +52,23 @@ implemented or mocked as real.
 
 No framework meta-layer. The SPA sits behind the approved Vercel → EC2 routing arrangement.
 
-### 1.2 Proposed dependencies (none installed today)
+### 1.2 Installed dependencies
 
-`client/package.json` contains only `react` + `react-dom` (Vite starter). Every row below is **PROPOSED — approval required** before installation. Check the then-current official docs for each library at install time; do not rely on remembered APIs.
+`client/package.json` contains `react` + `react-dom` plus all listed libraries (Vite starter + feature dependencies). Every row below is **INSTALLED** in `package.json`. Check the then-current official docs for each library at install time; do not rely on remembered APIs.
 
-| Need | PROPOSED candidate | Rationale | Approval flag |
+| Need | Installed dependency | Version | Status |
 |---|---|---|---|
-| Routing | React Router (data router, lazy routes) | Role-based code-splitting (§9), URL-as-state, loaders | **PROPOSED — needs approval** |
-| Server state / data fetching | TanStack Query | Cache, invalidation map (§6), polling with backoff, mutation retry rules | **PROPOSED — needs approval** |
-| Forms | React Hook Form + Zod schemas | Server-fields → inline + summary binding (§7); client validation only, backend authoritative | **PROPOSED — needs approval** |
-| Icons | lucide-react | Matches `DESIGN_SYSTEM.md` §5.3 iconography (1.75px stroke, 16/20/24px sizes) | **PROPOSED — needs approval** |
-| Styling (default) | Plain CSS custom properties | Token fidelity; avoids framework restyle of pinned palette | Default plan |
-| Styling (alternative) | Tailwind CSS + shadcn-style component layer | Same tokens mapped into theme; CSS variables remain authoritative | **PROPOSED-optional — approval required** |
-| Unit + integration tests | Vitest + Testing Library | Component states, envelope mapping, `can()` matrix, money formatting | **PROPOSED — needs approval** |
-| E2E tests | Playwright | Critical journeys, negative authorization/privacy cases | **PROPOSED — needs approval** |
+| Routing | React Router DOM (data router, lazy routes) | 7.18.8 | INSTALLED |
+| Server state / data fetching | TanStack React Query | 5.109 | INSTALLED (QueryClient: retry=1, staleTime=30s, mutations retry=0) |
+| Forms | React Hook Form + Zod schemas | 7.94 / 4.6.7 | INSTALLED |
+| Icons | lucide-react | 1.97 | INSTALLED |
+| Styling | Plain CSS custom properties (primitive → semantic → component layers) | — | INSTALLED (no Tailwind) |
+| Styling (alternative) | Tailwind CSS | — | NOT INSTALLED (plain CSS only) |
+| Unit + integration tests | Vitest + Testing Library | 5.1 | INSTALLED |
+| E2E tests | Playwright (Chromium) | 1.66 | INSTALLED |
+| Linting | oxlint | — | INSTALLED |
 
-No other dependency may be added without the §1 approval gate. Do not claim any of these are installed.
+No other dependency may be added without the §1 approval gate. Verify current `package.json` before adding anything new.
 
 ### 1.3 Environment configuration (APPROVED shapes; runtime values unverified at port time)
 

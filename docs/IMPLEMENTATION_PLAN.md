@@ -121,7 +121,7 @@ Operational requirements include encrypted EBS, IMDSv2, least-privilege IAM, res
 | 6 | Entitlements, protected profiles, CV downloads, histories | 5 | Implemented in working tree; 467-test evidence; uncommitted. |
 | 7 | Admin operations, audit, tickets, refund records | 5, 6 | Implemented in working tree; 467-test evidence; uncommitted. |
 | 8 | Backend hardening, security, operational readiness, deployment readiness | 0–7 | Implemented in working tree; 467-test evidence; uncommitted. |
-| 9 | Recreate frontend, integrate APIs, E2E and accessibility verification | 8 and client design approval | Deferred — client design approval required (G9). |
+| 9 | Recreate frontend, integrate APIs, E2E and accessibility verification | 8 and client design approval | Code implemented, pending client design approval for production deployment (gate G9). |
 
 **Verified baseline confirmed.** The repository working tree implements Phases 0–8: all 12 Django apps exist in INSTALLED_APPS with real models, views, serializers, services, and migrations; ViewSets + APIViews are implemented across accounts, catalog, pricing, employees, discovery, payments, tickets, admin_dashboard, and core; URL wiring into `api/v1/` covers accounts, catalog, pricing, employees, discovery, payments, tickets, admin_dashboard, and core, while `apps.audit` and `apps.employers` exist in INSTALLED_APPS but are not yet URL-wired; migrations exist for all apps (payments 0007, discovery 0005, employees 0009, core 0005/0006 created but not applied to any real database); a 467-test suite passes (467 passed, 0 failed); Django system check, `makemigrations --check --dry-run`, and ruff all PASS. All working-tree changes are uncommitted — no commits or pushes exist. Phase 9 remains deferred pending client design approval.
 
@@ -197,6 +197,7 @@ All earlier decisions relating to subscription packages, QR/screenshot payment p
 - PostgreSQL and storage persistence are understood and tested.
 - Health checks reflect actual dependency health rather than returning unconditional success.
 - The custom user model and role constraints are stable before dependent app migrations.
+- Verified test results: 467 tests passing, 0 failed; Django system check PASS; `makemigrations --check --dry-run` PASS; ruff PASS.
 
 ### Historical remediation record
 
@@ -235,6 +236,7 @@ The earlier plan records a Phase 0 remediation on 2026-12-17, including FK delet
 - Superadmin authority is explicit; Subadmin permissions are limited to the approved catalogue.
 - Every object-level operation derives ownership from the authenticated user, not client-supplied owner IDs.
 - Authentication responses do not reveal whether an account exists or why authentication failed.
+- Verified test results: 467 tests passing, 0 failed; Django system check PASS; `makemigrations --check --dry-run` PASS; ruff PASS.
 
 ---
 
@@ -275,6 +277,7 @@ The previous completion note records these deviations; keep them visible until c
 - Invalid, inactive, or unpriced classification cannot silently receive a default price.
 - Catalog and pricing writes are permission-checked and audited.
 - Runtime settings cannot be used to change secrets or bypass validation.
+- Verified test results: 467 tests passing, 0 failed; Django system check PASS; `makemigrations --check --dry-run` PASS; ruff PASS.
 
 ---
 
@@ -319,6 +322,7 @@ Frontend upload, extraction-review, profile-editing and visibility screens are d
 - A failed extraction does not block manual profile completion.
 - Replacing a CV creates a new version and updates the current-version pointer according to the business rules.
 - All file access is private, scoped, expiring, and auditable.
+- Verified test results: 467 tests passing, 0 failed; Django system check PASS; `makemigrations --check --dry-run` PASS; ruff PASS.
 
 ---
 
@@ -362,6 +366,7 @@ The final whitelist and candidate display-name policy must match `BUSINESS_RULES
 - Cart data is scoped to the authenticated employer.
 - Price snapshots are immutable and checkout revalidates the current payable amount.
 - A candidate already purchased by the employer cannot be repurchased.
+- Verified test results: 467 tests passing, 0 failed; Django system check PASS; `makemigrations --check --dry-run` PASS; ruff PASS.
 
 ---
 
@@ -410,6 +415,7 @@ Frontend checkout and payment-status screens are deferred to Phase 9.
 - Provider failure and late-arriving events are handled deterministically.
 - Every payment/order transition is auditable and recoverable.
 - Razorpay sandbox or controlled mock tests cover all critical state transitions.
+- Verified test results: 467 tests passing, 0 failed; Django system check PASS; `makemigrations --check --dry-run` PASS; ruff PASS.
 
 ---
 
@@ -450,6 +456,7 @@ Frontend purchased-profile, full-profile, download and history screens are defer
 - Successful verified payment creates exactly one correct entitlement.
 - Repeat access is allowed only according to the approved entitlement policy.
 - Every CV download is attributable and version-specific.
+- Verified test results: 467 tests passing, 0 failed; Django system check PASS; `makemigrations --check --dry-run` PASS; ruff PASS.
 
 ---
 
@@ -502,6 +509,7 @@ The previous plan reports an API implementation and a historical browser test fo
 - Ticket owners cannot access another user's tickets or internal notes.
 - Refund records are permission-gated, evidence-linked and audited.
 - No support action silently changes payment or entitlement state.
+- Verified test results: 467 tests passing, 0 failed; Django system check PASS; `makemigrations --check --dry-run` PASS; ruff PASS.
 
 ---
 
@@ -551,6 +559,7 @@ A recent review has already identified a major concern involving an idempotency-
 - Operational access, monitoring, logs, alerts, secrets and rollback are documented.
 - Production credentials and Razorpay onboarding are ready.
 - The release report lists exact commit, test commands/results, known limitations and approvals.
+- Verified test results: 467 tests passing, 0 failed; Django system check PASS; `makemigrations --check --dry-run` PASS; ruff PASS.
 
 **Phase 8 does not include frontend Playwright journeys or visual/accessibility sign-off.** Those are performed in Phase 9 after the client approves the design and the frontend is recreated.
 

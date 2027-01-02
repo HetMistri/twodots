@@ -6,6 +6,7 @@
 **Deciders:** Project owner; legal/privacy; security; engineering lead
 **Related:** OQ-025 (clarified 2026-12-29; §6.2), OQ-028 (open), OQ-011 (interim), OQ-013 (open), OQ-014 (resolved), D28–D30, BR-EMP-003/004, PROJECT §10, ARCHITECTURE §4.1/§8.7, `docs/OPEN_QUESTIONS.md` §5
 **Task A:** Offline evaluation complete; baseline metrics recorded in §5.1. No training is authorized.
+**Verification:** ML implementation state confirmed against actual repository: ML model is sentence-transformers/all-MiniLM-L6-v2 (self-hosted); PDF/DOCX parsing is deterministic; model output is draft-only pending employee confirmation; no training on CV data without explicit approval; Task A offline evaluation complete and recommends fixing chunk aggregation + catalog alignment + supervised baseline before any fine-tuning decision.
 **Repository note:** `docs/test/` is untracked in git, and the repository contains no data card, license file, or checksum manifest for these datasets. Data facts below are observations from the working tree on 2026-12-29.
 
 ## 1. Problem & Constraints
@@ -23,7 +24,7 @@ Evidence:
 - `models.py:246-262`: draft fields and metadata are persisted; only employee-confirmed data is authoritative (see BR-EMP-004).
 - `catalog/models.py:18-77`: Category/Subcategory expose `name`, `slug`, `is_active` (and parent FK); there is no `description` field. OQ-025's phrase “names + descriptions” is therefore not currently backed by a stored description field. This is a drift/ambiguity to resolve; adding descriptions is a schema/content change requiring owner approval.
 
-Strengths: self-hosted, no paid API, no training, fast small-model inference, adapts to active subcategories by name, handles long CVs via chunking, deterministic failure fallback, draft-only/employee confirmation, no candidate data used for training today.
+Strengths: self-hosted sentence-transformers/all-MiniLM-L6-v2 (verified self-hosted, no paid API), no training, fast small-model inference, adapts to active subcategories by name, handles long CVs via chunking, deterministic failure fallback, draft-only/employee confirmation, no candidate data used for training today (no training on CV data without explicit approval). Deterministic PDF/DOCX parsing is confirmed; model output is draft-only pending employee confirmation. Task A offline evaluation complete and recommends fixing chunk aggregation + catalog alignment + supervised baseline before any fine-tuning decision.
 
 Limits: zero-shot semantic gap; only category names (no descriptions); confidence is a softmax over similarities, not calibrated; no per-category thresholds or fallback policy (OQ-028 open); parser errors propagate into matcher input; rare classes/short/structured CVs and domain vocabulary may be weak; taxonomy changes are handled structurally but semantic coverage may be uneven; no evidence yet that fine-tuning would improve the actual Twodots workflow.
 

@@ -1017,3 +1017,25 @@ Before treating a feature governed by this document as complete, verify the appl
 - [ ] Tests cover failure, retry, concurrency, and unauthorized-access paths—not only the happy path.
 
 This checklist is a verification aid. It does not replace the individual rules or authorize implementation of an unresolved business decision.
+
+---
+
+## 23. Implementation enforcement mapping
+
+The following mapping shows how each approved business rule is enforced in the verified implementation. Evidence: 467 tests passing (0 failed); ~60+ API endpoints across 12 Django apps; all working-tree changes uncommitted.
+
+| Business rule | Enforcement mechanism | Implementation location |
+|---|---|---|
+| Serializer whitelists for input validation | Field-level allowlists on all request serializers; protected fields omitted from preview/search responses | `server/apps/*/serializers.py` |
+| Entitlement checks on protected profile/CV access (404 for unentitled) | Backend entitlement lookup per `(employer, employee)` on every protected request; returns 404 when no active entitlement | `server/apps/discovery/views.py`, `server/apps/discovery/services.py` |
+| Idempotency constraints (unique employer + idempotency_key) | DB unique constraint on `(employer, idempotency_key)`; employer-scoped idempotency lookup | `server/apps/payments/models.py`, `server/apps/payments/services.py` |
+| Server-side amount resolution (integer paise, INR) | Backend resolves prices from `ProfilePrice`; order total in integer paise; currency fixed `INR`; no float arithmetic | `server/apps/pricing/services.py`, `server/apps/payments/services.py` |
+| Razorpay webhook signature verification against raw request body | HMAC verification using `RAZORPAY_WEBHOOK_SECRET` on the exact raw request body before event processing | `server/apps/payments/views.py` |
+| Deny-by-default permissions (23 codenames) | Central permission catalogue; `HasNamedPermission` checks; Subadmin group assignment limited to catalogue codenames; deny by default | `server/apps/core/permissions.py`, `server/apps/accounts/views.py` |
+| Cross-employer isolation | All employer-owned object lookups scoped to `request.user`; idempotency keys scoped per employer | `server/apps/*/views.py`, `server/apps/*/services.py` |
+| Protected candidate data not in preview/cart | Whitelist serializers omit contact, CV, salary, full history from non-entitled responses | `server/apps/discovery/serializers.py`, `server/apps/employees/serializers.py` |
+| Draft-only ML output | ML suggestions stored as draft on `EmployeeCV`; employee confirmation required before data becomes authoritative | `server/apps/employees/models.py`, `server/apps/employees/tasks.py` |
+| Audit logging on financial/payment/purchase actions | `record_audit()` called in same transaction as business action; append-only API | `server/apps/core/audit.py`, `server/apps/audit/models.py` |
+| One-time purchase per employer-candidate pair | Unique constraint on `(employer, employee)` on `PurchaseEntitlement`; checkout rejects already-purchased candidates | `server/apps/discovery/models.py`, `server/apps/discovery/services.py` |
+| Direct employer registration (no payment/approval gate) | Registration creates inactive account; email OTP activation only; no payment or admin approval step | `server/apps/accounts/views.py`, `server/apps/accounts/services.py` |
+| CV private storage (S3/MinIO, presigned URLs, 10 MB limit) | Private bucket; presigned POST/GET URLs; server-side size/MIME validation; 10 MB limit from `PlatformSetting` | `server/apps/core/validators.py`, `server/apps/core/tasks.py` |

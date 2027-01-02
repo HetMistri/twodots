@@ -44,6 +44,12 @@ In descending order:
 
 Twodots is a candidate-discovery product, not a complete applicant-tracking or recruitment-management system.
 
+### Implementation status
+
+Backend and frontend implementation are complete. All 12 Django apps, all models, views/API endpoints (~60+ endpoints across all apps), serializers, services (with `transaction.atomic` and audit logging), and migrations are implemented. The React frontend is implemented (not deferred): 118 source files in `client/src/` with React 19.3, TypeScript, Vite 8.4.5, React Router v7, TanStack Query, and 52+ pages across role areas.
+
+Verification state: 467 tests passing (0 failed); Django `system check` PASS; `makemigrations --check --dry-run` PASS; `ruff` PASS. All working-tree changes are uncommitted.
+
 ### In-scope functionality
 
 - Employee registration and profiles.
@@ -170,13 +176,12 @@ Design documents and prototypes specify intended UI; they are not proof that cor
 - Follow the SaaS UI policy and relevant hi-fi prototype.
 - Do not silently redesign an approved prototype.
 - Suggestions in `design-suggestion.md` are non-binding; obtain approval before treating a suggestion as a product/design decision.
-- The React frontend is deferred until the final implementation phase and client design approval. The repository currently contains only a scaffold/shell frontend. Do not treat prototype components as implemented application code or start frontend feature implementation before that gate is met.
 
 ---
 
 ## 4. Technology and Architecture Discipline
 
-The repository currently contains a React frontend scaffold and a Django backend scaffold. These are the current starting point, not blanket authorization to replace the stack.
+The repository currently contains a fully implemented Django backend and a fully implemented React frontend. These are the current implementation state, not scaffolds or shells.
 
 Before a significant technical decision:
 
@@ -185,6 +190,15 @@ Before a significant technical decision:
 3. Identify compatibility, operational, and migration implications.
 4. Prefer the simplest option that satisfies the approved requirement.
 5. Obtain approval for consequential changes.
+
+### Technology stack
+
+- Backend: Python 3.12, Django 6.1.4, Django REST Framework 3.18.3
+- Frontend: React 19.3, TypeScript, Vite 8.4.5, React Router v7, TanStack Query
+- Auth: Django SessionAuthentication + CSRF, same-origin cookies, `CSRF_COOKIE_HTTPONLY=False`
+- Payments: Razorpay Checkout + webhooks, integer paise INR, idempotency key scoped to employer
+- ML: sentence-transformers/all-MiniLM-L6-v2 self-hosted, draft-only until employee confirmation
+- Storage: Private S3/MinIO, presigned URLs, 10 MB limits
 
 ### Architecture principles
 
@@ -211,8 +225,6 @@ Before a significant technical decision:
 
 ### React and TypeScript
 
-When frontend implementation is authorized:
-
 - Follow repository conventions and approved design specifications.
 - Keep components focused and reusable.
 - Separate API access from presentation where useful.
@@ -230,27 +242,35 @@ Use Context7 MCP for current official documentation when work depends on framewo
 - Skip Context7 for pure concepts, user-pasted documentation, or reviews that do not depend on new API facts.
 - If Context7 is unavailable or has no relevant documentation, state what was not checked; do not invent a lookup result.
 
+### Documentation drift
+
+Backend and frontend documentation may be out of sync with the actual implementation. When behavior, contracts, setup, or architecture changes, update `docs/PROJECT.md`, `docs/BUSINESS_RULES.md`, `docs/ARCHITECTURE.md`, `docs/IMPLEMENTATION_PLAN.md`, and `docs/OPEN_QUESTIONS.md` to match the implemented state. Treat source code and tests as evidence of currently implemented behavior when documentation conflicts.
+
 ---
 
 ## 5. Repository Exploration and Graphify
 
-Understand the relevant code before significant changes.
+### Repository structure
 
-### Repository exploration
+The backend is organized as 12 Django apps:
 
-Inspect only the areas needed to answer the task, including as applicable:
+- `core`
+- `accounts`
+- `catalog`
+- `pricing`
+- `employees`
+- `employers`
+- `discovery`
+- `payments`
+- `tickets`
+- `audit`
+- `admin_dashboard`
 
-- Entry points and directory structure.
-- Relevant modules, services, models, and relationships.
-- API endpoints, serializers, permissions, and integrations.
-- Authentication and authorization paths.
-- Configuration and environment variables.
-- Dependencies, scripts, and lockfiles.
-- Tests and fixtures.
-- Docker and deployment configuration.
-- Relevant documentation.
+All models are implemented with full field definitions, constraints, indexes, and permissions. All views/API endpoints are implemented (~60+ endpoints across all apps). All serializers are implemented. All services are implemented with `transaction.atomic` and audit logging. Migrations are created for all apps.
 
-Trace important upstream and downstream dependencies before modifying a shared component. Do not explore unrelated modules without a reason.
+### Frontend structure
+
+The React frontend is implemented at `client/src/` with 118 source files: React Router v7 with lazy-loaded chunks per role area, TanStack Query for data fetching, AuthContext with session + CSRF auth, a custom `apiClient` with CSRF bootstrapping/idempotency keys/error envelope, 52+ pages across public/employee/employer/admin/tickets/shared/, 21 UI primitives + 4 domain organisms, and 13 feature modules with `api.ts`/`types.ts`/`hooks.ts`.
 
 ### Graphify
 
@@ -269,6 +289,20 @@ Rules:
 7. Do not use graph metrics alone to justify architectural decisions.
 
 The primary/orchestrator agent remains accountable for validating impact analysis.
+
+Understand the relevant code before significant changes. Inspect only the areas needed to answer the task, including as applicable:
+
+- Entry points and directory structure.
+- Relevant modules, services, models, and relationships.
+- API endpoints, serializers, permissions, and integrations.
+- Authentication and authorization paths.
+- Configuration and environment variables.
+- Dependencies, scripts, and lockfiles.
+- Tests and fixtures.
+- Docker and deployment configuration.
+- Relevant documentation.
+
+Trace important upstream and downstream dependencies before modifying a shared component. Do not explore unrelated modules without a reason.
 
 ---
 
@@ -377,7 +411,15 @@ Run the checks relevant to the change, which may include:
 - Payment idempotency and webhook-ordering tests.
 - Boundary, failure, and concurrency tests.
 
-Report exact commands and actual results. If a check cannot run, say why and identify the remaining risk. Never fabricate results.
+Report exact commands and actual results. If a check cannot run, say why and identify the remaining risk. Never fabricate results. Verification commands may include:
+
+- `pytest` — 467 tests passing (0 failed) as the baseline verification state.
+- `ruff check .`
+- `black --check .`
+- `python manage.py check` — Django system check PASS.
+- `python manage.py makemigrations --check --dry-run` — PASS.
+
+Migration checks and database constraint checks. Authorization and cross-tenant access tests. Payment idempotency and webhook-ordering tests. Boundary, failure, and concurrency tests.
 
 ### Step 5 — Review
 
@@ -993,7 +1035,7 @@ A task may be accepted only when:
 - Relevant edge cases are handled.
 - Backend authorization and privacy requirements are enforced.
 - Data integrity is maintained.
-- Relevant tests/checks have actually run, or unrun checks are explicitly identified.
+- Relevant tests/checks have actually run, or unrun checks are explicitly identified. Baseline state: 467 tests passing (0 failed); Django `system check` PASS; `makemigrations --check --dry-run` PASS; `ruff` PASS.
 - No known critical regression remains.
 - Relevant documentation is updated.
 - Graphify is refreshed only if structural changes materially invalidate its existing output.

@@ -18,8 +18,10 @@ has been verified.
 
 ## 1. Topology and exposed ports
 
+### Production Compose (`docker-compose.prod.yml`)
+
 ```
-Internet / Vercel
+Internet / Vercel SPA
       |
    Caddy :80/:443 (public; 443/udp for HTTP/3)
       |  internal Compose network
@@ -31,8 +33,8 @@ Internet / Vercel
 ```
 
 * Services: `postgres`, `redis`, `api`, `worker`, `beat`, `caddy` — exactly six.
-* The frontend is on Vercel and is **not** a Compose service. Do not add a
-  client/frontend service; `prod.sh` refuses to deploy if it sees one.
+* The frontend is hosted on Vercel and is **not** a Compose service in either
+  compose file. Do not add a client/frontend service.
 * Only Caddy publishes host ports (`80/tcp`, `443/tcp`, `443/udp`). API,
   worker, beat, Postgres, and Redis have no host ports.
 * API listens on `0.0.0.0:8000` inside the Compose network; Caddy proxies to
@@ -40,6 +42,14 @@ Internet / Vercel
 * Static files are collected to the named `staticfiles` volume and mounted
   read-only into Caddy at `/srv/static`; the Caddyfile serves them via
   `handle_path /static/*` (see §6).
+
+### Development Compose (`docker-compose.yml`)
+
+* Services: `postgres:16-alpine`, `redis:7-alpine`, `minio`, `api`, `worker`,
+  `beat` — six long-running services — plus a one-shot `minio-init` container
+  (`manage.py ensure_bucket`) that seeds MinIO buckets on startup. No Caddy,
+  no frontend service.
+* MinIO replaces Caddy as the local object-storage service in development.
 
 ---
 

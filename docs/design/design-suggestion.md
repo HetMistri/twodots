@@ -1,4 +1,6 @@
 > **NON-BINDING:** This document is a non-binding design suggestion record restored verbatim from git commit `f7286f5` on 2026-12-30 (it was deleted in `16d2b89`). Suggestions here are not approved product/design decisions unless recorded as adopted in its §10 decision log and in `docs/OPEN_QUESTIONS.md`. Prototype pages are not changed by this document alone.
+>
+**Implementation note:** The React frontend has been implemented independently of this suggestion record (118 source files, 52+ pages). Adopted suggestions visible in the actual code include: plain-language copy sweep, notification bell removed from all app pages, zero-results state, CV-failed state, session-expired specimens, payment-confirming panel, Terms/Privacy skeleton routes, reset-password state, and "Purchased profiles" glossary. Deferred suggestions remain tracked in §10 and `docs/OPEN_QUESTIONS.md` (OQ-016 candidate label, OQ-029 Terms/Privacy ownership, OQ-030 bell scope).
 
 ---
 
