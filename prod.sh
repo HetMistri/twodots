@@ -1449,16 +1449,44 @@ else
   compose logs --tail=150 || true
 fi
 
+# Does the Compose service definition itself declare a healthcheck? Only Compose
+# configuration counts: the Dockerfile has an image-level HEALTHCHECK that every
+# service built from it inherits, but for beat that probe targets :8000, which
+# Celery Beat does not listen on, so it can never be an honest liveness signal.
+service_has_healthcheck() {
+  local svc="$1"
+  compose config | awk -v want="$svc" '
+    $0 == "  " want ":" { insvc=1; next }
+    /^[^[:space:]]/ { insvc=0; next }
+    insvc && /^  [A-Za-z0-9][A-Za-z0-9_.-]*:/ { insvc=0; next }
+    insvc && /^    healthcheck:[[:space:]]*$/ { found=1; exit }
+    END { exit found ? 0 : 1 }
+  '
+}
+
 # Worker/beat liveness: use healthchecks when present. When absent, default to
 # bounded running-state plus a documented limitation; --require-worker-beat turns
 # the missing-healthcheck case into a hard failure (no fake commands invented).
+# Beat is a scheduler, not a worker: it serves no HTTP on :8000, so the
+# image-inherited HEALTHCHECK is not authoritative for it and only a healthcheck
+# declared on the beat service in Compose is enforced strictly. Worker keeps its
+# container healthcheck. When neither service has an authoritative healthcheck,
+# fall back to running-state (or fail under --require-worker-beat).
 for svc in worker beat; do
   cid="$(container_id "$svc")"
   if [[ -z "$cid" ]]; then
     HEALTH_PROBLEMS+=("$svc container not found")
     continue
   fi
-  if container_has_healthcheck "$cid"; then
+  svc_has_healthcheck=0
+  if [[ "$svc" == "beat" ]]; then
+    if service_has_healthcheck "$svc"; then
+      svc_has_healthcheck=1
+    fi
+  elif container_has_healthcheck "$cid"; then
+    svc_has_healthcheck=1
+  fi
+  if (( svc_has_healthcheck == 1 )); then
     if wait_healthy_or_running "$svc" 180; then
       ok "$svc healthy (Docker healthcheck)"
     else

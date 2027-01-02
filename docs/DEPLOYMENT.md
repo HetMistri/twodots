@@ -63,7 +63,7 @@ template for the host `.env` (or the SSM parameter consumed by `deploy.sh`).
 |---|---|---|
 | `DJANGO_SECRET_KEY` | Compose → `prod.py` | Required; fail fast if missing. |
 | `DEBUG` | Compose (`${DEBUG:-false}`) + `prod.sh` validation | Compose passes it; `prod.py` forces `False`. `prod.sh` requires `.env` to contain `DEBUG=false`. |
-| `ALLOWED_HOSTS` | Compose → `prod.py` | Default `api.twodots.careers,127.0.0.1`. **`127.0.0.1` is required**: the api healthcheck (and `prod.sh`'s in-container fallback probe) requests `http://127.0.0.1:8000/healthz`; without it Django returns 400 DisallowedHost, the api never becomes healthy, and Caddy (`depends_on: service_healthy`) never starts. A host `.env` that sets `ALLOWED_HOSTS` must include `127.0.0.1` — check the live `/opt/twodots/.env` on the server before deploying (it is not a secret value, but do not print the rest of that file). |
+| `ALLOWED_HOSTS` | Compose → `prod.py` | Default `api.twodots.careers,127.0.0.1`. **`127.0.0.1` is required**: the api healthcheck (and `prod.sh`'s in-container fallback probe) requests `http://127.0.0.1:8000/healthz`; without it Django returns 400 DisallowedHost, the api never becomes healthy, and Caddy (`depends_on: service_healthy`) never starts. The probe now sends `X-Forwarded-Proto: https` to avoid a 301 redirect from `SECURE_SSL_REDIRECT=true` + `SECURE_PROXY_SSL_HEADER`: without that header, Django returns 301 to `https://127.0.0.1:8000/healthz`, which fails against Gunicorn's plain HTTP port with `ssl.SSLError: WRONG_VERSION_NUMBER`. A host `.env` that sets `ALLOWED_HOSTS` must include `127.0.0.1` — check the live `/opt/twodots/.env` on the server before deploying (it is not a secret value, but do not print the rest of that file). |
 | `CORS_ALLOWED_ORIGINS` | Compose → `prod.py` | Required by `prod.py` (or `VERCEL_ORIGIN`). Comma-separated exact origins (`https://twodots.careers`). |
 | `CSRF_TRUSTED_ORIGINS`, `VERCEL_ORIGIN` | Compose pass-through → `base.py`/`prod.py` | Optional; Compose passes them through empty by default. Empty CSRF list falls back to `CORS_ALLOWED_ORIGINS`; `VERCEL_ORIGIN`, when set, is appended to both lists. |
 | `POSTGRES_DB/USER/PASSWORD` | Postgres service + Compose | Compose builds `DATABASE_URL` from these. The password must be **URL-safe** (letters, digits, `- _ . ~`); Compose does not percent-encode it. See §3. |
@@ -74,7 +74,7 @@ template for the host `.env` (or the SSM parameter consumed by `deploy.sh`).
 | `EMAIL_URL`, `DEFAULT_FROM_EMAIL`, `SUPPORT_EMAIL`, `FRONTEND_URL` | Compose → `base.py`/`prod.py` | Required email settings. `prod.py` fails fast unless `EMAIL_URL` is `smtp://...` (or console mode, which Compose forces off). API, worker, and beat all receive them. |
 | `RAZORPAY_KEY_ID/SECRET/WEBHOOK_SECRET` | Compose → settings | Server-side only. |
 | `ML_MODEL_NAME`, `ML_MODEL_CACHE_DIR` | Compose → settings | Model cache is the shared `model_cache` volume. |
-| `DJANGO_SETTINGS_MODULE`, `SECURE_SSL_REDIRECT`, `ALLOW_CONSOLE_EMAIL` | Compose (fixed) | Do not rely on overrides in `.env`; Compose hardcodes the production values. |
+| `DJANGO_SETTINGS_MODULE`, `SECURE_SSL_REDIRECT`, `ALLOW_CONSOLE_EMAIL` | Compose (fixed) | Do not rely on overrides in `.env`; Compose hardcodes the production values. Note: `SECURE_SSL_REDIRECT=true` combined with `SECURE_PROXY_SSL_HEADER` causes plain-HTTP healthcheck requests (without `X-Forwarded-Proto: https`) to receive a 301 redirect to the HTTPS URL, which fails against Gunicorn's plain HTTP port. The healthcheck probe now includes the `X-Forwarded-Proto: https` header to avoid this. |
 
 Secrets: keep `.env` at mode `0600`, owned by the deploy user. Anyone with
 Docker socket/root access can read container environment via `docker inspect`,
@@ -180,7 +180,7 @@ No production migration was run for this change.
 |---|---|---|---|
 | `postgres` | `postgres:16-alpine`, named volume | `pg_isready -U $POSTGRES_USER -d $POSTGRES_DB` | No host port. `restart: unless-stopped`. `base.py` sets `CONN_MAX_AGE=60` and `connect_timeout=10`; no arbitrary pool/limits added. Named volume is not a backup. |
 | `redis` | `redis:7-alpine`, AOF on, `--requirepass`, `--maxmemory 256mb --maxmemory-policy noeviction` | Authenticated `redis-cli -a "$REDISCLI_AUTH" --no-auth-warning ping` | No host port. `noeviction` is intentional: eviction can drop Celery broker/result messages. If memory fills, writes fail rather than evict; alert and measure before raising `maxmemory`. Do not switch the broker to `allkeys-lru/lfu`. |
-| `api` | Build `./server`; collectstatic + Gunicorn | `GET http://127.0.0.1:8000/healthz` (PostgreSQL only) | 3 sync workers, `--timeout 90`, `--graceful-timeout 30`, `stop_grace_period 40s`, `start_period 60s` (collectstatic runs first). No host port. `/healthz` checks DB only, not Redis, to avoid restarting the API on a transient Redis blip; worker/beat probes cover the broker. **The probe's Host is `127.0.0.1`, so `ALLOWED_HOSTS` must contain `127.0.0.1`** (compose default and `.env.production.example` do); otherwise Django returns 400 DisallowedHost and the api never becomes healthy, which also blocks Caddy. This was fixed by adding `127.0.0.1` to the documented `ALLOWED_HOSTS` rather than hardcoding a `Host:` header in the probe, so the probe stays domain-independent. |
+| `api` | Build `./server`; collectstatic + Gunicorn | `GET http://127.0.0.1:8000/healthz` with `X-Forwarded-Proto: https` (PostgreSQL only) | 3 sync workers, `--timeout 90`, `--graceful-timeout 30`, `stop_grace_period 40s`, `start_period 60s` (collectstatic runs first). No host port. `/healthz` checks DB only, not Redis, to avoid restarting the API on a transient Redis blip; worker/beat probes cover the broker. **The probe's Host is `127.0.0.1`, so `ALLOWED_HOSTS` must contain `127.0.0.1`** (compose default and `.env.production.example` do); otherwise Django returns 400 DisallowedHost and the api never becomes healthy, which also blocks Caddy. The probe must include the `X-Forwarded-Proto: https` header because `SECURE_SSL_REDIRECT=true` + `SECURE_PROXY_SSL_HEADER` would otherwise return a 301 redirect to the HTTPS URL, which fails against Gunicorn's plain HTTP port with `ssl.SSLError: WRONG_VERSION_NUMBER`. `127.0.0.1` is now unconditionally appended to `ALLOWED_HOSTS` (compose line 97) rather than relying on the default, so a host `.env` value cannot accidentally drop it. |
 | `worker` | Celery worker, `--concurrency=2`, `--max-tasks-per-child=1000` | `celery -A server inspect ping` | Shared `model_cache` volume. Concurrency 2 is intentional (ML inference is memory-heavy); do not raise without profiling. Warm shutdown allowed 60s. |
 | `beat` | Celery beat, schedule in `beat_data` | **None (intentional)** | Beat is not a worker and does not answer `inspect ping`; a PID check would be liveness-only and with `init: true` PID 1 is the init wrapper. Monitor logs/Celery events and enforce exactly one beat container. Do not scale beat: duplicate schedulers duplicate periodic tasks. `stop_grace_period 30s`. |
 | `caddy` | `caddy:2`, ports 80/443/443-udp | Docker/DNS/HTTPS checks externally | Depends on API healthy. Mounts `Caddyfile` (ro), `staticfiles` (ro), `caddy_data`, `caddy_config`. Only public entry point. |
@@ -385,8 +385,8 @@ owner reported `caddy validate`/`adapt` PASS for the current Caddyfile; not
 re-run here), real SMTP delivery, a live Redis healthcheck (no
 `redis-cli`/`redis-server` in the sandbox and container execution not
 authorized), a live api healthcheck against a running container (the
-`ALLOWED_HOSTS`/`127.0.0.1` fix is verified at config + settings level only,
-see steps 3–4), image builds/`up`, production migrations, and restore drills.
+`ALLOWED_HOSTS`/`127.0.0.1` and `X-Forwarded-Proto`/301 fix is verified at config +
+settings level only, see steps 3–4), image builds/`up`, production migrations, and restore drills.
 The live host `/opt/twodots/.env` was not read: whether its `ALLOWED_HOSTS`
 already includes `127.0.0.1` and whether its region is set via `AWS_REGION`
 must be checked on the server before deploying (§10).
@@ -420,7 +420,7 @@ the time of writing — the latter still needs its owner (see §10).
   interactions to keep honest: (a) its in-container API fallback probe also
   requests `http://127.0.0.1:8000/healthz`, so it depends on the same
   `ALLOWED_HOSTS` containing `127.0.0.1` (§2/§5) — now satisfied by the
-  documented example/default; (b) `--require-worker-beat` will fail by design
+  documented example/default; the fallback probe also needs the `X-Forwarded-Proto: https` header to avoid the same 301/SSL issue; (b) `--require-worker-beat` will fail by design
   while `beat` has no Docker healthcheck (§5) — do not pass that flag unless
   an honest beat liveness check is added, as the default warn-only path
   intends.
@@ -441,7 +441,7 @@ the time of writing — the latter still needs its owner (see §10).
 * **Live host `.env` on the server** (`/opt/twodots/.env`, not read here):
   before the next deploy, confirm (without printing secrets) that
   `ALLOWED_HOSTS` includes `127.0.0.1` (required by the api healthcheck and
-  `prod.sh` fallback probe, §5) and that `AWS_REGION` — not only a legacy
+  `prod.sh` fallback probe, §5) — now enforced by compose, which unconditionally appends `127.0.0.1` — and that the healthcheck probe sends `X-Forwarded-Proto: https` to avoid the 301/SSL issue. Also confirm that `AWS_REGION` — not only a legacy
   `AWS_DEFAULT_REGION` — is the region set, or that both agree. `deploy.sh`
   appends `AWS_REGION` on each run; a stale `ALLOWED_HOSTS` line that sets
   only `api.twodots.careers` would silently override the compose default.
