@@ -1186,8 +1186,16 @@ if (( UPLOAD_ENABLED == 0 )); then
 else
   REMOTE_SIZE="$(aws_cmd s3api head-object --bucket "$BACKUP_BUCKET" --key "$S3_KEY" \
     --query ContentLength --output text 2>/dev/null || true)"
+  # --checksum-mode Enabled makes S3 return the object's ChecksumSHA256 even
+  # when the object was not uploaded with a stored checksum. Without it,
+  # `aws --query ChecksumSHA256` has no member to select and prints "None".
   REMOTE_SHA256_B64="$(aws_cmd s3api head-object --bucket "$BACKUP_BUCKET" --key "$S3_KEY" \
-    --query ChecksumSHA256 --output text 2>/dev/null || true)"
+    --checksum-mode Enabled --query ChecksumSHA256 --output text 2>/dev/null || true)"
+  # `aws --query` prints the literal "None" when the response has no such
+  # member; normalize it so the missing-checksum abort is reachable.
+  if [[ "$REMOTE_SHA256_B64" == "None" ]]; then
+    REMOTE_SHA256_B64=""
+  fi
   LOCAL_SHA256_B64="$(sha256_hex_to_b64 "$DUMP_SHA256")"
 
   if [[ -z "$REMOTE_SIZE" || "$REMOTE_SIZE" != "$DUMP_SIZE" ]]; then
