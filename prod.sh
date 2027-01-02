@@ -1385,6 +1385,21 @@ wait_healthy_or_running() {
   return 1
 }
 
+# Wait for a container to be in "running" state only, ignoring any
+# (possibly image-inherited, non-authoritative) healthcheck. Used for services
+# with no Compose-declared healthcheck: a legitimate non-HTTP scheduler such as
+# Celery Beat must not be held hostage by a probe that can never pass.
+wait_running_only() {
+  local svc="$1" timeout_s="$2" cid deadline
+  deadline=$((SECONDS + timeout_s))
+  while (( SECONDS < deadline )); do
+    cid="$(container_id "$svc")"
+    [[ -n "$cid" && "$(container_state "$cid")" == "running" ]] && return 0
+    sleep 2
+  done
+  return 1
+}
+
 # Wait for the API to be functional: prefer the container healthcheck (which in
 # docker-compose.prod.yml hits /healthz); if there is no healthcheck, exec the
 # app's real /healthz inside the container (port 8000 is the compose API port).
@@ -1471,7 +1486,10 @@ service_has_healthcheck() {
 # image-inherited HEALTHCHECK is not authoritative for it and only a healthcheck
 # declared on the beat service in Compose is enforced strictly. Worker keeps its
 # container healthcheck. When neither service has an authoritative healthcheck,
-# fall back to running-state (or fail under --require-worker-beat).
+# wait for running state ONLY (wait_running_only): the strict
+# wait_healthy_or_running would see the image-inherited :8000 probe on beat,
+# which can never become healthy, and would report a running container as
+# failed. --require-worker-beat keeps the hard failure.
 for svc in worker beat; do
   cid="$(container_id "$svc")"
   if [[ -z "$cid" ]]; then
@@ -1497,7 +1515,11 @@ for svc in worker beat; do
       HEALTH_PROBLEMS+=("$svc has no Docker healthcheck; --require-worker-beat cannot verify liveness")
     else
       warn "$svc has no Docker healthcheck; liveness limited to bounded container running-state checks (add a healthcheck or use --require-worker-beat to enforce it)."
-      if ! wait_healthy_or_running "$svc" 60; then
+      # No authoritative healthcheck: the container's own state is the only honest
+      # signal. Do not call wait_healthy_or_running here — beat's container
+      # carries the image-inherited :8000 probe, so that helper would wait for
+      # "healthy" forever while Beat legitimately runs.
+      if ! wait_running_only "$svc" 60; then
         HEALTH_PROBLEMS+=("$svc not running within 60s (no healthcheck; running-state only)")
       fi
     fi
