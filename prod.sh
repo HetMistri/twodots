@@ -1790,8 +1790,10 @@ else
   # atomically replace the old entry only after the new content/mode/ownership
   # verify. This avoids leaving an unverified cron job active.
   install_root_file 0700 "$BACKUP_SCRIPT_TMP" "$BIN_DIR/twodots-db-backup" root root
-  bash -n "$BIN_DIR/twodots-db-backup" || die "Installed backup script failed syntax validation: $BIN_DIR/twodots-db-backup"
-  grep -Fq "BACKUP_BUCKET=\"$BACKUP_BUCKET\"" "$BIN_DIR/twodots-db-backup" \
+  # The installed script is root:root 0700 by contract; a non-root deploy
+  # user cannot read it, so validate the installed copy with root privileges.
+  "${SUDO[@]}" bash -n "$BIN_DIR/twodots-db-backup" || die "Installed backup script failed syntax validation: $BIN_DIR/twodots-db-backup"
+  "${SUDO[@]}" grep -Fq "BACKUP_BUCKET=\"$BACKUP_BUCKET\"" "$BIN_DIR/twodots-db-backup" \
     || die "Installed backup script does not contain the expected BACKUP_BUCKET"
   ensure_file "$LOG_DIR/db-backup.log" 0600
   if is_system_path "$LOG_DIR"; then
@@ -1831,7 +1833,7 @@ begin_step 15 "INITIAL_BACKUP"
 if [[ -z "$BACKUP_BUCKET" ]]; then
   warn "Skipping the initial backup: BACKUP_BUCKET is not set (no offsite backup configured)."
   ok "Initial backup skipped (no bucket)"
-elif [[ ! -x "$BIN_DIR/twodots-db-backup" ]]; then
+elif ! "${SUDO[@]}" test -x "$BIN_DIR/twodots-db-backup"; then
   abort "Backup script missing/not executable: $BIN_DIR/twodots-db-backup (cron install did not complete)"
 else
   "${SUDO[@]}" "$BIN_DIR/twodots-db-backup" \
