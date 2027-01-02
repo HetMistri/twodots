@@ -120,6 +120,9 @@ jobs:
           RAZORPAY_KEY_ID=ci-placeholder
           RAZORPAY_KEY_SECRET=ci-placeholder
           RAZORPAY_WEBHOOK_SECRET=ci-placeholder
+          EMAIL_URL=console://
+          CORS_ALLOWED_ORIGINS=http://localhost:5173
+          DEFAULT_FROM_EMAIL=ci-placeholder@twodots.careers
           EOF
           docker compose \
             --env-file .env.ci \
