@@ -35,6 +35,10 @@ Internet / Vercel SPA
 * Services: `postgres`, `redis`, `api`, `worker`, `beat`, `caddy` — exactly six.
 * The frontend is hosted on Vercel and is **not** a Compose service in either
   compose file. Do not add a client/frontend service.
+* Vercel rewrites `/api/*` to the API origin. Trailing-slash API paths need
+  explicit rewrites (`/api/v1/auth/csrf/`, `/api/v1/tickets/`) ahead of the
+  general `/api/:path*` rule; follow that pattern when adding new
+  trailing-slash endpoints.
 * Only Caddy publishes host ports (`80/tcp`, `443/tcp`, `443/udp`). API,
   worker, beat, Postgres, and Redis have no host ports.
 * API listens on `0.0.0.0:8000` inside the Compose network; Caddy proxies to

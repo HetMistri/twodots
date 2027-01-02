@@ -75,6 +75,9 @@ EIP_ALLOCATION_ID="${EIP_ALLOCATION_ID:-eipalloc-09ac20540782d1c24}"
 # already exist and belong to your AWS account; otherwise choose unique names.
 MEDIA_BUCKET="${MEDIA_BUCKET:-twodots-prod-media-115775806821}"
 BACKUP_BUCKET="${BACKUP_BUCKET:-twodots-prod-backups-115775806821}"
+# Exact browser origin allowed to call S3 directly for presigned uploads.
+# No trailing slash. Add other approved origins as separate JSON entries.
+APP_ORIGIN="${APP_ORIGIN:-https://twodots.careers}"
 
 INSTANCE_TYPE="${INSTANCE_TYPE:-t3.medium}"
 ROOT_VOLUME_GB="${ROOT_VOLUME_GB:-40}"
@@ -274,6 +277,17 @@ cat > "$TMP_DIR/instance-policy.json" <<EOF
       ]
     },
     {
+      "Sid": "TwodotsMediaBucketCors",
+      "Effect": "Allow",
+      "Action": [
+        "s3:PutBucketCORS",
+        "s3:GetBucketCORS"
+      ],
+      "Resource": [
+        "arn:aws:s3:::${MEDIA_BUCKET}"
+      ]
+    },
+    {
       "Sid": "TwodotsObjectAccess",
       "Effect": "Allow",
       "Action": [
@@ -359,6 +373,30 @@ ensure_bucket() {
 }
 
 ensure_bucket "$MEDIA_BUCKET"
+
+# The browser uploads CVs directly to S3 with a presigned POST. S3 processes
+# the upload even without CORS, but the browser cannot read the response, so
+# the UI fails with "CORS Missing Allow Origin" even though the object was
+# written. Apply the policy on every deploy so this cannot regress. Origins
+# must be exact and have no trailing slash.
+MEDIA_CORS_JSON="$TMP_DIR/media-cors.json"
+cat > "$MEDIA_CORS_JSON" <<EOF
+{
+  "CORSRules": [
+    {
+      "AllowedOrigins": ["${APP_ORIGIN}"],
+      "AllowedMethods": ["POST", "GET", "HEAD"],
+      "AllowedHeaders": ["content-type"],
+      "ExposeHeaders": ["ETag"],
+      "MaxAgeSeconds": 3000
+    }
+  ]
+}
+EOF
+awsq s3api put-bucket-cors --bucket "$MEDIA_BUCKET" \
+  --cors-configuration "file://$MEDIA_CORS_JSON"
+log "S3 CORS policy applied to ${MEDIA_BUCKET} for ${APP_ORIGIN}"
+
 ensure_bucket "$BACKUP_BUCKET"
 
 # Lifecycle: abort incomplete uploads and expire old noncurrent versions.

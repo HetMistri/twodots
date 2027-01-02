@@ -266,22 +266,19 @@ aws s3api put-bucket-encryption \
 
 SSE-S3 (`AES256`) provides server-side encryption at rest. Use SSE-KMS only if key-management requirements justify the additional configuration, permissions, and cost.
 
-### 5.4 CORS — only for direct browser uploads
+### 5.4 CORS — required for direct browser uploads
 
-If the browser uploads directly to S3 using short-lived presigned PUT requests, configure CORS for the exact production frontend origin(s). If all uploads pass through Django, S3 browser CORS may not be required.
+The current upload flow is a browser-direct **presigned POST**: Django returns a presigned POST URL and form fields, and the browser POSTs the file to S3. Downloads use a presigned GET opened in a new tab (a top-level navigation, not a CORS fetch). S3 still processes a presigned POST without CORS, but the browser cannot read the response, so the UI fails with `CORS Missing Allow Origin` even though the object was uploaded (S3 returns `204 No Content` on success). Configure CORS for the exact frontend origin(s); do not use wildcard origins in production.
 
-Example only; replace origins with the actual Vercel production domain and any approved custom domain:
+The production deployment uses `https://twodots.careers`. Add any other approved custom or preview origin as an exact entry; preview deployments need their own origin, so do not use `https://*.vercel.app` in production:
 
 ```json
 {
   "CORSRules": [
     {
-      "AllowedOrigins": [
-        "https://twodots.com",
-        "https://www.twodots.com"
-      ],
-      "AllowedMethods": ["PUT", "GET", "HEAD"],
-      "AllowedHeaders": ["*"],
+      "AllowedOrigins": ["https://twodots.careers"],
+      "AllowedMethods": ["POST", "GET", "HEAD"],
+      "AllowedHeaders": ["content-type"],
       "ExposeHeaders": ["ETag"],
       "MaxAgeSeconds": 3000
     }
@@ -289,13 +286,9 @@ Example only; replace origins with the actual Vercel production domain and any a
 }
 ```
 
-Apply only after confirming the upload flow:
+`POST` is required by the presigned-upload flow. If an existing policy contains only `PUT`/`GET`/`HEAD`, add `POST` (or replace the policy with the one above). `GET`/`HEAD` cover any browser fetch of a presigned download; `PUT` is not used by the current client and is intentionally omitted — add it only if the upload flow is changed to presigned PUT.
 
-```bash
-aws s3api put-bucket-cors \
-  --bucket "$MEDIA_BUCKET" \
-  --cors-configuration file://media-cors.json
-```
+Apply (or re-apply) with the AWS CLI or the AWS Console. The EC2 instance role needs `s3:PutBucketCORS`/`s3:GetBucketCORS` on the media bucket; `deploy.sh` grants those and applies this policy on every provision/branch-tip deploy. For the current production media bucket (`twodots-prod-media-115775806821`), if the CLI run from the EC2 shell returns `AccessDenied`, use the AWS Console (S3 → bucket → Permissions → CORS → Edit) or run the command from an admin credential. Verify with `aws s3api get-bucket-cors --bucket "$MEDIA_BUCKET"` and confirm `POST` is present. A missing policy returns `NoSuchCORSConfiguration`.
 
 Do not use wildcard origins in production. S3 CORS does not authorize an object read; bucket policy, IAM, object privacy, and application authorization remain decisive.
 
