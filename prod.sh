@@ -764,15 +764,25 @@ install_root_file() {
 }
 
 verify_root_owned() {
-  local path="$1" want_mode="$2" owner group perms
+  local path="$1" want_mode="$2" owner group perms stat_prefix=()
   perms="$(stat -c '%a' "$path" 2>/dev/null || true)"
+  # The install may have used SUDO on a root-only system directory (e.g.
+  # /var/log/twodots at 0750), so the deploy user cannot read metadata with a
+  # plain stat. When the plain stat produced nothing, retry with the same
+  # privilege used for the install and use it for every metadata read.
+  if [[ -z "$perms" && $EUID -ne 0 && -n "${SUDO[0]:-}" ]] &&
+     is_system_path "$(dirname "$path")"; then
+    stat_prefix=("${SUDO[@]}")
+    perms="$("${SUDO[@]}" stat -c '%a' "$path" 2>/dev/null || true)"
+  fi
+  [[ -n "$perms" ]] || die "Could not stat $path (permission denied?) — expected $want_mode"
   [[ "$perms" == "$want_mode" ]] || die "Permission check failed for $path: expected $want_mode, found $perms"
   if ! is_system_path "$(dirname "$path")" && [[ $EUID -ne 0 ]]; then
     warn "Non-system path $(dirname "$path"): skipping root:root ownership enforcement (mode $perms verified)."
     return 0
   fi
-  owner="$(stat -c '%U' "$path" 2>/dev/null || true)"
-  group="$(stat -c '%G' "$path" 2>/dev/null || true)"
+  owner="$("${stat_prefix[@]}" stat -c '%U' "$path" 2>/dev/null || true)"
+  group="$("${stat_prefix[@]}" stat -c '%G' "$path" 2>/dev/null || true)"
   if [[ "$owner" != "root" || "$group" != "root" ]]; then
     die "Ownership check failed for $path: expected root:root, found ${owner}:${group}"
   fi
