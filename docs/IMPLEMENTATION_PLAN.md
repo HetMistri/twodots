@@ -682,7 +682,78 @@ A phase is complete only when all phase exit criteria pass and the evidence is r
 >
 > The current implementation baseline exists in the working tree and is uncommitted; no commits or pushes exist, and no claims are made about committed history. Verified facts: all 12 Django apps (core, audit, accounts, catalog, pricing, employees, employers, discovery, payments, tickets, admin_dashboard) exist in INSTALLED_APPS with real models, views, serializers, services, and migrations; ViewSets + APIViews are implemented across accounts, catalog, pricing, employees, discovery, payments, tickets, admin_dashboard, and core; URL wiring into `api/v1/` covers accounts, catalog, pricing, employees, discovery, payments, tickets, admin_dashboard, and core (platform settings), while `apps.audit` and `apps.employers` exist in INSTALLED_APPS but have no urls.py/api_urls.py yet and are not URL-wired; migrations exist for all apps (payments 0007, discovery 0005, employees 0009, core 0005/0006 created but not applied to any real database; test DB applies them); a 467-test suite exists with 467 passed, 0 failed; Django system check PASS, `makemigrations --check --dry-run` PASS, ruff PASS; Phase 9 remains deferred — `client/` is a stock Vite starter (react + react-dom only, zero feature code) and gate G9 is intact; audit and employers apps are not yet URL-wired.
 
-## 18. Immediate priorities
+## 18. Backend Security Audit Findings (2027-01-02)
+
+A thorough line-by-line audit of all 15 service/business-logic modules (~5,534 lines) was completed on 2027-01-02. The audit covered: accounts, discovery, employees, pricing, payments, tickets, core/audit, core/money, core/storage, core/tasks, employees/tasks, employees/ml/matcher, employees/ml/parsers, employees/cv_render.
+
+### Summary
+
+| Severity | Count | Remediation approach |
+|---|---|---|
+| MAJOR | 5 | 2 implemented; 3 approval-required (pending user approval) |
+| MINOR | 12 | All implemented |
+| INFO | 7 | 6 implemented; 1 documented (no code change) |
+| Unverified | 1 | Pending verification |
+
+Baseline verification state at audit close: 516 tests passing (0 failed), Django system check PASS, `makemigrations --check --dry-run` PASS, ruff PASS.
+
+### Critical test gaps
+
+| ID | Description | Status |
+|---|---|---|
+| G-01 | `confirm_payment` fail-closed path not tested | Open |
+| G-02 | `create_refund` untested | Open |
+| G-03 | Profile-picture sanitization untested | Open |
+
+### MAJOR findings
+
+| ID | Location | Issue | Remediation status |
+|---|---|---|---|
+| M-01 | accounts/services.py:71, accounts/models.py:197 | Raw OTP persisted in plaintext when `DEBUG=True` | Approval required (security-architecture/privacy change, per AGENTS.md §2.2) |
+| M-02 | accounts/services.py:384 | Plaintext email PII in audit metadata (`invite_subadmin`) | Approval required (security-architecture/privacy change, per AGENTS.md §2.2) |
+| M-03 | tickets/services.py:186-191 | No size limit on ticket attachments when `PlatformSetting` row missing | Implemented |
+| M-04 | core/audit.py:49-50 | Audit failures silently swallowed by default | Approval required (security-architecture/privacy change, per AGENTS.md §2.2) |
+| M-05 | pricing/services.py:96-102 | Non-atomic `max(version)+1` price version assignment | Implemented |
+
+M-01, M-02, and M-04 are approval-required (security-architecture/privacy changes per AGENTS.md §2.2); their remediation is pending user approval.
+
+### MINOR findings
+
+| ID | Location | Issue | Remediation status |
+|---|---|---|---|
+| m-06 | accounts/services.py:489 | Plaintext email PII in audit metadata (`verify_subadmin_invitation`) | Implemented |
+| m-07 | accounts/services.py:817 | Free-form user reason (potential PII) in audit metadata (`cancel_deletion`) | Implemented |
+| m-08 | accounts/services.py:116, 377 | Raw email in application warning logs on delivery failure | Implemented |
+| m-09 | accounts/services.py:56-72 | Race condition: duplicate active OTPs under concurrency | Implemented |
+| m-10 | accounts/services.py:188-190, 226-228 | TOCTOU: email existence check outside `transaction.atomic()` | Implemented |
+| m-11 | accounts/services.py:350-353 | No `select_for_update()` on `invite_subadmin` | Implemented |
+| m-12 | employees/tasks.py:154-156 | `_mark_failed()` exception can propagate out of `extract_cv` error handler | Implemented |
+| m-13 | discovery/services.py:157-168 | `create_entitlement` idempotent but does not verify order match | Implemented |
+| m-14 | payments/services.py:322-324 | `confirm_payment` idempotent replay may crash if `order.payment` missing | Implemented |
+| m-15 | tickets/services.py:16-26 vs 43-52 | Inconsistent staff permission checks | Implemented |
+| m-16 | accounts/services.py:893-895 | `execute_due_deletions` does not clean `TicketAttachment` S3 keys | Implemented |
+
+### INFO findings
+
+| ID | Location | Issue | Remediation status |
+|---|---|---|---|
+| i-17 | employees/services.py:254 | Returns declared MIME type, not sniffed/measured one | Implemented |
+| i-18 | discovery/services.py:24 | Hardcoded `"employer"` role string instead of `User.Role.EMPLOYER` | Implemented |
+| i-19 | accounts/services.py:33 | Hardcoded `DELETION_GRACE_DAYS = 31` | Implemented |
+| i-20 | employees/services.py:321 | Hardcoded `CONFIRMATION_TTL_SECONDS = 900` | Implemented |
+| i-21 | payments/services.py:450 | Webhook-fulfilled payments store empty `razorpay_signature` | Documented (no code change) |
+| i-22 | payments/services.py:176 | `"authorized"` accepted as terminal payment status | Documented (OQ-026 resolved) |
+| i-23 | employees/tasks.py:111-113 | ML model version not recorded when matching returns `None` | Implemented |
+
+### Unverified items
+
+| ID | Issue | Status |
+|---|---|---|
+| u-24 | No rate limiting on password reset token creation — view-level DRF throttling not confirmed | Pending verification |
+
+---
+
+## 19. Immediate priorities
 
 The next actions are ordered by dependency and risk. They are not permission to begin frontend work or production deployment.
 
@@ -698,7 +769,7 @@ The next actions are ordered by dependency and risk. They are not permission to 
 
 ---
 
-## 19. Change control
+## 20. Change control
 
 Any change to product scope, payment semantics, entitlement lifetime, candidate privacy, account activation, data retention, or deployment topology must be handled as an explicit decision:
 
@@ -713,7 +784,7 @@ Any change to product scope, payment semantics, entitlement lifetime, candidate 
 Do not use this plan to silently override `BUSINESS_RULES.md` or `ARCHITECTURE.md`.
 
 
-## 21. Phase completion evidence
+## 22. Phase completion evidence
 
 **Note:** §21 previously contained only a "Final batch" entry and no per-phase completion records existed. The per-phase records below are now added based on the verified working-tree state.
 

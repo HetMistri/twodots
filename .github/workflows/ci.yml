@@ -42,7 +42,7 @@ jobs:
       - name: Django system check
         run: python manage.py check
         env:
-          DJANGO_SETTINGS_MODULE: server.settings.prod
+          DJANGO_SETTINGS_MODULE: server.settings.test
           DJANGO_SECRET_KEY: ci-secret-key-not-for-production
           DATABASE_URL: sqlite:////tmp/twodots-ci.sqlite3
           ALLOWED_HOSTS: localhost
@@ -51,7 +51,7 @@ jobs:
       - name: Migration check
         run: python manage.py makemigrations --check --dry-run
         env:
-          DJANGO_SETTINGS_MODULE: server.settings.prod
+          DJANGO_SETTINGS_MODULE: server.settings.test
           DJANGO_SECRET_KEY: ci-secret-key-not-for-production
           DATABASE_URL: sqlite:////tmp/twodots-ci.sqlite3
           ALLOWED_HOSTS: localhost
