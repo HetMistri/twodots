@@ -62,9 +62,11 @@ ENV HOME=/app
 # Expose port
 EXPOSE 8000
 
-# Health check
+# Health check. Compose overrides this with the production probe, which adds
+# X-Forwarded-Proto: https because SECURE_SSL_REDIRECT is true; without that
+# header a plain-HTTP probe gets a 301 to https on the plain-HTTP port.
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
-    CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/healthz')" || exit 1
+    CMD python -c "import urllib.request; req = urllib.request.Request('http://127.0.0.1:8000/healthz', headers={'X-Forwarded-Proto': 'https'}); urllib.request.urlopen(req, timeout=4)" || exit 1
 
 # Default command (overridden in docker-compose)
 CMD ["gunicorn", "server.wsgi:application", "--bind", "0.0.0.0:8000", "--workers", "3"]

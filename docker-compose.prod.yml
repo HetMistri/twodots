@@ -85,11 +85,16 @@ x-backend-environment: &backend-environment
   DEBUG: "${DEBUG:-false}"
   SECURE_SSL_REDIRECT: "true"
   # 127.0.0.1 is required for the api healthcheck below (it probes
-  # http://127.0.0.1:8000/healthz). Without it Django returns 400
-  # DisallowedHost, the api never becomes healthy, and caddy
-  # (depends_on: service_healthy) never starts. A host .env that sets
-  # ALLOWED_HOSTS must therefore include 127.0.0.1 as well.
-  ALLOWED_HOSTS: ${ALLOWED_HOSTS:-api.twodots.careers,127.0.0.1}
+  # http://127.0.0.1:8000/healthz) and for prod.sh's in-container fallback.
+  # Without it Django returns 400 DisallowedHost, the api never becomes
+  # healthy, and caddy (depends_on: service_healthy) never starts.
+  #
+  # 127.0.0.1 is appended unconditionally rather than left to the compose
+  # default: a value in the host .env would otherwise silently override the
+  # default and drop it again (documented risk in docs/DEPLOYMENT.md §10).
+  # Loopback only, and the api publishes no host ports, so this cannot widen
+  # exposure beyond the Compose network.
+  ALLOWED_HOSTS: ${ALLOWED_HOSTS:-api.twodots.careers},127.0.0.1
   ALLOW_CONSOLE_EMAIL: "false"
   # CORS is required by prod settings. CSRF_TRUSTED_ORIGINS defaults to this
   # list in server settings; set it separately only if the browser origin differs.
@@ -264,11 +269,21 @@ services:
       # The probe Host is 127.0.0.1, so ALLOWED_HOSTS must contain 127.0.0.1
       # (see x-backend-environment); otherwise Django returns 400 and this
       # probe can never pass, which also blocks caddy (depends_on healthy).
+      # The probe speaks plain HTTP to the container, but production terminates
+      # TLS at Caddy, which sends X-Forwarded-Proto: https. prod.py sets
+      # SECURE_SSL_REDIRECT=true and SECURE_PROXY_SSL_HEADER, so a probe without
+      # that header is answered with a 301 to https://127.0.0.1:8000 (a plain
+      # HTTP port) and the probe dies with an SSL error instead of reaching
+      # /healthz. Sending the header Caddy sends makes the probe assert the same
+      # semantics users get through the edge. The api publishes no host ports, so
+      # a probe-supplied header cannot be spoofed from outside the Compose
+      # network. (This is the 301 half of the failure; the 400 half is covered
+      # by ALLOWED_HOSTS above.)
       test:
         - CMD
         - python
         - -c
-        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/healthz', timeout=4)"
+        - "import urllib.request; req = urllib.request.Request('http://127.0.0.1:8000/healthz', headers={'X-Forwarded-Proto': 'https'}); urllib.request.urlopen(req, timeout=4)"
       interval: 30s
       timeout: 5s
       retries: 3
