@@ -369,13 +369,28 @@ services:
       context: ./server
       dockerfile: Dockerfile
 
-    # No healthcheck on purpose. Celery Beat is not a worker and does not answer
-    # `celery inspect ping`, so a ping-based check would falsely report unhealthy;
-    # a PID check would only prove the process exists, not that schedules fire,
-    # and with `init: true` PID 1 is the init wrapper. Schedule correctness is
-    # monitored through logs/Celery events and by enforcing exactly one beat
-    # container (see docs/DEPLOYMENT.md). Do not scale beat horizontally:
-    # two schedulers duplicate every periodic task.
+    # Liveness only (not schedule-fire proof). Celery Beat is not a worker and does
+    # not answer `celery inspect ping`, so a ping-based check would falsely report
+    # unhealthy; a PID check would only prove the process exists. This scans the
+    # container's /proc for a process whose argv contains an executable named
+    # celery and a beat argument (not a substring search, which would match the
+    # check's own command line). That catches the crash loop where beat exits 1
+    # (e.g. an unwritable schedule path): the container stays running/restarts but
+    # the check reports unhealthy. A beat wedged on a long task or after a corrupt
+    # schedule file would still look alive: schedule correctness is monitored
+    # through logs/Celery events and by enforcing exactly one beat container
+    # (see docs/DEPLOYMENT.md). Do not scale beat horizontally: two schedulers
+    # duplicate every periodic task.
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - >-
+          python -c "import os,sys; sys.exit(0 if any((lambda a: any(os.path.basename(x)==b'celery' for x in a if x) and b'beat' in a)(open('/proc/'+p+'/cmdline','rb').read().split(bytes([0]))) for p in os.listdir('/proc') if p.isdigit()) else 1)"
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+
     command:
       - celery
       - -A

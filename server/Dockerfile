@@ -54,6 +54,12 @@ COPY --chown=appuser:appuser . .
 # Create directories for static/media files
 RUN mkdir -p /app/staticfiles /app/media /app/logs /app/.cache/huggingface && chown -R appuser:appuser /app
 
+# Create the Celery Beat state directory owned by appuser. Docker initializes a
+# fresh named volume from the image path it is mounted at, so this directory (and
+# its ownership) seeds new beat_data volumes; without it an empty volume is
+# root:root and beat cannot write celerybeat-schedule (EACCES crash loop).
+RUN mkdir -p /var/lib/celery && chown appuser:appuser /var/lib/celery
+
 USER appuser
 
 # Gunicorn writes its control socket under HOME; keep it inside the app dir.

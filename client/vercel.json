@@ -6,6 +6,14 @@
       "destination": "https://api.twodots.careers/healthz"
     },
     {
+      "source": "/api/v1/auth/csrf/",
+      "destination": "https://api.twodots.careers/api/v1/auth/csrf/"
+    },
+    {
+      "source": "/api/v1/tickets/",
+      "destination": "https://api.twodots.careers/api/v1/tickets/"
+    },
+    {
       "source": "/api/:path*",
       "destination": "https://api.twodots.careers/api/:path*"
     },
